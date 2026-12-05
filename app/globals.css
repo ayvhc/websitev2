@@ -2656,7 +2656,7 @@ html[data-theme="dark"][data-perspective="engineer"] .experience-mark::after {
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  background: rgba(10, 16, 27, 0.16);
+  background: rgba(10, 16, 27, 0.12);
   pointer-events: none;
   content: "";
 }
