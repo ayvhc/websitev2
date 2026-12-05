@@ -2342,6 +2342,27 @@ html[data-theme="dark"] .journey-access-dialog button {
   }
 }
 
+html[data-perspective="engineer"] {
+  --dark-bg: #0a101b;
+  --dark-surface: #111b2a;
+  --dark-surface-soft: #172235;
+}
+
+html[data-theme="dark"][data-perspective="engineer"] .dock,
+html[data-theme="dark"][data-perspective="engineer"] .perspective-switch {
+  background: rgba(14, 22, 36, 0.9);
+}
+
+html[data-theme="dark"][data-perspective="engineer"] .dock-item {
+  background: rgba(20, 30, 46, 0.94);
+}
+
+html[data-theme="dark"][data-perspective="engineer"] .dock-item:hover,
+html[data-theme="dark"][data-perspective="engineer"] .dock-item-current,
+html[data-theme="dark"][data-perspective="engineer"] .perspective-switch-highlight {
+  background: #202e44;
+}
+
 html[data-theme="dark"] body {
   background: var(--dark-bg);
   color: var(--dark-text);

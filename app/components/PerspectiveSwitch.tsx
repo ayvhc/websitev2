@@ -37,6 +37,7 @@ export function PerspectiveSwitch({ children }: { children: ReactNode }) {
         : saved === "dark" || (!saved && prefersDark) ? "dark" : "light";
     // Apply before the new route's snapshot so the circle reveals the whole theme.
     document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.perspective = pathname === "/engineer" || pathname.startsWith("/engineer/") ? "engineer" : "investor";
     document.documentElement.style.colorScheme = theme;
     if (navigation.current?.href === pathname) {
       navigation.current.complete();
