@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ProjectBackLink } from "../../../components/ProjectBackLink";
 import { DockNav } from "../../../components/DockNav";
 import "./project-detail.css";
 
@@ -12,7 +12,7 @@ export default function ProjectOnePage() {
   return (
     <main className="project-detail-shell">
       <div className="project-detail-scroll">
-        <Link className="project-detail-back" href="/engineer#projects">Back to projects</Link>
+        <ProjectBackLink />
         <div className="project-detail-layout">
           <section className="project-detail-copy" aria-labelledby="project-one-title">
             <p className="project-detail-eyebrow">Project 01</p>

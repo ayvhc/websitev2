@@ -1,8 +1,31 @@
 html.project-folder-transition::view-transition-old(root),
-html.project-folder-transition::view-transition-new(root) {
+html.project-folder-transition::view-transition-new(root),
+html.project-folder-transition::view-transition-new(project-frame) {
   animation: none;
   mix-blend-mode: normal;
 }
 html.project-folder-transition::view-transition-old(root) { z-index: 0; }
 html.project-folder-transition::view-transition-new(root) { z-index: 1; }
-html.project-folder-transition::view-transition-group(root) { animation-duration: 950ms; }
+html.project-folder-transition::view-transition-group(root) { animation-duration: 1350ms; }
+html.project-folder-transition::view-transition-group(project-frame) {
+  z-index: 2;
+  animation: none;
+  transform-origin: 0 0;
+}
+.project-flight-frame {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1000;
+  color: #f0f2ef;
+  view-transition-name: project-frame;
+}
+.project-flight-frame svg { width: 100%; height: 100%; overflow: visible; }
+.project-flight-frame .blueprint-folder-face { fill: none; stroke-width: 1.2; }
+.project-flight-frame .blueprint-folder-inset { opacity: 0.65; }
+.project-flight-frame .blueprint-folder-preview-guides { opacity: 0.5; }
+
+/* A returning map is captured fully drawn rather than replaying its entrance. */
+.project-folder-transition .is-active .blueprint-folder,
+.project-folder-transition .is-active .blueprint-grid,
+.project-folder-transition .is-active .blueprint-origin,
+.project-folder-transition .is-active .blueprint-folder-face { transition: none; }

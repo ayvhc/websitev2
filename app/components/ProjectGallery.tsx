@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring, type MotionStyle } from "motion/react";
 import "./project-gallery.css";
 import { useRouter } from "next/navigation";
@@ -22,7 +22,7 @@ const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit,
 export function ProjectGallery({ active, enabled }: { active: boolean; enabled: boolean }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const router = useRouter();
-  const openProject = useProjectNavigation();
+  const { openProject, mapPosition } = useProjectNavigation();
 
   useEffect(() => {
     router.prefetch("/engineer/projects/project-1");
@@ -30,8 +30,8 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
   const viewport = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 1280, height: 552 });
   const reducedMotion = useReducedMotion();
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
+  const x = useMotionValue(mapPosition.current?.x ?? 0);
+  const y = useMotionValue(mapPosition.current?.y ?? 0);
   const smoothX = useSpring(x, { stiffness: 500, damping: 45, mass: 0.35 });
   const smoothY = useSpring(y, { stiffness: 500, damping: 45, mass: 0.35 });
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -44,9 +44,10 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
   const limitX = Math.max(0, (worldWidth - size.width) / 2);
   const limitY = Math.max(0, (worldHeight - size.height) / 2);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = viewport.current;
     if (!element) return;
+    setSize({ width: element.clientWidth, height: element.clientHeight });
     const observer = new ResizeObserver(([entry]) => {
       setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
     });
@@ -55,7 +56,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
   }, []);
 
   useEffect(() => {
-    if (!active) {
+    if (!active && window.location.hash !== "#projects") {
       x.set(0);
       y.set(0);
       drag.current = null;
@@ -159,7 +160,10 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             key={project.id}
             type="button"
             aria-label={`${project.title} folder`}
-            onClick={project.id === 1 ? (event) => openProject("/engineer/projects/project-1", event.currentTarget.getBoundingClientRect()) : undefined}
+            onClick={project.id === 1 ? (event) => {
+              mapPosition.current = { x: smoothX.get(), y: smoothY.get() };
+              openProject("/engineer/projects/project-1", event.currentTarget.getBoundingClientRect());
+            } : undefined}
             style={{ "--folder-x": `${project.x * scale}px`, "--folder-y": `${project.y * scale}px`, "--folder-delay": `${Math.min(index, 3) * 90}ms` } as CSSProperties}
             onMouseEnter={() => setHovered(index)}
             onMouseLeave={() => setHovered(null)}

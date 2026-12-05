@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { UserRound } from "lucide-react";
 import { BlurIn } from "./BlurIn";
 import { DockNav } from "./DockNav";
@@ -145,7 +145,7 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
   const mapLockRef = useRef(false);
   const returningToHero = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = scrollRef.current;
     if (!engineering || !root) return;
     function handleScroll() {
@@ -159,6 +159,7 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
       } else if (root.scrollTop >= root.clientHeight - 2) {
         mapLockRef.current = true;
         setMapLocked(true);
+        setActiveScene(1);
       }
     }
     function guardWheel(event: WheelEvent) {
@@ -170,7 +171,9 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
     resize.observe(root);
     root.addEventListener("scroll", handleScroll, { passive: true });
     root.addEventListener("wheel", guardWheel, { capture: true, passive: false });
-    if (window.location.hash === "#projects") root.scrollTo({ top: root.clientHeight, behavior: "instant" });
+    if (window.location.hash === "#projects") {
+      root.scrollTo({ top: root.clientHeight, behavior: "instant" });
+    }
     handleScroll();
     return () => {
       resize.disconnect();
