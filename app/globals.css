@@ -2648,14 +2648,15 @@ html[data-theme="dark"] .experience-mark {
 }
 
 html[data-theme="dark"][data-perspective="engineer"] .experience-mark {
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: transparent;
+  background-clip: padding-box;
 }
 
 html[data-theme="dark"][data-perspective="engineer"] .experience-mark::after {
   position: absolute;
-  inset: 0;
+  inset: -1px;
   border-radius: inherit;
-  background: rgba(10, 16, 27, 0.3);
+  background: rgba(10, 16, 27, 0.16);
   pointer-events: none;
   content: "";
 }
