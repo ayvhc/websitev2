@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   useEffect,
@@ -46,7 +46,6 @@ const navItems: NavItem[] = [
 
 const DockContext = createContext<{ mouseX: MotionValue<number> } | null>(null);
 const dockSpring = { mass: 0.1, stiffness: 150, damping: 12 };
-const themeStorageKey = "yihung-theme";
 
 function Dock({ children }: { children: ReactNode }) {
   const mouseX = useMotionValue(Infinity);
@@ -119,19 +118,9 @@ function DockItem({ item, current }: { item: NavItem; current: boolean }) {
 
 export function DockNav({ current }: { current: "Home" | "About" | "Investment" | "Experience" | "Journey" | "Contact" }) {
   const router = useRouter();
+  const isEngineer = usePathname() === "/engineer";
   const [journeyDialogOpen, setJourneyDialogOpen] = useState(false);
   const journeySequenceIndex = useRef(0);
-
-  useEffect(() => {
-    if (current === "Journey") return;
-
-    const savedTheme = window.localStorage.getItem(themeStorageKey);
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const nextTheme = savedTheme === "dark" || (!savedTheme && prefersDark) ? "dark" : "light";
-
-    document.documentElement.dataset.theme = nextTheme;
-    document.documentElement.style.colorScheme = nextTheme;
-  }, [current]);
 
   useEffect(() => {
     const sequence = ["1", "2", "3"];
@@ -171,8 +160,12 @@ export function DockNav({ current }: { current: "Home" | "About" | "Investment" 
     <>
       <div className="dock-wrap">
         <Dock>
-          {navItems.map((item) => (
-            <DockItem item={item} current={item.label === current} key={item.label} />
+          {navItems.filter((item) => !isEngineer || item.label !== "Investment").map((item) => (
+            <DockItem
+              item={isEngineer && item.label === "Home" ? { ...item, href: "/engineer" } : item}
+              current={item.label === current}
+              key={item.label}
+            />
           ))}
         </Dock>
       </div>

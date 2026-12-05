@@ -56,10 +56,11 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
-                  var isJourney = window.location.pathname.indexOf('/journey') === 0;
-                  if (isJourney) {
-                    document.documentElement.dataset.theme = 'light';
-                    document.documentElement.style.colorScheme = 'light';
+                  var path = window.location.pathname;
+                  if (path === '/' || path === '/engineer' || path.indexOf('/journey') === 0) {
+                    var perspectiveTheme = path === '/engineer' ? 'dark' : 'light';
+                    document.documentElement.dataset.theme = perspectiveTheme;
+                    document.documentElement.style.colorScheme = perspectiveTheme;
                     return;
                   }
                   var saved = window.localStorage.getItem('yihung-theme');

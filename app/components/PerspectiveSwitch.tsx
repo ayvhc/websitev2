@@ -28,6 +28,16 @@ export function PerspectiveSwitch({ children }: { children: ReactNode }) {
   }, [router]);
 
   useLayoutEffect(() => {
+    const saved = window.localStorage.getItem("yihung-theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const theme = pathname === "/engineer"
+      ? "dark"
+      : pathname === "/" || pathname.startsWith("/journey")
+        ? "light"
+        : saved === "dark" || (!saved && prefersDark) ? "dark" : "light";
+    // Apply before the new route's snapshot so the circle reveals the whole theme.
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
     if (navigation.current?.href === pathname) {
       navigation.current.complete();
       navigation.current = null;
@@ -37,10 +47,9 @@ export function PerspectiveSwitch({ children }: { children: ReactNode }) {
   async function navigate(label: string, href: string, button: HTMLButtonElement) {
     if (switching.current || pathname === href) return;
     const bounds = button.getBoundingClientRect();
-    const x = label === "Engineer" ? bounds.right : bounds.left;
-    const y = bounds.top;
+    const x = bounds.left + bounds.width / 2;
+    const y = bounds.top + bounds.height / 2;
     const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    setPending(label);
 
     if (reduceMotion || typeof document.startViewTransition !== "function") {
       router.push(href);
@@ -54,6 +63,7 @@ export function PerspectiveSwitch({ children }: { children: ReactNode }) {
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
       const transition = document.startViewTransition(() => new Promise<void>((resolve) => {
+        setPending(label);
         navigation.current = { href, complete: resolve };
         // Release the snapshot if navigation is interrupted or fails.
         timeout = setTimeout(resolve, 4000);
