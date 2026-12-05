@@ -33,6 +33,10 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       if (Math.abs(target - displayed) < 0.0001) displayed = target;
       const p = reduceMotion.matches ? Math.round(displayed * 4) / 4 : displayed;
       drawSoftRobot(context!, width, height, p);
+      // Three views of the shared two-screen Engineer gradient:
+      // opening = hero, chapters 2–4 = middle, final chapter = lower view.
+      const backgroundView = 0.5 * ease(p * 4) + 0.5 * ease((p - 0.75) * 4);
+      container!.parentElement?.style.setProperty("--robot-background-y", `${-backgroundView * container!.clientHeight}px`);
       if (pressureFill.current) pressureFill.current.style.transform = `scaleX(${ease((p - 0.57) / 0.4)})`;
       if (progressFill.current) progressFill.current.style.transform = `scaleY(${displayed})`;
       const next = Math.min(4, Math.round(displayed * 4));
@@ -50,13 +54,11 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       anchors[0] = 0;
       anchors[anchors.length - 1] = maxScroll;
       const position = host.scrollTop;
-      host.style.setProperty("--robot-scroll-y", `${position}px`);
       const index = anchors.findIndex((anchor, i) => i > 0 && anchor >= position);
       target = index < 0 ? 1 : clamp01((index - 1 + clamp01((position - anchors[index - 1]) / Math.max(1, anchors[index] - anchors[index - 1]))) / 4);
       requestRender();
     }
     const resizeDrawing = () => {
-      container.style.setProperty("--robot-scroll-height", `${container.scrollHeight}px`);
       const box = drawing.getBoundingClientRect();
       width = box.width; height = box.height;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -69,8 +71,6 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
     const resize = new ResizeObserver(resizeDrawing);
     resizeDrawing();
     resize.observe(drawing);
-    const story = container.querySelector(".soft-robot-story");
-    if (story) resize.observe(story);
     container.addEventListener("scroll", onScroll, { passive: true });
     reduceMotion.addEventListener("change", requestRender);
     return () => { resize.disconnect(); container.removeEventListener("scroll", onScroll); reduceMotion.removeEventListener("change", requestRender); cancelAnimationFrame(frame); };
