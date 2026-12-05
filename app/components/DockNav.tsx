@@ -15,8 +15,6 @@ import {
   Home,
   Lightbulb,
   Mail,
-  Moon,
-  Sun,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -119,73 +117,21 @@ function DockItem({ item, current }: { item: NavItem; current: boolean }) {
   );
 }
 
-function DockThemeToggle() {
-  const ref = useRef<HTMLDivElement>(null);
-  const context = useContext(DockContext);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-
-  if (!context) throw new Error("DockThemeToggle must be used inside Dock");
+export function DockNav({ current }: { current: "Home" | "About" | "Investment" | "Experience" | "Journey" | "Contact" }) {
+  const router = useRouter();
+  const [journeyDialogOpen, setJourneyDialogOpen] = useState(false);
+  const journeySequenceIndex = useRef(0);
 
   useEffect(() => {
+    if (current === "Journey") return;
+
     const savedTheme = window.localStorage.getItem(themeStorageKey);
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const nextTheme = savedTheme === "dark" || (!savedTheme && prefersDark) ? "dark" : "light";
 
     document.documentElement.dataset.theme = nextTheme;
     document.documentElement.style.colorScheme = nextTheme;
-    const frame = window.requestAnimationFrame(() => setTheme(nextTheme));
-
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  const distance = useTransform(context.mouseX, (value) => {
-    const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
-    return value - bounds.x - bounds.width / 2;
-  });
-  const size = useSpring(
-    useTransform(distance, [-100, 0, 100], [40, 60, 40]),
-    dockSpring,
-  );
-  const iconSize = useSpring(
-    useTransform(distance, [-100, 0, 100], [20, 30, 20]),
-    dockSpring,
-  );
-  const Icon = theme === "dark" ? Sun : Moon;
-  const label = theme === "dark" ? "Light mode" : "Dark mode";
-
-  function toggleTheme() {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-    document.documentElement.dataset.theme = nextTheme;
-    document.documentElement.style.colorScheme = nextTheme;
-    window.localStorage.setItem(themeStorageKey, nextTheme);
-  }
-
-  return (
-    <motion.div
-      ref={ref}
-      style={{ width: size, height: size }}
-      className="dock-item dock-theme-item"
-    >
-      <button
-        className="dock-control"
-        type="button"
-        aria-label={label}
-        onClick={toggleTheme}
-      >
-        <motion.span className="dock-icon" style={{ width: iconSize, height: iconSize }}>
-          <Icon aria-hidden="true" strokeWidth={1.8} />
-        </motion.span>
-        <span className="dock-tooltip">{label}</span>
-      </button>
-    </motion.div>
-  );
-}
-
-export function DockNav({ current }: { current: "Home" | "About" | "Investment" | "Experience" | "Journey" | "Contact" }) {
-  const router = useRouter();
-  const [journeyDialogOpen, setJourneyDialogOpen] = useState(false);
-  const journeySequenceIndex = useRef(0);
+  }, [current]);
 
   useEffect(() => {
     const sequence = ["1", "2", "3"];
@@ -228,7 +174,6 @@ export function DockNav({ current }: { current: "Home" | "About" | "Investment" 
           {navItems.map((item) => (
             <DockItem item={item} current={item.label === current} key={item.label} />
           ))}
-          {current !== "Journey" ? <DockThemeToggle /> : null}
         </Dock>
       </div>
       <JourneyAccessDialog
