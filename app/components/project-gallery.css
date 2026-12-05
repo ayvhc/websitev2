@@ -39,18 +39,29 @@
     linear-gradient(90deg, rgba(242, 245, 247, 0.035) 1px, transparent 1px);
   background-size: 180px 180px, 180px 180px, 36px 36px, 36px 36px;
   background-position: center center;
-  mask-image: radial-gradient(ellipse at 50% 46%, #000 20%, transparent 76%);
+  mask-image: radial-gradient(ellipse, #000 35%, transparent 78%);
   opacity: 0;
   transition: opacity 1.2s ease;
 }
 
 .is-active .blueprint-grid { opacity: 1; }
 
+.blueprint-pan-viewport {
+  position: absolute;
+  inset: 5.5rem 0 5rem;
+  overflow: hidden;
+  touch-action: none;
+  outline: none;
+}
+.blueprint-pan-viewport:focus-visible {
+  outline: 1px solid rgba(240, 244, 249, 0.35);
+  outline-offset: -8px;
+}
 .blueprint-map {
-  position: relative;
-  width: min(84vw, 1070px);
-  height: min(72svh, 650px);
-  margin-top: 1rem;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  will-change: transform;
 }
 
 .blueprint-guides {
@@ -73,9 +84,9 @@
 
 .blueprint-origin {
   position: absolute;
-  left: 41%;
-  top: 47.7%;
-  width: 7.2%;
+  left: 50%;
+  top: 50%;
+  width: var(--hub-width);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   opacity: 0;
@@ -93,7 +104,7 @@
   position: absolute;
   top: var(--folder-y);
   left: var(--folder-x);
-  width: 29%;
+  width: var(--folder-width);
   aspect-ratio: 300 / 240;
   padding: 0;
   border: 0;
@@ -105,9 +116,6 @@
   -webkit-tap-highlight-color: transparent;
   transition: opacity 700ms ease, transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.blueprint-folder-1 { width: 28%; }
-.blueprint-folder-3 { width: 29%; }
-.blueprint-folder-4 { width: 30%; }
 .is-active .blueprint-folder {
   transform: translate(-50%, -50%);
   opacity: 1;
@@ -162,19 +170,12 @@
     left: var(--phone-gutter);
     width: calc(100% - var(--phone-gutter) * 2);
   }
-  .blueprint-map { width: 94vw; height: 65svh; margin-top: 0; }
-  .blueprint-folder { width: 40%; }
-  .blueprint-folder-1 { width: 38%; }
-  .blueprint-folder-3 { width: 39%; }
-  .blueprint-folder-4 { width: 40%; }
-  .blueprint-origin { width: 13%; }
+  .blueprint-pan-viewport { inset: 5rem 0 5rem; }
   .blueprint-grid { background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; }
 }
 
 @media (max-height: 600px) and (orientation: landscape) {
-  .blueprint-map { width: 78vw; height: 63svh; margin-top: 0; }
-  .blueprint-folder { width: 23%; }
-  .blueprint-origin { width: 8%; }
+  .blueprint-pan-viewport { inset: 4.5rem 0 4rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

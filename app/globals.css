@@ -2393,8 +2393,18 @@ html[data-theme="dark"][data-perspective="engineer"] .about-shell,
 html[data-theme="dark"][data-perspective="engineer"] .contact-shell {
   --dark-muted: #e4eaf1;
   --dark-dim: #dce5ee;
-  background: var(--engineer-background);
-  background-attachment: fixed;
+  background-color: #050607;
+  background-image: none;
+}
+
+html[data-theme="dark"][data-perspective="engineer"] .experience-scroll,
+html[data-theme="dark"][data-perspective="engineer"] .about-shell,
+html[data-theme="dark"][data-perspective="engineer"] .contact-shell {
+  background-color: #5a7693;
+  background-image: var(--engineer-background);
+  background-size: 100% 200svh;
+  background-repeat: no-repeat;
+  background-attachment: local;
 }
 
 html[data-theme="dark"] .intro-copy p,

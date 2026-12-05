@@ -1,17 +1,98 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { motion, useAnimationFrame, useMotionValue, useReducedMotion, type MotionStyle } from "motion/react";
 import "./project-gallery.css";
 
+const WORLD = { width: 2200, height: 1600 };
 const projects = [
-  { x: 19, y: 21, path: "M410 310V136H190" },
-  { x: 79, y: 26, path: "M410 310H580V169H790" },
-  { x: 21, y: 76, path: "M410 310V494H210" },
-  { x: 76, y: 75, path: "M410 310H590V488H760" },
+  { x: 760, y: 640 }, { x: 1440, y: 650 },
+  { x: 780, y: 950 }, { x: 1420, y: 960 },
+  { x: 260, y: 800 }, { x: 1940, y: 800 },
+  { x: 1100, y: 270 }, { x: 1100, y: 1330 },
 ];
+const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
+
+// The central third is still; speed gently ramps up toward each edge.
+function edgeSpeed(position: number) {
+  const distance = position * 2 - 1;
+  const strength = Math.max(0, (Math.abs(distance) - 0.35) / 0.65);
+  return Math.sign(distance) * Math.min(1, strength) ** 1.7 * 150;
+}
 
 export function ProjectGallery({ active }: { active: boolean }) {
   const [hovered, setHovered] = useState<number | null>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 1280, height: 552 });
+  const reducedMotion = useReducedMotion();
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const target = useRef({ x: 0, y: 0 });
+  const velocity = useRef({ x: 0, y: 0 });
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const scale = size.width < 760 ? 0.52 : Math.min(1, size.width / 1280);
+  const worldWidth = WORLD.width * scale;
+  const worldHeight = WORLD.height * scale;
+  const placedProjects = projects.map((project, index) => size.width < 760 && index < 4
+    ? { ...project, x: WORLD.width / 2 + (project.x - WORLD.width / 2) * 0.6 }
+    : project);
+  const limitX = Math.max(0, (worldWidth - size.width) / 2);
+  const limitY = Math.max(0, (worldHeight - size.height) / 2);
+
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    target.current = { x: 0, y: 0 };
+    velocity.current = { x: 0, y: 0 };
+    x.set(clamp(x.get(), limitX));
+    y.set(clamp(y.get(), limitY));
+  }, [active, limitX, limitY, x, y]);
+
+  useAnimationFrame((_, delta) => {
+    if (!active || reducedMotion || drag.current || document.hidden) return;
+    const dt = Math.min(delta, 40);
+    const blend = 1 - Math.exp(-dt / 180);
+    velocity.current.x += (target.current.x - velocity.current.x) * blend;
+    velocity.current.y += (target.current.y - velocity.current.y) * blend;
+    const speed = Math.hypot(velocity.current.x, velocity.current.y);
+    const cap = speed > 150 ? 150 / speed : 1;
+    x.set(clamp(x.get() - velocity.current.x * cap * dt / 1000, limitX));
+    y.set(clamp(y.get() - velocity.current.y * cap * dt / 1000, limitY));
+  });
+
+  function movePointer(event: PointerEvent<HTMLDivElement>) {
+    if (drag.current?.id === event.pointerId) {
+      x.set(clamp(x.get() + event.clientX - drag.current.x, limitX));
+      y.set(clamp(y.get() + event.clientY - drag.current.y, limitY));
+      drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      return;
+    }
+    if (event.pointerType !== "mouse") return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    target.current = {
+      x: edgeSpeed((event.clientX - bounds.left) / bounds.width),
+      y: edgeSpeed((event.clientY - bounds.top) / bounds.height),
+    };
+  }
+
+  function stopPointer() {
+    target.current = { x: 0, y: 0 };
+  }
+
+  function endDrag(event: PointerEvent<HTMLDivElement>) {
+    if (drag.current?.id !== event.pointerId) return;
+    drag.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    stopPointer();
+  }
 
   return (
     <section
@@ -20,15 +101,47 @@ export function ProjectGallery({ active }: { active: boolean }) {
       aria-hidden={!active}
       inert={!active}
     >
-      <div className="blueprint-grid" aria-hidden="true" />
-      <div className="blueprint-map">
-        <svg className="blueprint-guides" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true">
+      <div
+        className="blueprint-pan-viewport"
+        ref={viewport}
+        tabIndex={0}
+        role="region"
+        aria-label="Explore projects. Move the mouse toward an edge to pan, drag on touch screens, or use the arrow keys. Home recenters the map."
+        onPointerMove={movePointer}
+        onPointerLeave={stopPointer}
+        onPointerDown={(event) => {
+          if (event.pointerType === "mouse") return;
+          drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          velocity.current = { x: 0, y: 0 };
+          stopPointer();
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onLostPointerCapture={() => { drag.current = null; stopPointer(); }}
+        onKeyDown={(event) => {
+          const steps: Record<string, [number, number]> = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] };
+          if (event.key !== "Home" && !steps[event.key]) return;
+          velocity.current = { x: 0, y: 0 };
+          if (event.key === "Home") { event.preventDefault(); x.set(0); y.set(0); stopPointer(); }
+          else if (steps[event.key]) {
+            event.preventDefault();
+            const [dx, dy] = steps[event.key];
+            x.set(clamp(x.get() + dx, limitX));
+            y.set(clamp(y.get() + dy, limitY));
+            stopPointer();
+          }
+        }}
+      >
+      <motion.div className="blueprint-map" style={{ x, y, width: worldWidth, height: worldHeight, marginLeft: -worldWidth / 2, marginTop: -worldHeight / 2, "--folder-width": `${280 * scale}px`, "--hub-width": `${Math.max(44, 72 * scale)}px` } as MotionStyle}>
+        <div className="blueprint-grid" aria-hidden="true" />
+        <svg className="blueprint-guides" viewBox="0 0 2200 1600" preserveAspectRatio="none" aria-hidden="true">
           <g className="blueprint-registration">
-            <path d="M0 20H20V0 M980 0V20H1000 M0 630H20V650 M980 650V630H1000" />
-            <path d="M0 325H14 M986 325H1000 M500 0V14 M500 636V650" />
+            <path d="M0 20H20V0 M2180 0V20H2200 M0 1580H20V1600 M2180 1600V1580H2200" />
+            <path d="M0 800H14 M2186 800H2200 M1100 0V14 M1100 1586V1600" />
           </g>
-          {projects.map((project, index) => (
-            <path key={index} d={project.path} className={`blueprint-link ${hovered === index ? "is-highlighted" : ""}`} />
+          {placedProjects.map((project, index) => (
+            <path key={index} d={`M1100 800H${project.x}V${project.y}`} className={`blueprint-link ${hovered === index ? "is-highlighted" : ""}`} />
           ))}
         </svg>
 
@@ -41,16 +154,23 @@ export function ProjectGallery({ active }: { active: boolean }) {
           </svg>
         </div>
 
-        {projects.map((project, index) => (
+        {placedProjects.map((project, index) => (
           <button
             className={`blueprint-folder blueprint-folder-${index + 1}`}
             key={index}
             type="button"
             aria-label={`Project ${index + 1} folder`}
-            style={{ "--folder-x": `${project.x}%`, "--folder-y": `${project.y}%`, "--folder-delay": `${index * 90}ms` } as CSSProperties}
+            style={{ "--folder-x": `${project.x * scale}px`, "--folder-y": `${project.y * scale}px`, "--folder-delay": `${Math.min(index, 3) * 90}ms` } as CSSProperties}
             onMouseEnter={() => setHovered(index)}
             onMouseLeave={() => setHovered(null)}
-            onFocus={() => setHovered(index)}
+            onFocus={(event) => {
+              setHovered(index);
+              if (event.currentTarget.matches(":focus-visible")) {
+                x.set(clamp((WORLD.width / 2 - project.x) * scale, limitX));
+                y.set(clamp((WORLD.height / 2 - project.y) * scale, limitY));
+                stopPointer();
+              }
+            }}
             onBlur={() => setHovered(null)}
           >
             <svg className="blueprint-folder-drawing" viewBox="0 0 300 240" aria-hidden="true">
@@ -67,6 +187,7 @@ export function ProjectGallery({ active }: { active: boolean }) {
             <span className="blueprint-folder-title">Project {String(index + 1).padStart(2, "0")}</span>
           </button>
         ))}
+      </motion.div>
       </div>
     </section>
   );
