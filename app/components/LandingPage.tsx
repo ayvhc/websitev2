@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { UserRound } from "lucide-react";
 import { BlurIn } from "./BlurIn";
 import { DockNav } from "./DockNav";
+import { ProjectGallery } from "./ProjectGallery";
 
 type Scene = {
   title?: string;
   body?: string | string[];
   intro?: string[];
+  gallery?: boolean;
 };
 
 const investorScenes: Scene[] = [
@@ -55,7 +57,7 @@ const investorScenes: Scene[] = [
 
 const engineerScenes: Scene[] = [
   investorScenes[0],
-  ...Array.from({ length: 7 }, (_, index) => ({ title: `Project ${index + 1}` })),
+  { gallery: true },
 ];
 
 function FounderVisual({ activeScene }: { activeScene: number }) {
@@ -161,6 +163,7 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
     <main className="portfolio-shell">
       <div className="scene-stage" aria-live="polite">
         {scenes.map((scene, index) => {
+          if (scene.gallery) return null;
           const state =
             index === activeScene ? "active" : index < activeScene ? "past" : "future";
           return (
@@ -198,7 +201,9 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
 
       <div className="scroll-driver" ref={scrollRef} aria-label="Home">
         {scenes.map((scene, index) => (
-          <div className="scroll-sentinel" data-scene={index} key={scene.title ?? "introduction"} />
+          <div className="scroll-sentinel" data-scene={index} key={scene.gallery ? "project-gallery" : scene.title ?? "introduction"}>
+            {scene.gallery && <ProjectGallery active={activeScene === index} />}
+          </div>
         ))}
       </div>
 
