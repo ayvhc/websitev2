@@ -2647,6 +2647,19 @@ html[data-theme="dark"] .experience-mark {
   color: #555555;
 }
 
+html[data-theme="dark"][data-perspective="engineer"] .experience-mark {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="dark"][data-perspective="engineer"] .experience-mark::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(10, 16, 27, 0.3);
+  pointer-events: none;
+  content: "";
+}
+
 html[data-theme="dark"] .experience-skills span {
   border-color: var(--dark-border);
   color: var(--dark-muted);
