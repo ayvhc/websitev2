@@ -38,7 +38,6 @@ export function ProjectTransition({ children }: { children: ReactNode }) {
     }
     busy.current = true;
     const root = document.documentElement;
-    const sourceDrawing = document.querySelector(".blueprint-folder-1 svg")?.cloneNode(true);
     let bounds = sourceBounds;
     let frame: HTMLDivElement | undefined;
     let cancelled = false;
@@ -54,9 +53,12 @@ export function ProjectTransition({ children }: { children: ReactNode }) {
         // Let the returned map restore its scroll position and camera before measuring.
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         if (cancelled) return;
+        // Entry zooms the original map snapshot, which already contains the folder.
+        // Only the return needs a separate frame over the outgoing detail page.
+        if (!reverse) return;
         const folder = document.querySelector(".blueprint-folder-1");
-        if (reverse) bounds = folder?.getBoundingClientRect();
-        const drawing = reverse ? folder?.querySelector("svg")?.cloneNode(true) : sourceDrawing;
+        bounds = folder?.getBoundingClientRect();
+        const drawing = folder?.querySelector("svg")?.cloneNode(true);
         if (!bounds || !drawing) return;
         frame = document.createElement("div");
         frame.className = "project-flight-frame is-active";
@@ -67,7 +69,7 @@ export function ProjectTransition({ children }: { children: ReactNode }) {
       });
       await transition.ready;
       const rect = bounds;
-      if (!rect || !frame) {
+      if (!rect || (reverse && !frame)) {
         transition.skipTransition();
         await transition.finished;
         return;
@@ -82,15 +84,11 @@ export function ProjectTransition({ children }: { children: ReactNode }) {
       const animate = (pseudoElement: string, keyframes: Keyframe[]) => root.animate(keyframes, {
         duration, easing, fill: "forwards", pseudoElement,
       });
-      animate("::view-transition-group(project-frame)", reverse ? [
+      if (reverse) animate("::view-transition-group(project-frame)", [
         { transform: frameFar, opacity: 0, offset: 0 },
         { opacity: 1, offset: 0.12 },
         { opacity: 1, offset: 0.9 },
         { transform: frameNear, opacity: 0, offset: 1 },
-      ] : [
-        { transform: frameNear, opacity: 1, offset: 0 },
-        { opacity: 1, offset: 0.85 },
-        { transform: frameFar, opacity: 0, offset: 1 },
       ]);
       const mapFrames: Keyframe[] = [
         { transform: "translate(0px, 0px) scale(1)", transformOrigin: `${cx}px ${cy}px`, opacity: 1, offset: 0 },
