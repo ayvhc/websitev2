@@ -56,6 +56,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       requestRender();
     }
     const resizeDrawing = () => {
+      container.style.setProperty("--robot-scroll-height", `${container.scrollHeight}px`);
       const box = drawing.getBoundingClientRect();
       width = box.width; height = box.height;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -68,6 +69,8 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
     const resize = new ResizeObserver(resizeDrawing);
     resizeDrawing();
     resize.observe(drawing);
+    const story = container.querySelector(".soft-robot-story");
+    if (story) resize.observe(story);
     container.addEventListener("scroll", onScroll, { passive: true });
     reduceMotion.addEventListener("change", requestRender);
     return () => { resize.disconnect(); container.removeEventListener("scroll", onScroll); reduceMotion.removeEventListener("change", requestRender); cancelAnimationFrame(frame); };
