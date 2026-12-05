@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "reactflow/dist/style.css";
 import "./journey/journey.css";
 import "./globals.css";
+import { PerspectiveSwitch } from "./components/PerspectiveSwitch";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -76,7 +77,7 @@ export default function RootLayout({
         />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
-        {children}
+        <PerspectiveSwitch>{children}</PerspectiveSwitch>
       </body>
     </html>
   );
