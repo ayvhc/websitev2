@@ -162,6 +162,11 @@
   white-space: nowrap;
 }
 .blueprint-folder-corners { stroke-width: 0.7; opacity: 0; transition: opacity 300ms ease; }
+.blueprint-folder-title--soon {
+  right: 9.5%;
+  font-size: 0.75rem;
+  letter-spacing: -0.025em;
+}
 .is-active .blueprint-folder:hover,
 .is-active .blueprint-folder:focus-visible {
   transform: translate(-50%, calc(-50% - 4px)) scale(1.18);

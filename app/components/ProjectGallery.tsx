@@ -6,11 +6,14 @@ import "./project-gallery.css";
 
 const WORLD = { width: 1800, height: 1500 };
 const projects = [
-  { x: 660, y: 610 }, { x: 1140, y: 620 },
-  { x: 670, y: 890 }, { x: 1130, y: 900 },
-  { x: 280, y: 760 }, { x: 1520, y: 750 },
-  { x: 900, y: 300 }, { x: 900, y: 1210 },
-  { x: 300, y: 1180 }, { x: 1490, y: 1200 },
+  { id: 1, x: 660, y: 610, title: "Project 01" },
+  { id: 2, x: 1140, y: 620, title: "Project 02" },
+  { id: 3, x: 670, y: 890, title: "Coming soon..." },
+  { id: 4, x: 1130, y: 900, title: "Project 04" },
+  { id: 5, x: 280, y: 760, title: "Coming soon..." },
+  { id: 7, x: 900, y: 300, title: "Coming soon..." },
+  { id: 8, x: 900, y: 1210, title: "Coming soon..." },
+  { id: 10, x: 1490, y: 1200, title: "Coming soon..." },
 ];
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
@@ -27,7 +30,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
   const scale = size.width < 760 ? 0.52 : Math.min(1, size.width / 1280);
   const worldWidth = WORLD.width * scale;
   const worldHeight = WORLD.height * scale;
-  const placedProjects = projects.map((project, index) => size.width < 760 && index < 4
+  const placedProjects = projects.map((project) => size.width < 760 && project.id <= 4
     ? { ...project, x: WORLD.width / 2 + (project.x - WORLD.width / 2) * 0.6 }
     : project);
   const limitX = Math.max(0, (worldWidth - size.width) / 2);
@@ -129,7 +132,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             <path d={`M0 ${WORLD.height / 2}H14 M${WORLD.width - 14} ${WORLD.height / 2}H${WORLD.width} M${WORLD.width / 2} 0V14 M${WORLD.width / 2} ${WORLD.height - 14}V${WORLD.height}`} />
           </g>
           {placedProjects.map((project, index) => (
-            <path key={index} d={`M${WORLD.width / 2} ${WORLD.height / 2}H${project.x}V${project.y}`} className={`blueprint-link ${hovered === index ? "is-highlighted" : ""}`} />
+            <path key={project.id} d={`M${WORLD.width / 2} ${WORLD.height / 2}H${project.x}V${project.y}`} className={`blueprint-link ${hovered === index ? "is-highlighted" : ""}`} />
           ))}
         </svg>
 
@@ -144,10 +147,10 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
 
         {placedProjects.map((project, index) => (
           <button
-            className={`blueprint-folder blueprint-folder-${index + 1}`}
-            key={index}
+            className={`blueprint-folder blueprint-folder-${project.id}`}
+            key={project.id}
             type="button"
-            aria-label={`Project ${index + 1} folder`}
+            aria-label={`${project.title} folder`}
             style={{ "--folder-x": `${project.x * scale}px`, "--folder-y": `${project.y * scale}px`, "--folder-delay": `${Math.min(index, 3) * 90}ms` } as CSSProperties}
             onMouseEnter={() => setHovered(index)}
             onMouseLeave={() => setHovered(null)}
@@ -171,7 +174,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
               <path className="blueprint-folder-detail" d="M31 25H76 M31 29H52 M251 201H266 M266 191V201" />
               <path className="blueprint-folder-corners" d="M4 60V36H28 M272 232H296V208" />
             </svg>
-            <span className="blueprint-folder-title">Project {String(index + 1).padStart(2, "0")}</span>
+            <span className={`blueprint-folder-title ${project.title === "Coming soon..." ? "blueprint-folder-title--soon" : ""}`}>{project.title}</span>
           </button>
         ))}
       </motion.div>
