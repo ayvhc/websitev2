@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring, type MotionStyle } from "motion/react";
 import "./project-gallery.css";
+import { useRouter } from "next/navigation";
+import { useProjectNavigation } from "./ProjectTransition";
 
 const WORLD = { width: 1800, height: 1500 };
 const projects = [
@@ -19,6 +21,12 @@ const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit,
 
 export function ProjectGallery({ active, enabled }: { active: boolean; enabled: boolean }) {
   const [hovered, setHovered] = useState<number | null>(null);
+  const router = useRouter();
+  const openProject = useProjectNavigation();
+
+  useEffect(() => {
+    router.prefetch("/engineer/projects/project-1");
+  }, [router]);
   const viewport = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 1280, height: 552 });
   const reducedMotion = useReducedMotion();
@@ -151,6 +159,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             key={project.id}
             type="button"
             aria-label={`${project.title} folder`}
+            onClick={project.id === 1 ? (event) => openProject("/engineer/projects/project-1", event.currentTarget.getBoundingClientRect()) : undefined}
             style={{ "--folder-x": `${project.x * scale}px`, "--folder-y": `${project.y * scale}px`, "--folder-delay": `${Math.min(index, 3) * 90}ms` } as CSSProperties}
             onMouseEnter={() => setHovered(index)}
             onMouseLeave={() => setHovered(null)}

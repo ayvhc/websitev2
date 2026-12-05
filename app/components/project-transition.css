@@ -1,0 +1,8 @@
+html.project-folder-transition::view-transition-old(root),
+html.project-folder-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.project-folder-transition::view-transition-old(root) { z-index: 0; }
+html.project-folder-transition::view-transition-new(root) { z-index: 1; }
+html.project-folder-transition::view-transition-group(root) { animation-duration: 950ms; }

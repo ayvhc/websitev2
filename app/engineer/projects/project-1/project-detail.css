@@ -1,0 +1,135 @@
+.project-detail-shell {
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  color: #edf2f7;
+  background: var(--engineer-background) 0 100% / 100% 200svh;
+}
+.project-detail-back {
+  position: absolute;
+  top: 2rem;
+  left: clamp(1.5rem, 6vw, 6rem);
+  z-index: 10;
+  padding-block: 0.5rem;
+  color: rgba(237, 242, 247, 0.8);
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+.project-detail-back:hover { color: #fff; }
+.project-detail-back:focus-visible { outline: 1px solid currentColor; outline-offset: 5px; }
+.project-detail-scroll { position: relative; height: 100%; overflow-y: auto; scrollbar-width: none; }
+.project-detail-layout {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  align-items: center;
+  min-height: 100svh;
+  width: min(1440px, 100%);
+  margin: 0 auto;
+  padding: 7rem clamp(1.5rem, 6vw, 6rem) 7rem;
+}
+.project-detail-copy { position: relative; z-index: 2; max-width: 29rem; }
+.project-detail-eyebrow {
+  margin: 0 0 1.6rem;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: #afc1d4;
+}
+.project-detail-copy h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(2.25rem, 4.1vw, 3.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+  font-weight: 450;
+}
+.project-detail-copy > p:not(.project-detail-eyebrow) {
+  max-width: 25rem;
+  margin: 0 0 1.15rem;
+  color: #c0cede;
+  font-size: 1rem;
+  line-height: 1.7;
+  letter-spacing: -0.015em;
+}
+.project-detail-copy > .project-detail-lead { color: #e4ebf3; font-size: 1.1rem; }
+.project-detail-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: min(66svh, 620px);
+  min-height: 390px;
+  isolation: isolate;
+}
+.project-detail-grid {
+  position: absolute;
+  inset: -10% -14%;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse, rgba(133, 179, 213, 0.13), transparent 65%),
+    radial-gradient(circle, rgba(216, 235, 249, 0.22) 0.7px, transparent 1px);
+  background-size: auto, 22px 22px;
+  mask-image: radial-gradient(ellipse, #000 15%, transparent 72%);
+}
+.cylinder-camera {
+  position: absolute;
+  inset: 0;
+  perspective: 1000px;
+  perspective-origin: 50% 45%;
+}
+.cylinder-tilt {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  transform-style: preserve-3d;
+  transform: rotateX(-24deg) rotateZ(-18deg) scale(1.45);
+}
+.cylinder-model { position: relative; transform-style: preserve-3d; animation: cylinder-inspect 14s ease-in-out infinite alternate; }
+.cylinder-side {
+  position: absolute;
+  left: -4.15px;
+  top: -115px;
+  width: 8.3px;
+  height: 230px;
+  backface-visibility: hidden;
+  box-shadow: inset 0 1px rgba(234, 247, 255, 0.25), inset 0 -1px rgba(10, 24, 42, 0.3);
+}
+.cylinder-cap {
+  position: absolute;
+  left: -80px;
+  top: -80px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  border: 1px solid rgba(221, 241, 255, 0.5);
+  background: radial-gradient(circle at 35% 30%, #cfdfed, #8baac6 70%, #7393ae);
+}
+.cylinder-cap-top { transform: translateY(-115px) rotateX(90deg); }
+.cylinder-cap-bottom { transform: translateY(115px) rotateX(90deg); background: #365572; }
+.cylinder-floor {
+  position: absolute;
+  left: 50%;
+  top: 78%;
+  width: 230px;
+  height: 40px;
+  transform: translateX(-50%) rotate(-10deg);
+  background: rgba(4, 15, 30, 0.36);
+  border-radius: 50%;
+  filter: blur(22px);
+}
+.project-detail-reticle { position: absolute; width: min(100%, 500px); height: 100%; fill: none; stroke: rgba(196, 221, 240, 0.23); stroke-width: 0.6; pointer-events: none; }
+.project-detail-axis { stroke-dasharray: 2 3; }
+@keyframes cylinder-inspect { from { transform: rotateY(-15deg); } to { transform: rotateY(35deg); } }
+@media (max-width: 760px) {
+  .project-detail-back { top: 1.2rem; }
+  .project-detail-layout { display: flex; flex-direction: column; align-items: stretch; padding: 6.5rem 1.5rem 6rem; }
+  .project-detail-copy { max-width: 100%; }
+  .project-detail-copy h1 { font-size: clamp(2.35rem, 10vw, 3rem); }
+  .project-detail-copy > p:not(.project-detail-eyebrow) { max-width: 100%; }
+  .project-detail-visual { height: 400px; min-height: 400px; margin-top: 1rem; }
+  .cylinder-tilt { transform: rotateX(-24deg) rotateZ(-18deg) scale(1.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cylinder-model { animation: none; }
+  .project-detail-back { transition: none; }
+}

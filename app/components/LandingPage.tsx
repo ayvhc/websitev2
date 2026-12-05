@@ -170,6 +170,7 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
     resize.observe(root);
     root.addEventListener("scroll", handleScroll, { passive: true });
     root.addEventListener("wheel", guardWheel, { capture: true, passive: false });
+    if (window.location.hash === "#projects") root.scrollTo({ top: root.clientHeight, behavior: "instant" });
     handleScroll();
     return () => {
       resize.disconnect();
@@ -184,6 +185,7 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
     mapLockRef.current = false;
     returningToHero.current = root.scrollTop > 2;
     setMapLocked(false);
+    if (window.location.hash === "#projects") window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     root.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
@@ -247,7 +249,7 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
       <div className="scroll-driver" ref={scrollRef} aria-label="Home" data-map-locked={mapLocked}>
         <div className={engineering ? "engineering-world" : undefined}>
         {scenes.map((scene, index) => (
-          <div className="scroll-sentinel" data-scene={index} key={scene.gallery ? "project-gallery" : scene.title ?? "introduction"}>
+          <div className="scroll-sentinel" id={scene.gallery ? "projects" : undefined} data-scene={index} key={scene.gallery ? "project-gallery" : scene.title ?? "introduction"}>
             {engineering && scene.intro && (
               <section className="engineering-intro" aria-label="Introduction">
                 <BlurIn className="intro-copy">
