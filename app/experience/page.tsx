@@ -87,7 +87,7 @@ const researchExperience: ExperienceItem[] = [
     logo: "/experience-logos/uiuc.png",
     logoSize: "104%",
     website: "https://sottosgroup.matse.illinois.edu/",
-    description: "Research in progress.",
+    description: "Developing a direct ink writing system for freeform fabrication of thermoset structures through on-demand mixing of resin and catalyst and in situ curing.",
   },
   {
     mark: "GL",
