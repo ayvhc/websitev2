@@ -65,6 +65,14 @@
 .blueprint-gallery[data-map-locked="true"] .blueprint-pan-viewport {
   touch-action: none;
   overscroll-behavior: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.blueprint-gallery[data-dragging="true"] .blueprint-pan-viewport,
+.blueprint-gallery[data-dragging="true"] .blueprint-folder { cursor: grabbing; }
+.blueprint-gallery.is-active[data-dragging="true"] .blueprint-folder {
+  transform: translate(-50%, -50%);
 }
 .blueprint-map {
   position: absolute;

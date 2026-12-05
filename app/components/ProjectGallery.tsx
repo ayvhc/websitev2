@@ -34,7 +34,9 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
   const y = useMotionValue(mapPosition.current?.y ?? 0);
   const smoothX = useSpring(x, { stiffness: 500, damping: 45, mass: 0.35 });
   const smoothY = useSpring(y, { stiffness: 500, damping: 45, mass: 0.35 });
-  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const drag = useRef<{ id: number; startX: number; startY: number; x: number; y: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
   const scale = size.width < 760 ? 0.52 : Math.min(1, size.width / 1280);
   const worldWidth = WORLD.width * scale;
   const worldHeight = WORLD.height * scale;
@@ -84,17 +86,29 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
   }, [enabled, limitX, limitY, size.height, x, y]);
 
   function movePointer(event: PointerEvent<HTMLDivElement>) {
-    if (drag.current?.id === event.pointerId) {
-      x.set(clamp(x.get() + event.clientX - drag.current.x, limitX));
-      y.set(clamp(y.get() + event.clientY - drag.current.y, limitY));
-      drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-      return;
+    const gesture = drag.current;
+    if (!gesture || gesture.id !== event.pointerId) return;
+    if (event.buttons === 0) { endDrag(event); return; }
+    if (!gesture.moved) {
+      if (Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) < 6) return;
+      gesture.moved = true;
+      suppressClick.current = true;
+      setIsDragging(true);
+      setHovered(null);
+      // Capture only once a drag is intentional so ordinary folder clicks still work.
+      event.currentTarget.setPointerCapture(event.pointerId);
     }
+    event.preventDefault();
+    x.set(clamp(x.get() + event.clientX - gesture.x, limitX));
+    y.set(clamp(y.get() + event.clientY - gesture.y, limitY));
+    gesture.x = event.clientX;
+    gesture.y = event.clientY;
   }
 
   function endDrag(event: PointerEvent<HTMLDivElement>) {
     if (drag.current?.id !== event.pointerId) return;
     drag.current = null;
+    setIsDragging(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   }
 
@@ -105,22 +119,31 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
       aria-hidden={!active}
       inert={!active}
       data-map-locked={enabled}
+      data-dragging={isDragging}
     >
       <div
         className="blueprint-pan-viewport"
         ref={viewport}
         tabIndex={0}
         role="region"
-        aria-label="Explore projects with two-finger scrolling, touch dragging, or arrow keys. Use the dock Home button to return to the introduction."
+        aria-label="Explore projects with two-finger scrolling, click-and-drag, touch dragging, or arrow keys. Use the dock Home button to return to the introduction."
         onPointerMove={movePointer}
         onPointerDown={(event) => {
-          if (!enabled || event.pointerType === "mouse") return;
-          drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-          event.currentTarget.setPointerCapture(event.pointerId);
+          if (!enabled || !event.isPrimary || event.button !== 0) return;
+          suppressClick.current = false;
+          drag.current = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, moved: false };
         }}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        onLostPointerCapture={() => { drag.current = null; }}
+        onLostPointerCapture={endDrag}
+        onDragStart={(event) => event.preventDefault()}
+        onClickCapture={(event) => {
+          if (suppressClick.current && event.detail > 0) {
+            event.preventDefault();
+            event.stopPropagation();
+            suppressClick.current = false;
+          }
+        }}
         onKeyDown={(event) => {
           const steps: Record<string, [number, number]> = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] };
           if (event.key !== "Home" && !steps[event.key]) return;
