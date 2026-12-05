@@ -118,7 +118,8 @@ function DockItem({ item, current }: { item: NavItem; current: boolean }) {
 
 export function DockNav({ current }: { current: "Home" | "About" | "Investment" | "Experience" | "Journey" | "Contact" }) {
   const router = useRouter();
-  const isEngineer = usePathname() === "/engineer";
+  const pathname = usePathname();
+  const isEngineer = pathname === "/engineer" || pathname.startsWith("/engineer/");
   const [journeyDialogOpen, setJourneyDialogOpen] = useState(false);
   const journeySequenceIndex = useRef(0);
 
@@ -162,7 +163,9 @@ export function DockNav({ current }: { current: "Home" | "About" | "Investment" 
         <Dock>
           {navItems.filter((item) => !isEngineer || item.label !== "Investment").map((item) => (
             <DockItem
-              item={isEngineer && item.label === "Home" ? { ...item, href: "/engineer" } : item}
+              item={isEngineer && item.href
+                ? { ...item, href: item.href === "/" ? "/engineer" : `/engineer${item.href}` }
+                : item}
               current={item.label === current}
               key={item.label}
             />

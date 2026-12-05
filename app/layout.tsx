@@ -57,8 +57,9 @@ export default function RootLayout({
               (function() {
                 try {
                   var path = window.location.pathname;
-                  if (path === '/' || path === '/engineer' || path.indexOf('/journey') === 0) {
-                    var perspectiveTheme = path === '/engineer' ? 'dark' : 'light';
+                  var isEngineer = path === '/engineer' || path.indexOf('/engineer/') === 0;
+                  if (path === '/' || isEngineer || path.indexOf('/journey') === 0) {
+                    var perspectiveTheme = isEngineer ? 'dark' : 'light';
                     document.documentElement.dataset.theme = perspectiveTheme;
                     document.documentElement.style.colorScheme = perspectiveTheme;
                     return;
