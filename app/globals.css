@@ -5,6 +5,17 @@
   --muted: #737373;
   --border: #e5e5e5;
   --dark-bg: #08090b;
+  --engineer-background: linear-gradient(
+    180deg,
+    #050607 0%,
+    #050607 35%,
+    #0b111b 42%,
+    #152338 50%,
+    #243a56 59%,
+    #355272 70%,
+    #486584 85%,
+    #5a7693 100%
+  );
   --dark-surface: #111317;
   --dark-surface-soft: #171a20;
   --dark-text: #f3f4f6;
@@ -2375,6 +2386,15 @@ html[data-theme="dark"] .investment-shell,
 html[data-theme="dark"] .contact-shell {
   background: var(--dark-bg);
   color: var(--dark-text);
+}
+
+html[data-theme="dark"][data-perspective="engineer"] .experience-shell,
+html[data-theme="dark"][data-perspective="engineer"] .about-shell,
+html[data-theme="dark"][data-perspective="engineer"] .contact-shell {
+  --dark-muted: #e4eaf1;
+  --dark-dim: #dce5ee;
+  background: var(--engineer-background);
+  background-attachment: fixed;
 }
 
 html[data-theme="dark"] .intro-copy p,

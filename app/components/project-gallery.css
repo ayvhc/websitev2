@@ -1,16 +1,6 @@
 /* One continuous sheet, fading from a black opening into slate blue. */
 .engineering-world {
-  background: linear-gradient(
-    180deg,
-    #050607 0%,
-    #050607 35%,
-    #0b111b 42%,
-    #152338 50%,
-    #243a56 59%,
-    #355272 70%,
-    #486584 85%,
-    #5a7693 100%
-  );
+  background: var(--engineer-background);
 }
 
 .engineering-intro {
