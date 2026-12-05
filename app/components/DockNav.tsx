@@ -64,7 +64,7 @@ function Dock({ children }: { children: ReactNode }) {
   );
 }
 
-function DockItem({ item, current }: { item: NavItem; current: boolean }) {
+function DockItem({ item, current, onSelect }: { item: NavItem; current: boolean; onSelect?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const context = useContext(DockContext);
 
@@ -104,6 +104,11 @@ function DockItem({ item, current }: { item: NavItem; current: boolean }) {
           href={item.href}
           aria-label={item.label}
           aria-current={current ? "page" : undefined}
+          onClick={(event) => {
+            if (!onSelect || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onSelect();
+          }}
         >
           {content}
         </Link>
@@ -116,7 +121,7 @@ function DockItem({ item, current }: { item: NavItem; current: boolean }) {
   );
 }
 
-export function DockNav({ current }: { current: "Home" | "About" | "Investment" | "Experience" | "Journey" | "Contact" }) {
+export function DockNav({ current, onHomeClick }: { current: "Home" | "About" | "Investment" | "Experience" | "Journey" | "Contact"; onHomeClick?: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const isEngineer = pathname === "/engineer" || pathname.startsWith("/engineer/");
@@ -167,6 +172,7 @@ export function DockNav({ current }: { current: "Home" | "About" | "Investment" 
                 ? { ...item, href: item.href === "/" ? "/engineer" : `/engineer${item.href}` }
                 : item}
               current={item.label === current}
+              onSelect={item.label === "Home" ? onHomeClick : undefined}
               key={item.label}
             />
           ))}

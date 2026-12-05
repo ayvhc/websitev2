@@ -3,6 +3,12 @@
   background: var(--engineer-background);
 }
 
+.engineering-home .scroll-driver[data-map-locked="true"] {
+  overflow-y: hidden;
+  scroll-snap-type: none;
+  overscroll-behavior: none;
+}
+
 .engineering-intro {
   position: relative;
   width: 100%;
@@ -50,11 +56,15 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  touch-action: none;
+  touch-action: pan-y;
   outline: none;
 }
 .blueprint-pan-viewport:focus-visible .blueprint-origin-outline {
   stroke-width: 1.8;
+}
+.blueprint-gallery[data-map-locked="true"] .blueprint-pan-viewport {
+  touch-action: none;
+  overscroll-behavior: none;
 }
 .blueprint-map {
   position: absolute;

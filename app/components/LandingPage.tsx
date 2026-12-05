@@ -141,6 +141,51 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
   const scenes = engineering ? engineerScenes : investorScenes;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeScene, setActiveScene] = useState(0);
+  const [mapLocked, setMapLocked] = useState(false);
+  const mapLockRef = useRef(false);
+  const returningToHero = useRef(false);
+
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!engineering || !root) return;
+    function handleScroll() {
+      if (!root) return;
+      if (returningToHero.current) {
+        if (root.scrollTop <= 2) returningToHero.current = false;
+        return;
+      }
+      if (mapLockRef.current) {
+        if (Math.abs(root.scrollTop - root.clientHeight) > 1) root.scrollTop = root.clientHeight;
+      } else if (root.scrollTop >= root.clientHeight - 2) {
+        mapLockRef.current = true;
+        setMapLocked(true);
+      }
+    }
+    function guardWheel(event: WheelEvent) {
+      if (!event.ctrlKey && (mapLockRef.current || returningToHero.current)) event.preventDefault();
+    }
+    const resize = new ResizeObserver(() => {
+      if (mapLockRef.current) root.scrollTop = root.clientHeight;
+    });
+    resize.observe(root);
+    root.addEventListener("scroll", handleScroll, { passive: true });
+    root.addEventListener("wheel", guardWheel, { capture: true, passive: false });
+    handleScroll();
+    return () => {
+      resize.disconnect();
+      root.removeEventListener("scroll", handleScroll);
+      root.removeEventListener("wheel", guardWheel, true);
+    };
+  }, [engineering]);
+
+  function returnToHero() {
+    const root = scrollRef.current;
+    if (!root) return;
+    mapLockRef.current = false;
+    returningToHero.current = root.scrollTop > 2;
+    setMapLocked(false);
+    root.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }
 
   useEffect(() => {
     const root = scrollRef.current;
@@ -199,7 +244,7 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
 
       {!engineering && <FounderVisual activeScene={activeScene} />}
 
-      <div className="scroll-driver" ref={scrollRef} aria-label="Home">
+      <div className="scroll-driver" ref={scrollRef} aria-label="Home" data-map-locked={mapLocked}>
         <div className={engineering ? "engineering-world" : undefined}>
         {scenes.map((scene, index) => (
           <div className="scroll-sentinel" data-scene={index} key={scene.gallery ? "project-gallery" : scene.title ?? "introduction"}>
@@ -212,13 +257,13 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
                 </BlurIn>
               </section>
             )}
-            {scene.gallery && <ProjectGallery active={activeScene === index} />}
+            {scene.gallery && <ProjectGallery active={activeScene === index} enabled={mapLocked} />}
           </div>
         ))}
         </div>
       </div>
 
-      <DockNav current="Home" />
+      <DockNav current="Home" onHomeClick={engineering ? returnToHero : undefined} />
     </main>
   );
 }
