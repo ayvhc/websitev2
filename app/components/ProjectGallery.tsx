@@ -4,19 +4,14 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import { motion, useAnimationFrame, useMotionValue, useReducedMotion, type MotionStyle } from "motion/react";
 import "./project-gallery.css";
 
-const WORLD = { width: 2600, height: 2100 };
+const WORLD = { width: 1800, height: 1500 };
 const MAX_PAN_SPEED = 450;
 const projects = [
-  { x: 1045, y: 930 }, { x: 1555, y: 937.5 },
-  { x: 1060, y: 1162.5 }, { x: 1540, y: 1170 },
-  { x: 670, y: 1050 }, { x: 1930, y: 1050 },
-  { x: 1300, y: 652.5 }, { x: 1300, y: 1447.5 },
-  { x: 662.5, y: 637.5 }, { x: 1937.5, y: 660 },
-  { x: 325, y: 1012.5 }, { x: 2275, y: 1065 },
-  { x: 775, y: 1500 }, { x: 1825, y: 1515 },
-  { x: 587.5, y: 1837.5 }, { x: 1150, y: 1837.5 },
-  { x: 1675, y: 1815 }, { x: 2237.5, y: 1770 },
-  { x: 325, y: 412.5 }, { x: 2215, y: 390 },
+  { x: 660, y: 610 }, { x: 1140, y: 620 },
+  { x: 670, y: 890 }, { x: 1130, y: 900 },
+  { x: 280, y: 760 }, { x: 1520, y: 750 },
+  { x: 900, y: 300 }, { x: 900, y: 1210 },
+  { x: 300, y: 1180 }, { x: 1490, y: 1200 },
 ];
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 

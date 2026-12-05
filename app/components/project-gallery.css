@@ -48,14 +48,13 @@
 
 .blueprint-pan-viewport {
   position: absolute;
-  inset: 5.5rem 0 5rem;
+  inset: 0;
   overflow: hidden;
   touch-action: none;
   outline: none;
 }
-.blueprint-pan-viewport:focus-visible {
-  outline: 1px solid rgba(240, 244, 249, 0.35);
-  outline-offset: -8px;
+.blueprint-pan-viewport:focus-visible .blueprint-origin-outline {
+  stroke-width: 1.8;
 }
 .blueprint-map {
   position: absolute;
@@ -172,12 +171,8 @@
     left: var(--phone-gutter);
     width: calc(100% - var(--phone-gutter) * 2);
   }
-  .blueprint-pan-viewport { inset: 5rem 0 5rem; }
+  .blueprint-pan-viewport { touch-action: pan-y; }
   .blueprint-grid { background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; }
-}
-
-@media (max-height: 600px) and (orientation: landscape) {
-  .blueprint-pan-viewport { inset: 4.5rem 0 4rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
