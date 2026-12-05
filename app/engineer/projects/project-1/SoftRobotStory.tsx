@@ -50,6 +50,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       anchors[0] = 0;
       anchors[anchors.length - 1] = maxScroll;
       const position = host.scrollTop;
+      host.style.setProperty("--robot-scroll-y", `${position}px`);
       const index = anchors.findIndex((anchor, i) => i > 0 && anchor >= position);
       target = index < 0 ? 1 : clamp01((index - 1 + clamp01((position - anchors[index - 1]) / Math.max(1, anchors[index] - anchors[index - 1]))) / 4);
       requestRender();
