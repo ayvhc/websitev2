@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { UserRound } from "lucide-react";
 import { BlurIn } from "./components/BlurIn";
 import { DockNav } from "./components/DockNav";
+import { PerspectiveSwitch } from "./components/PerspectiveSwitch";
 
 type Scene = {
   title?: string;
@@ -153,6 +154,7 @@ export default function HomePage() {
 
   return (
     <main className="portfolio-shell">
+      <PerspectiveSwitch />
       <div className="scene-stage" aria-live="polite">
         {scenes.map((scene, index) => {
           const state =
