@@ -31,11 +31,11 @@ export function PerspectiveSwitch({ children }: { children: ReactNode }) {
     const saved = window.localStorage.getItem("yihung-theme");
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const theme = pathname === "/engineer" || pathname.startsWith("/engineer/")
-      ? "light"
+      ? pathname === "/engineer" ? "dark" : "light"
       : pathname === "/" || pathname.startsWith("/journey")
         ? "light"
         : saved === "dark" || (!saved && prefersDark) ? "dark" : "light";
-    // Apply before the new route's snapshot so the circle reveals the whole theme.
+    // Apply before the new route's snapshot so the wipe reveals the whole theme.
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.perspective = pathname === "/engineer" || pathname.startsWith("/engineer/") ? "engineer" : "investor";
     document.documentElement.style.colorScheme = theme;
@@ -45,12 +45,8 @@ export function PerspectiveSwitch({ children }: { children: ReactNode }) {
     }
   }, [pathname]);
 
-  async function navigate(label: string, href: string, button: HTMLButtonElement) {
+  async function navigate(label: string, href: string) {
     if (switching.current || pathname === href) return;
-    const bounds = button.getBoundingClientRect();
-    const x = bounds.left + bounds.width / 2;
-    const y = bounds.top + bounds.height / 2;
-    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
 
     if (reduceMotion || typeof document.startViewTransition !== "function") {
       router.push(href);
@@ -72,7 +68,7 @@ export function PerspectiveSwitch({ children }: { children: ReactNode }) {
       }));
       await transition.ready;
       root.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { clipPath: ["inset(0 0 100% 0)", "inset(0 0 0% 0)"] },
         { duration: 1000, easing: "cubic-bezier(0.22, 0.75, 0.2, 1)", fill: "forwards", pseudoElement: "::view-transition-new(root)" },
       );
       await transition.finished;
@@ -111,7 +107,7 @@ export function PerspectiveSwitch({ children }: { children: ReactNode }) {
           onBlur={() => setHovered(null)}
           animate={{ scale: !reduceMotion && hovered === label ? 1.12 : 1 }}
           transition={dockSpring}
-          onClick={(event) => void navigate(label, href, event.currentTarget)}
+          onClick={() => void navigate(label, href)}
         >
           {label}
         </motion.button>

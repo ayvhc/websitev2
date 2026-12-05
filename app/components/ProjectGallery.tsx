@@ -4,10 +4,10 @@ import { useState, type CSSProperties } from "react";
 import "./project-gallery.css";
 
 const projects = [
-  { x: 18, y: 17, path: "M410 310V110H180" },
-  { x: 80, y: 32, path: "M410 310H580V208H800" },
-  { x: 20, y: 79, path: "M410 310V514H200" },
-  { x: 75, y: 71, path: "M410 310H590V462H750" },
+  { x: 19, y: 21, path: "M410 310V136H190" },
+  { x: 79, y: 26, path: "M410 310H580V169H790" },
+  { x: 21, y: 76, path: "M410 310V494H210" },
+  { x: 76, y: 75, path: "M410 310H590V488H760" },
 ];
 
 export function ProjectGallery({ active }: { active: boolean }) {
@@ -53,15 +53,18 @@ export function ProjectGallery({ active }: { active: boolean }) {
             onFocus={() => setHovered(index)}
             onBlur={() => setHovered(null)}
           >
-            <svg className="blueprint-folder-drawing" viewBox="0 0 260 180" aria-hidden="true">
-              <path className="blueprint-folder-construction" d="M5 33H255 M18 0V180 M242 0V180 M0 164H260" />
-              <path className="blueprint-folder-back" d="M18 154V16H89L105 30H242V154Z" />
-              <path className="blueprint-folder-face" d="M18 42H92L105 31H242V164H18Z" pathLength="100" />
-              <path className="blueprint-folder-inset" d="M26 54V156H234V43H114" />
-              <path className="blueprint-folder-fold" d="M18 42H92L105 31H242" />
-              <path className="blueprint-folder-detail" d="M34 25H70 M34 29H53 M213 149H226 M226 137V149" />
-              <path className="blueprint-folder-corners" d="M8 56V32H32 M228 174H252V150" />
+            <svg className="blueprint-folder-drawing" viewBox="0 0 300 240" aria-hidden="true">
+              <path className="blueprint-folder-construction" d="M0 36H300 M14 0V240 M286 0V240 M0 222H300" />
+              <path className="blueprint-folder-back" d="M14 210V15H100L119 33H286V210Z" />
+              <path className="blueprint-folder-face" d="M14 46H105L119 33H286V222H14Z" pathLength="100" />
+              <path className="blueprint-folder-inset" d="M23 58V213H277V45H130" />
+              <path className="blueprint-folder-fold" d="M14 46H105L119 33H286" />
+              <path className="blueprint-folder-preview-guides" d="M34 85V67H52 M248 67H266V85 M34 149V167H52 M248 167H266V149" />
+              <path className="blueprint-folder-title-rule" d="M23 181H277" />
+              <path className="blueprint-folder-detail" d="M31 25H76 M31 29H52 M251 201H266 M266 191V201" />
+              <path className="blueprint-folder-corners" d="M4 60V36H28 M272 232H296V208" />
             </svg>
+            <span className="blueprint-folder-title">Project {String(index + 1).padStart(2, "0")}</span>
           </button>
         ))}
       </div>

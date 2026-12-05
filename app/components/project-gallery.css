@@ -1,19 +1,15 @@
-/* One continuous sheet: the first 70vh stays white, then the sampled
-   slate tones deepen into the blueprint map on the next screen. */
+/* One continuous sheet, fading from a black opening into slate blue. */
 .engineering-world {
   background: linear-gradient(
     180deg,
-    #ffffff 0%,
-    #ffffff 35%,
-    #e2e4e5 41%,
-    #bec1c4 48%,
-    #99a1aa 56%,
-    #737f90 64%,
-    #526177 72%,
-    #414d5e 80%,
-    #303946 88%,
-    #1f252d 95%,
-    #101518 100%
+    #050607 0%,
+    #050607 35%,
+    #0b111b 42%,
+    #152338 50%,
+    #243a56 59%,
+    #355272 70%,
+    #486584 85%,
+    #5a7693 100%
   );
 }
 
@@ -107,8 +103,8 @@
   position: absolute;
   top: var(--folder-y);
   left: var(--folder-x);
-  width: 24%;
-  aspect-ratio: 260 / 180;
+  width: 29%;
+  aspect-ratio: 300 / 240;
   padding: 0;
   border: 0;
   background: transparent;
@@ -119,9 +115,9 @@
   -webkit-tap-highlight-color: transparent;
   transition: opacity 700ms ease, transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.blueprint-folder-1 { width: 21%; }
-.blueprint-folder-3 { width: 23%; }
-.blueprint-folder-4 { width: 26%; }
+.blueprint-folder-1 { width: 28%; }
+.blueprint-folder-3 { width: 29%; }
+.blueprint-folder-4 { width: 30%; }
 .is-active .blueprint-folder {
   transform: translate(-50%, -50%);
   opacity: 1;
@@ -141,6 +137,23 @@
 .blueprint-folder-inset { stroke-width: 0.5; opacity: 0.25; }
 .blueprint-folder-fold { stroke-width: 0.6; opacity: 0.45; }
 .blueprint-folder-detail { stroke-width: 0.7; opacity: 0.55; }
+.blueprint-folder-preview-guides { stroke-width: 0.6; opacity: 0.32; }
+.blueprint-folder-title-rule { stroke-width: 0.65; opacity: 0.4; }
+.blueprint-folder-title {
+  position: absolute;
+  left: 10.5%;
+  right: 17%;
+  bottom: 13%;
+  overflow: hidden;
+  color: inherit;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .blueprint-folder-corners { stroke-width: 0.7; opacity: 0; transition: opacity 300ms ease; }
 .is-active .blueprint-folder:hover,
 .is-active .blueprint-folder:focus-visible {
@@ -160,10 +173,10 @@
     width: calc(100% - var(--phone-gutter) * 2);
   }
   .blueprint-map { width: 94vw; height: 65svh; margin-top: 0; }
-  .blueprint-folder { width: 34%; }
-  .blueprint-folder-1 { width: 31%; }
-  .blueprint-folder-3 { width: 33%; }
-  .blueprint-folder-4 { width: 36%; }
+  .blueprint-folder { width: 40%; }
+  .blueprint-folder-1 { width: 38%; }
+  .blueprint-folder-3 { width: 39%; }
+  .blueprint-folder-4 { width: 40%; }
   .blueprint-origin { width: 13%; }
   .blueprint-grid { background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; }
 }
