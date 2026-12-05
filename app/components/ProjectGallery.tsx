@@ -4,12 +4,19 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import { motion, useAnimationFrame, useMotionValue, useReducedMotion, type MotionStyle } from "motion/react";
 import "./project-gallery.css";
 
-const WORLD = { width: 2200, height: 1600 };
+const WORLD = { width: 3200, height: 2600 };
+const MAX_PAN_SPEED = 300;
 const projects = [
-  { x: 760, y: 640 }, { x: 1440, y: 650 },
-  { x: 780, y: 950 }, { x: 1420, y: 960 },
-  { x: 260, y: 800 }, { x: 1940, y: 800 },
-  { x: 1100, y: 270 }, { x: 1100, y: 1330 },
+  { x: 1260, y: 1140 }, { x: 1940, y: 1150 },
+  { x: 1280, y: 1450 }, { x: 1920, y: 1460 },
+  { x: 760, y: 1300 }, { x: 2440, y: 1300 },
+  { x: 1600, y: 770 }, { x: 1600, y: 1830 },
+  { x: 750, y: 750 }, { x: 2450, y: 780 },
+  { x: 300, y: 1250 }, { x: 2900, y: 1320 },
+  { x: 900, y: 1900 }, { x: 2300, y: 1920 },
+  { x: 650, y: 2350 }, { x: 1400, y: 2350 },
+  { x: 2100, y: 2320 }, { x: 2850, y: 2260 },
+  { x: 300, y: 450 }, { x: 2820, y: 420 },
 ];
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
@@ -17,7 +24,7 @@ const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit,
 function edgeSpeed(position: number) {
   const distance = position * 2 - 1;
   const strength = Math.max(0, (Math.abs(distance) - 0.35) / 0.65);
-  return Math.sign(distance) * Math.min(1, strength) ** 1.7 * 150;
+  return Math.sign(distance) * Math.min(1, strength) ** 1.7 * MAX_PAN_SPEED;
 }
 
 export function ProjectGallery({ active }: { active: boolean }) {
@@ -63,7 +70,7 @@ export function ProjectGallery({ active }: { active: boolean }) {
     velocity.current.x += (target.current.x - velocity.current.x) * blend;
     velocity.current.y += (target.current.y - velocity.current.y) * blend;
     const speed = Math.hypot(velocity.current.x, velocity.current.y);
-    const cap = speed > 150 ? 150 / speed : 1;
+    const cap = speed > MAX_PAN_SPEED ? MAX_PAN_SPEED / speed : 1;
     x.set(clamp(x.get() - velocity.current.x * cap * dt / 1000, limitX));
     y.set(clamp(y.get() - velocity.current.y * cap * dt / 1000, limitY));
   });
@@ -135,13 +142,13 @@ export function ProjectGallery({ active }: { active: boolean }) {
       >
       <motion.div className="blueprint-map" style={{ x, y, width: worldWidth, height: worldHeight, marginLeft: -worldWidth / 2, marginTop: -worldHeight / 2, "--folder-width": `${280 * scale}px`, "--hub-width": `${Math.max(44, 72 * scale)}px` } as MotionStyle}>
         <div className="blueprint-grid" aria-hidden="true" />
-        <svg className="blueprint-guides" viewBox="0 0 2200 1600" preserveAspectRatio="none" aria-hidden="true">
+        <svg className="blueprint-guides" viewBox={`0 0 ${WORLD.width} ${WORLD.height}`} preserveAspectRatio="none" aria-hidden="true">
           <g className="blueprint-registration">
-            <path d="M0 20H20V0 M2180 0V20H2200 M0 1580H20V1600 M2180 1600V1580H2200" />
-            <path d="M0 800H14 M2186 800H2200 M1100 0V14 M1100 1586V1600" />
+            <path d={`M0 20H20V0 M${WORLD.width - 20} 0V20H${WORLD.width} M0 ${WORLD.height - 20}H20V${WORLD.height} M${WORLD.width - 20} ${WORLD.height}V${WORLD.height - 20}H${WORLD.width}`} />
+            <path d={`M0 ${WORLD.height / 2}H14 M${WORLD.width - 14} ${WORLD.height / 2}H${WORLD.width} M${WORLD.width / 2} 0V14 M${WORLD.width / 2} ${WORLD.height - 14}V${WORLD.height}`} />
           </g>
           {placedProjects.map((project, index) => (
-            <path key={index} d={`M1100 800H${project.x}V${project.y}`} className={`blueprint-link ${hovered === index ? "is-highlighted" : ""}`} />
+            <path key={index} d={`M${WORLD.width / 2} ${WORLD.height / 2}H${project.x}V${project.y}`} className={`blueprint-link ${hovered === index ? "is-highlighted" : ""}`} />
           ))}
         </svg>
 
