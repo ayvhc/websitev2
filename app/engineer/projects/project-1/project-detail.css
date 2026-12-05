@@ -5,7 +5,7 @@
   color: #edf2f7;
   background: var(--engineer-background) 0 100% / 100% 200svh;
 }
-.project-detail-scroll { position: relative; height: 100%; overflow-y: auto; scrollbar-width: none; overscroll-behavior-y: contain; }
+.project-detail-scroll { position: relative; height: 100%; overflow-y: auto; scrollbar-width: none; overscroll-behavior-y: contain; scroll-snap-type: y proximity; }
 .project-detail-back {
   position: absolute; top: 2rem; left: clamp(1.5rem, 6vw, 6rem); z-index: 10;
   padding-block: 0.5rem; color: #cfdae5; font-size: 0.875rem; text-decoration: none; transition: color 180ms ease;
@@ -15,6 +15,9 @@
 .soft-robot-story { display: grid; grid-template-columns: 44% 56%; width: min(1600px, 100%); margin: 0 auto; padding-inline: clamp(1.5rem, 6vw, 6rem); }
 .robot-story-text { min-width: 0; }
 .robot-chapter { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding: 7.5rem 2.5rem 7.5rem 0; }
+.robot-chapter { scroll-snap-align: center; scroll-snap-stop: normal; }
+.robot-chapter:first-child { scroll-snap-align: start; }
+.robot-chapter:last-child { scroll-snap-align: end; }
 .robot-chapter-index { margin: 0 0 1.7rem; font-family: var(--font-geist-mono), monospace; font-size: 0.75rem; color: #b4c8d9; letter-spacing: 0.025em; }
 .robot-chapter-index span { color: #ecf3f7; margin-right: 0.6rem; }
 .robot-chapter h1, .robot-chapter h2 { margin: 0 0 1.7rem; white-space: pre-line; font-size: clamp(2.25rem, 3.8vw, 3.6rem); font-weight: 450; letter-spacing: -0.055em; line-height: 1.08; }
@@ -43,6 +46,8 @@
 .robot-story-progress > span { display: block; height: 100%; width: 100%; background: #b6cedf; transform: scaleY(0); transform-origin: top; }
 .robot-stage-count { position: absolute; bottom: 9%; right: 4%; color: #a3bcd1; font: 0.6rem var(--font-geist-mono), monospace; }
 @media (max-width: 760px) {
+  .project-detail-scroll { scroll-padding-top: max(48svh, 320px); }
+  .robot-chapter { scroll-snap-align: start; }
   .project-detail-back { top: 1.2rem; left: 1.5rem; position: sticky; display: block; width: max-content; margin-left: 1.5rem; margin-bottom: -2.5rem; padding: 0.5rem 0.75rem; border-radius: 20px; background: #1b2a3de6; backdrop-filter: blur(12px); }
   .soft-robot-story { display: flex; flex-direction: column; padding: 0 1.5rem; }
   .robot-visual-stage { order: -1; height: 48svh; min-height: 320px; z-index: 3; width: calc(100% + 3rem); margin-inline: -1.5rem; background: linear-gradient(#1a293d 75%, #1a293df2 92%, #1a293d00); }
