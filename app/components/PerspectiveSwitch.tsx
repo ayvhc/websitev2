@@ -31,7 +31,7 @@ export function PerspectiveSwitch({ children }: { children: ReactNode }) {
     const saved = window.localStorage.getItem("yihung-theme");
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const theme = pathname === "/engineer" || pathname.startsWith("/engineer/")
-      ? "dark"
+      ? "light"
       : pathname === "/" || pathname.startsWith("/journey")
         ? "light"
         : saved === "dark" || (!saved && prefersDark) ? "dark" : "light";

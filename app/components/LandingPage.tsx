@@ -160,8 +160,8 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
   }, [scenes]);
 
   return (
-    <main className="portfolio-shell">
-      <div className="scene-stage" aria-live="polite">
+    <main className={`portfolio-shell ${engineering ? "engineering-home" : ""}`}>
+      {!engineering && <div className="scene-stage" aria-live="polite">
         {scenes.map((scene, index) => {
           if (scene.gallery) return null;
           const state =
@@ -195,16 +195,27 @@ export function LandingPage({ engineering = false }: { engineering?: boolean }) 
             </section>
           );
         })}
-      </div>
+      </div>}
 
       {!engineering && <FounderVisual activeScene={activeScene} />}
 
       <div className="scroll-driver" ref={scrollRef} aria-label="Home">
+        <div className={engineering ? "engineering-world" : undefined}>
         {scenes.map((scene, index) => (
           <div className="scroll-sentinel" data-scene={index} key={scene.gallery ? "project-gallery" : scene.title ?? "introduction"}>
+            {engineering && scene.intro && (
+              <section className="engineering-intro" aria-label="Introduction">
+                <BlurIn className="intro-copy">
+                  {scene.intro.map((line, lineIndex) => (
+                    <p className={lineIndex === 0 ? "intro-name" : "intro-line"} key={line}>{line}</p>
+                  ))}
+                </BlurIn>
+              </section>
+            )}
             {scene.gallery && <ProjectGallery active={activeScene === index} />}
           </div>
         ))}
+        </div>
       </div>
 
       <DockNav current="Home" />
