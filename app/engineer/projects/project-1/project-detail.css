@@ -11,7 +11,7 @@
 }
 .project-detail-scroll { position: relative; height: 100%; overflow-y: auto; scrollbar-width: none; overscroll-behavior-y: contain; scroll-behavior: smooth; scroll-snap-type: y mandatory; }
 .project-detail-back {
-  position: absolute; top: 2rem; left: clamp(1.5rem, 6vw, 6rem); z-index: 10;
+  position: fixed; top: 2rem; left: clamp(1.5rem, 6vw, 6rem); z-index: 10;
   padding-block: 0.5rem; color: #cfdae5; font-size: 0.875rem; text-decoration: none; transition: color 180ms ease;
 }
 .project-detail-back:hover { color: #fff; }
@@ -49,7 +49,7 @@
 .robot-stage-count { position: absolute; bottom: 9%; right: 4%; color: #a3bcd1; font: 0.6rem var(--font-geist-mono), monospace; }
 @media (max-width: 760px) {
   .project-detail-scroll { scroll-padding-top: max(48svh, 320px); }
-  .project-detail-back { top: 1.2rem; left: 1.5rem; position: sticky; display: block; width: max-content; margin-left: 1.5rem; margin-bottom: -2.5rem; padding: 0.5rem 0.75rem; border-radius: 20px; background: #1b2a3de6; backdrop-filter: blur(12px); }
+  .project-detail-back { top: 1.2rem; left: 1.5rem; position: fixed; display: block; width: max-content; padding: 0.5rem 0.75rem; border-radius: 20px; background: #1b2a3de6; backdrop-filter: blur(12px); }
   .soft-robot-story { display: flex; flex-direction: column; padding: 0 1.5rem; }
   .robot-visual-stage { order: -1; height: 48svh; min-height: 320px; z-index: 3; width: calc(100% + 3rem); margin-inline: -1.5rem; background-color: #5a7693; background-image: var(--engineer-background); background-size: 100% 200svh; background-repeat: no-repeat; background-position: 0 var(--robot-background-y, 0px); }
   .robot-stage-top { top: 17%; left: auto; right: 1.5rem; }
