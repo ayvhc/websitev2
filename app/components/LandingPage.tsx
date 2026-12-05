@@ -11,7 +11,7 @@ type Scene = {
   intro?: string[];
 };
 
-const scenes: Scene[] = [
+const investorScenes: Scene[] = [
   {
     intro: [
       "Hi, I'm Yihung Chen.",
@@ -51,6 +51,11 @@ const scenes: Scene[] = [
       "Reach out to exchange ideas, collaborate, challenge my thinking, or suggest what I should explore next.",
     ],
   },
+];
+
+const engineerScenes: Scene[] = [
+  investorScenes[0],
+  ...Array.from({ length: 7 }, (_, index) => ({ title: `Project ${index + 1}` })),
 ];
 
 function FounderVisual({ activeScene }: { activeScene: number }) {
@@ -130,7 +135,8 @@ function FounderVisual({ activeScene }: { activeScene: number }) {
   );
 }
 
-export function LandingPage() {
+export function LandingPage({ engineering = false }: { engineering?: boolean }) {
+  const scenes = engineering ? engineerScenes : investorScenes;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeScene, setActiveScene] = useState(0);
 
@@ -149,7 +155,7 @@ export function LandingPage() {
     );
     sentinels.forEach((sentinel) => observer.observe(sentinel));
     return () => observer.disconnect();
-  }, []);
+  }, [scenes]);
 
   return (
     <main className="portfolio-shell">
@@ -188,7 +194,7 @@ export function LandingPage() {
         })}
       </div>
 
-      <FounderVisual activeScene={activeScene} />
+      {!engineering && <FounderVisual activeScene={activeScene} />}
 
       <div className="scroll-driver" ref={scrollRef} aria-label="Home">
         {scenes.map((scene, index) => (
