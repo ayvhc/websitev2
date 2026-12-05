@@ -4,19 +4,19 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import { motion, useAnimationFrame, useMotionValue, useReducedMotion, type MotionStyle } from "motion/react";
 import "./project-gallery.css";
 
-const WORLD = { width: 3200, height: 2600 };
-const MAX_PAN_SPEED = 300;
+const WORLD = { width: 2600, height: 2100 };
+const MAX_PAN_SPEED = 450;
 const projects = [
-  { x: 1260, y: 1140 }, { x: 1940, y: 1150 },
-  { x: 1280, y: 1450 }, { x: 1920, y: 1460 },
-  { x: 760, y: 1300 }, { x: 2440, y: 1300 },
-  { x: 1600, y: 770 }, { x: 1600, y: 1830 },
-  { x: 750, y: 750 }, { x: 2450, y: 780 },
-  { x: 300, y: 1250 }, { x: 2900, y: 1320 },
-  { x: 900, y: 1900 }, { x: 2300, y: 1920 },
-  { x: 650, y: 2350 }, { x: 1400, y: 2350 },
-  { x: 2100, y: 2320 }, { x: 2850, y: 2260 },
-  { x: 300, y: 450 }, { x: 2820, y: 420 },
+  { x: 1045, y: 930 }, { x: 1555, y: 937.5 },
+  { x: 1060, y: 1162.5 }, { x: 1540, y: 1170 },
+  { x: 670, y: 1050 }, { x: 1930, y: 1050 },
+  { x: 1300, y: 652.5 }, { x: 1300, y: 1447.5 },
+  { x: 662.5, y: 637.5 }, { x: 1937.5, y: 660 },
+  { x: 325, y: 1012.5 }, { x: 2275, y: 1065 },
+  { x: 775, y: 1500 }, { x: 1825, y: 1515 },
+  { x: 587.5, y: 1837.5 }, { x: 1150, y: 1837.5 },
+  { x: 1675, y: 1815 }, { x: 2237.5, y: 1770 },
+  { x: 325, y: 412.5 }, { x: 2215, y: 390 },
 ];
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
@@ -64,7 +64,7 @@ export function ProjectGallery({ active }: { active: boolean }) {
   }, [active, limitX, limitY, x, y]);
 
   useAnimationFrame((_, delta) => {
-    if (!active || reducedMotion || drag.current || document.hidden) return;
+    if (!active || reducedMotion || drag.current || hovered !== null || document.hidden) return;
     const dt = Math.min(delta, 40);
     const blend = 1 - Math.exp(-dt / 180);
     velocity.current.x += (target.current.x - velocity.current.x) * blend;
@@ -140,7 +140,7 @@ export function ProjectGallery({ active }: { active: boolean }) {
           }
         }}
       >
-      <motion.div className="blueprint-map" style={{ x, y, width: worldWidth, height: worldHeight, marginLeft: -worldWidth / 2, marginTop: -worldHeight / 2, "--folder-width": `${280 * scale}px`, "--hub-width": `${Math.max(44, 72 * scale)}px` } as MotionStyle}>
+      <motion.div className="blueprint-map" style={{ x, y, width: worldWidth, height: worldHeight, marginLeft: -worldWidth / 2, marginTop: -worldHeight / 2, "--folder-width": `${Math.max(130, 210 * scale)}px`, "--hub-width": `${Math.max(44, 72 * scale)}px` } as MotionStyle}>
         <div className="blueprint-grid" aria-hidden="true" />
         <svg className="blueprint-guides" viewBox={`0 0 ${WORLD.width} ${WORLD.height}`} preserveAspectRatio="none" aria-hidden="true">
           <g className="blueprint-registration">
@@ -168,7 +168,11 @@ export function ProjectGallery({ active }: { active: boolean }) {
             type="button"
             aria-label={`Project ${index + 1} folder`}
             style={{ "--folder-x": `${project.x * scale}px`, "--folder-y": `${project.y * scale}px`, "--folder-delay": `${Math.min(index, 3) * 90}ms` } as CSSProperties}
-            onMouseEnter={() => setHovered(index)}
+            onMouseEnter={() => {
+              setHovered(index);
+              velocity.current = { x: 0, y: 0 };
+              stopPointer();
+            }}
             onMouseLeave={() => setHovered(null)}
             onFocus={(event) => {
               setHovered(index);
