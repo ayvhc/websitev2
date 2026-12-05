@@ -21,8 +21,6 @@ html.project-folder-transition::view-transition-group(project-frame) {
 }
 .project-flight-frame svg { width: 100%; height: 100%; overflow: visible; }
 .project-flight-frame .blueprint-folder-face { fill: none; stroke-width: 1.2; }
-.project-flight-frame .blueprint-folder-inset { opacity: 0.65; }
-.project-flight-frame .blueprint-folder-preview-guides { opacity: 0.5; }
 
 /* A returning map is captured fully drawn rather than replaying its entrance. */
 .project-folder-transition .is-active .blueprint-folder,

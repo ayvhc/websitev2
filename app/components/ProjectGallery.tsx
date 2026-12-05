@@ -177,15 +177,10 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             onBlur={() => setHovered(null)}
           >
             <svg className="blueprint-folder-drawing" viewBox="0 0 300 240" aria-hidden="true">
-              <path className="blueprint-folder-construction" d="M0 36H300 M14 0V240 M286 0V240 M0 222H300" />
-              <path className="blueprint-folder-back" d="M14 210V15H100L119 33H286V210Z" />
+              <path className="blueprint-folder-back" d="M14 46V15H100L119 33" />
               <path className="blueprint-folder-face" d="M14 46H105L119 33H286V222H14Z" pathLength="100" />
-              <path className="blueprint-folder-inset" d="M23 58V213H277V45H130" />
-              <path className="blueprint-folder-fold" d="M14 46H105L119 33H286" />
-              <path className="blueprint-folder-preview-guides" d="M34 85V67H52 M248 67H266V85 M34 149V167H52 M248 167H266V149" />
-              <path className="blueprint-folder-title-rule" d="M23 181H277" />
-              <path className="blueprint-folder-detail" d="M31 25H76 M31 29H52 M251 201H266 M266 191V201" />
-              <path className="blueprint-folder-corners" d="M4 60V36H28 M272 232H296V208" />
+              <path className="blueprint-folder-title-rule" d="M14 181H286" />
+              <path className="blueprint-folder-detail" d="M31 26H65" />
             </svg>
             <span className={`blueprint-folder-title ${project.title === "Coming soon..." ? "blueprint-folder-title--soon" : ""}`}>{project.title}</span>
           </button>
