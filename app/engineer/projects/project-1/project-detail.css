@@ -39,6 +39,7 @@
 .robot-legend > span::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #bdcedb; }
 .robot-legend .robot-key-wrap::before { background: #8be5f0; }
 .robot-legend .robot-key-backbone::before { background: #f6b884; }
+.robot-legend .robot-key-rod::before { background: #8aa7bb; }
 .robot-legend .is-emphasized { color: #f0f5f8; }
 .robot-pressure { display: flex; align-items: center; gap: 0.7rem; margin-top: 1.4rem; color: #aabfd1; font: 0.56rem var(--font-geist-mono), monospace; }
 .robot-pressure > span:last-child { font-size: 0.48rem; letter-spacing: 0.04em; }

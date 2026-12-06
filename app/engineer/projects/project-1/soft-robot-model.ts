@@ -20,36 +20,64 @@ export function introHighlightWeights(seconds: number) {
 }
 
 type MotionKind = "left" | "extend" | "cw";
-type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean };
+type FiberSegment = { from: ArrowPoint; to: ArrowPoint; t: number };
+type CachedPose = { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[]; axis: ArrowPoint[]; fibers: FiberSegment[] };
+type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
-const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<MotionKind, { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[] }> }>();
-function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1) {
+const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<string, CachedPose> }>();
+function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1, options: { rotation?: number; arrows?: number; rod?: number; winding?: number } = {}) {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   let cache = poseCaches.get(ctx);
   if (!cache || cache.width !== width || cache.height !== height || cache.ratio !== ratio) {
     cache = { width, height, ratio, images: new Map() };
     poseCaches.set(ctx, cache);
   }
-  let cached = cache.images.get(pose.kind);
+  const key = `${pose.kind}-${pose.mount !== false}`;
+  let cached = cache.images.get(key);
   if (!cached) {
     const image = document.createElement("canvas");
     image.width = Math.ceil(width * ratio); image.height = Math.ceil(height * 1.4 * ratio);
     const layer = image.getContext("2d")!;
     layer.scale(ratio, ratio); layer.translate(0, height * 0.2);
     const geometry = drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 });
-    cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow };
-    cache.images.set(pose.kind, cached);
+    cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow, axis: geometry.axis, fibers: geometry.fibers };
+    cache.images.set(key, cached);
   }
   ctx.save(); ctx.globalAlpha = pose.opacity;
   const alignedY = height * 0.68 - cached.baseOffset * pose.scale;
-  ctx.translate(width * pose.x, mix(height * pose.y, alignedY, alignment)); ctx.scale(pose.scale, pose.scale);
+  const centerX = width * pose.x, centerY = mix(height * pose.y, alignedY, alignment);
+  const rotation = options.rotation ?? 0;
+  ctx.translate(centerX, centerY); ctx.rotate(rotation); ctx.scale(pose.scale, pose.scale);
+  const local = (p: ArrowPoint) => ({ x: p.x - width * 0.5, y: p.y - height * 0.48 });
+  const axis = cached.axis.map(local);
+  if (options.rod) {
+    ctx.save(); ctx.globalAlpha *= options.rod;
+    const start = { x: axis[0].x, y: mix(axis[0].y, axis[1].y, -0.22) };
+    const end = { x: axis[1].x, y: mix(axis[0].y, axis[1].y, 1.22) };
+    const rodRadius = Math.min(width / 445, height / 405) * 6;
+    const metal = ctx.createLinearGradient(start.x - rodRadius, 0, start.x + rodRadius, 0);
+    metal.addColorStop(0, '#465e73'); metal.addColorStop(0.35, '#c4d5df'); metal.addColorStop(1, '#668498');
+    ctx.beginPath(); ctx.moveTo(start.x, start.y); ctx.lineTo(end.x, end.y);
+    ctx.strokeStyle = metal; ctx.lineWidth = rodRadius * 2; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.restore();
+  }
   const image = cached.image;
   ctx.drawImage(image, -width * 0.5, -height * 0.68, image.width / ratio, image.height / ratio);
+  if (options.winding !== undefined) {
+    ctx.save(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#a6f3ff'; ctx.lineWidth = 2 / pose.scale; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const fiber of cached.fibers) if (fiber.t <= options.winding) {
+      const a = local(fiber.from), b = local(fiber.to);
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    }
+    ctx.stroke(); ctx.restore();
+  }
   // Draw annotations separately so their stroke and arrowheads stay legible
   // even when the cached model shrinks into the three-specimen display.
-  ctx.globalAlpha *= pose.kind === "left" ? alignment : 1;
+  ctx.globalAlpha *= (pose.kind === "left" ? alignment : 1) * (options.arrows ?? 1);
   const arrow = cached.arrow.map(p => ({ x: p.x - width * 0.5, y: p.y - height * 0.48 }));
   const tip = arrow[arrow.length - 1], previous = arrow[arrow.length - 2];
   const angle = Math.atan2(tip.y - previous.y, tip.x - previous.x);
@@ -62,37 +90,106 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   ctx.strokeStyle = "#a6f3ff"; ctx.lineWidth = 2.6 / pose.scale; ctx.stroke();
   ctx.restore();
+  return axis.map(p => ({
+    x: centerX + (p.x * Math.cos(rotation) - p.y * Math.sin(rotation)) * pose.scale,
+    y: centerY + (p.x * Math.sin(rotation) + p.y * Math.cos(rotation)) * pose.scale,
+  }));
 }
 
-export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0) {
+export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0) {
   ctx.clearRect(0, 0, width, height);
-  const activation = ease(progress * 2);
-  const gallery = ease((progress - 0.5) * 2);
+  const stage = progress * 3;
+  const activation = ease(stage);
+  const gallery = ease(stage - 1);
+  const workshop = ease(stage - 2);
   const size = width < 420 ? 0.36 : 0.43;
   const original: Pose = {
     kind: "left", activation,
     x: mix(0.5, 0.17, gallery), y: 0.48,
-    scale: mix(1, size, gallery), opacity: 1,
+    scale: mix(1, size, gallery), opacity: 1 - ease(workshop / 0.55),
     opening: 1 - activation, inlet: true,
   };
-  if (progress >= 0.5) drawCachedPose(ctx, width, height, original, gallery);
-  else drawActuator(ctx, width, height, introSeconds, original);
+  if (original.opacity > 0) {
+    if (stage >= 1) drawCachedPose(ctx, width, height, original, gallery);
+    else drawActuator(ctx, width, height, introSeconds, original);
+  }
   const appear = ease((gallery - 0.12) / 0.75);
   if (appear > 0) {
-    const specimens: { kind: MotionKind; x: number; label: string }[] = [
-      { kind: "cw", x: 0.50, label: "Twist" },
-      { kind: "extend", x: 0.83, label: "Extend" },
-    ];
-    for (const specimen of specimens) drawCachedPose(ctx, width, height, {
-      ...specimen, y: 0.48, activation: 1, scale: size * mix(0.9, 1, appear), opacity: appear,
-      opening: 0, inlet: true,
+    const twist: Pose = { kind: "cw", x: 0.5, y: mix(0.48, 0.56, workshop), activation: 1,
+      scale: mix(size * mix(0.9, 1, appear), 1.1, workshop), opacity: appear, opening: 0, inlet: true };
+    const machine = windingState(windingSeconds);
+    const options = { rotation: workshop * Math.PI / 2, arrows: 1 - workshop };
+    // Crossfade identical body geometry; only the mounting hardware disappears.
+    if (workshop < 1) drawCachedPose(ctx, width, height, { ...twist, opacity: appear * (1 - workshop) }, 1 - workshop, options);
+    if (workshop > 0) {
+      const axis = drawCachedPose(ctx, width, height,
+        { ...twist, mount: false, inlet: false, opacity: appear * workshop * 0.8 }, 1 - workshop,
+        { ...options, rod: workshop, winding: windingSeconds > 0 ? machine.wound : undefined });
+      if (windingSeconds > 0) drawWindingMachine(ctx, width, height, axis, { ...machine, opacity: machine.opacity * ease((stage - 2.9) / 0.1) }, windingSeconds);
+    }
+    const othersOpacity = appear * (1 - ease(workshop / 0.55));
+    if (othersOpacity > 0) drawCachedPose(ctx, width, height, {
+      kind: "extend", x: 0.83, y: 0.48, activation: 1, scale: size * mix(0.9, 1, appear),
+      opacity: othersOpacity, opening: 0, inlet: true,
     });
-    ctx.save(); ctx.globalAlpha = appear;
+    ctx.save(); ctx.globalAlpha = othersOpacity;
     ctx.font = `${width < 420 ? 9 : 11}px monospace`; ctx.fillStyle = "#c7d8e5"; ctx.textAlign = "center";
     ctx.fillText("Bend", width * 0.17, height * 0.78);
-    for (const specimen of specimens) ctx.fillText(specimen.label, width * specimen.x, height * 0.78);
+    ctx.fillText("Twist", width * 0.50, height * 0.78);
+    ctx.fillText("Extend", width * 0.83, height * 0.78);
     ctx.restore();
   }
+}
+
+// A deliberate winding pass, a short hold, then a return to the starting end.
+export function windingState(seconds: number) {
+  const cycle = Math.max(0, seconds - 0.8) % 12;
+  const head = cycle < 6 ? ease(cycle / 6) : cycle < 7.2 ? 1 : 1 - ease((cycle - 7.2) / 4);
+  const wound = cycle < 6 ? head : cycle < 11.2 ? 1 : 1 - ease((cycle - 11.2) / 0.8);
+  return { head, wound, opacity: ease(seconds / 0.8) };
+}
+
+function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height: number, axis: ArrowPoint[], state: ReturnType<typeof windingState>, seconds: number) {
+  const [left, right] = axis;
+  const modelScale = Math.min(width / 445, height / 405) * 1.1;
+  const tubeRadius = 39 * modelScale;
+  const headX = mix(left.x, right.x, mix(0.02, 0.98, state.head));
+  const railY = left.y - tubeRadius - height * 0.23;
+  const contactY = left.y - tubeRadius + Math.sin(seconds * 7) * 2;
+  const unit = width < 420 ? 0.7 : 1;
+  ctx.save(); ctx.globalAlpha = state.opacity;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // A slim linear gantry and sliding carriage make the tool's travel readable.
+  ctx.strokeStyle = '#779bb4'; ctx.lineWidth = 7 * unit;
+  ctx.beginPath(); ctx.moveTo(left.x - 22 * unit, railY); ctx.lineTo(right.x + 22 * unit, railY); ctx.stroke();
+  ctx.strokeStyle = '#c7e2ee'; ctx.lineWidth = 1.3 * unit;
+  ctx.beginPath(); ctx.moveTo(left.x - 22 * unit, railY - 2 * unit); ctx.lineTo(right.x + 22 * unit, railY - 2 * unit); ctx.stroke();
+  ctx.fillStyle = '#263f54'; ctx.strokeStyle = '#8baec3'; ctx.lineWidth = 1.2 * unit;
+  ctx.beginPath(); ctx.roundRect(headX - 19 * unit, railY - 13 * unit, 38 * unit, 27 * unit, 4 * unit); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#a6f3ff'; ctx.beginPath(); ctx.arc(headX + 10 * unit, railY - 5 * unit, 2 * unit, 0, Math.PI * 2); ctx.fill();
+  // Two articulated links lead to a narrow fiber guide above the silicone.
+  const elbowX = headX + (10 + 4 * Math.sin(seconds * 2)) * unit;
+  const elbowY = mix(railY, contactY, 0.52);
+  const nozzleY = contactY - 8 * unit;
+  ctx.beginPath(); ctx.moveTo(headX, railY + 13 * unit); ctx.lineTo(elbowX, elbowY); ctx.lineTo(headX, nozzleY);
+  ctx.strokeStyle = '#35566d'; ctx.lineWidth = 11 * unit; ctx.stroke();
+  ctx.strokeStyle = '#a8c3d3'; ctx.lineWidth = 6 * unit; ctx.stroke();
+  for (const joint of [{ x: headX, y: railY + 13 * unit }, { x: elbowX, y: elbowY }]) {
+    ctx.fillStyle = '#314e65'; ctx.beginPath(); ctx.arc(joint.x, joint.y, 5 * unit, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#abd1e0'; ctx.beginPath(); ctx.arc(joint.x, joint.y, 2 * unit, 0, Math.PI * 2); ctx.fill();
+  }
+  // The rotating spool feeds a visible strand through the guide to the tube.
+  const spoolX = headX - 11 * unit, spoolY = elbowY - 5 * unit;
+  ctx.fillStyle = '#35556c'; ctx.strokeStyle = '#b8d8e5'; ctx.lineWidth = 1.5 * unit;
+  ctx.beginPath(); ctx.arc(spoolX, spoolY, 10 * unit, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(spoolX - Math.cos(seconds * 3) * 7 * unit, spoolY - Math.sin(seconds * 3) * 7 * unit);
+  ctx.lineTo(spoolX + Math.cos(seconds * 3) * 7 * unit, spoolY + Math.sin(seconds * 3) * 7 * unit); ctx.stroke();
+  ctx.strokeStyle = '#a6f3ff'; ctx.lineWidth = 1.5 * unit;
+  ctx.beginPath(); ctx.moveTo(spoolX + 8 * unit, spoolY); ctx.lineTo(headX, nozzleY); ctx.lineTo(headX, contactY + 3 * unit); ctx.stroke();
+  ctx.fillStyle = '#d1e6ee'; ctx.beginPath(); ctx.roundRect(headX - 4 * unit, nozzleY - 3 * unit, 8 * unit, 8 * unit, 2 * unit); ctx.fill();
+  ctx.font = `${width < 420 ? 8 : 10}px monospace`; ctx.fillStyle = '#c5dce8'; ctx.textAlign = 'center';
+  ctx.fillText('FIBER WINDING', width * 0.5, height * 0.82);
+  ctx.restore();
 }
 
 function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose) {
@@ -146,6 +243,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const screen = (p: Point) => ({ x: shiftX + p.x * scale, y: shiftY + p.y * scale });
 
   const primitives: Primitive[] = [];
+  const fibers: FiberSegment[] = [];
   function add(points: Point[], color: string, lineWidth?: number, foreground = false) {
     const projected = points.map(project);
     primitives.push({ points: projected, color, width: lineWidth, depth: projected.reduce((sum, p) => sum + p.z, 0) / projected.length + (foreground ? 1000 : 0) });
@@ -187,7 +285,12 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     for (let i = 0; i < samples; i++) {
       const a = i / samples; const b = (i + 1) / samples;
       const middlePhi = direction * (a + b) / 2 * Math.PI * 2 * turns + 0.3;
-      if (facesCamera((a + b) / 2, middlePhi)) add([fiberSurface(a, direction * a * Math.PI * 2 * turns + 0.3, 0.7), fiberSurface(b, direction * b * Math.PI * 2 * turns + 0.3, 0.7)], color, 0.8 + wrapHighlight * 0.85, true);
+      if (facesCamera((a + b) / 2, middlePhi)) {
+        const from = fiberSurface(a, direction * a * Math.PI * 2 * turns + 0.3, 0.7);
+        const to = fiberSurface(b, direction * b * Math.PI * 2 * turns + 0.3, 0.7);
+        add([from, to], color, 0.8 + wrapHighlight * 0.85, true);
+        fibers.push({ from: screen(project(from)), to: screen(project(to)), t: b });
+      }
     }
   }
   // Three parallel strands on the same, shorter side: this is not a central rod.
@@ -196,21 +299,23 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       if (facesCamera((i + 0.5) / 110, phi)) add([fiberSurface(i / 110, phi, 1.4), fiberSurface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${spineVisible * (mix(0.35, 0.1, opening) + spineHighlight * 0.65)})`, 1.05 + spineHighlight * 0.65, true);
     }
   }
-  // A compact, six-sided mount with shallow bevels, sized like the former collar.
-  const collar = [{ y: -23, r: 46 }, { y: -20, r: 48 }, { y: -3, r: 48 }, { y: 0, r: 46 }];
-  const hexPoint = (ring: { y: number; r: number }, corner: number): Point => {
-    const angle = corner * Math.PI / 3 + Math.PI / 6;
-    return { x: ring.r * Math.cos(angle), y: ring.y, z: ring.r * Math.sin(angle) };
-  };
-  for (let i = 0; i < collar.length - 1; i++) {
-    for (let j = 0; j < 6; j++) {
-      const normal = (j + 0.5) * Math.PI / 3 + Math.PI / 6;
-      const light = 29 + 22 * Math.max(0, Math.cos(normal - 0.9)) + (i === 2 ? 9 : 0);
-      add([hexPoint(collar[i], j), hexPoint(collar[i + 1], j), hexPoint(collar[i + 1], j + 1), hexPoint(collar[i], j + 1)], `hsl(208 19% ${light}%)`);
+  if (pose.mount !== false) {
+    // A compact, six-sided mount with shallow bevels, sized like the former collar.
+    const collar = [{ y: -23, r: 46 }, { y: -20, r: 48 }, { y: -3, r: 48 }, { y: 0, r: 46 }];
+    const hexPoint = (ring: { y: number; r: number }, corner: number): Point => {
+      const angle = corner * Math.PI / 3 + Math.PI / 6;
+      return { x: ring.r * Math.cos(angle), y: ring.y, z: ring.r * Math.sin(angle) };
+    };
+    for (let i = 0; i < collar.length - 1; i++) {
+      for (let j = 0; j < 6; j++) {
+        const normal = (j + 0.5) * Math.PI / 3 + Math.PI / 6;
+        const light = 29 + 22 * Math.max(0, Math.cos(normal - 0.9)) + (i === 2 ? 9 : 0);
+        add([hexPoint(collar[i], j), hexPoint(collar[i + 1], j), hexPoint(collar[i + 1], j + 1), hexPoint(collar[i], j + 1)], `hsl(208 19% ${light}%)`);
+      }
     }
-  }
-  for (const end of [collar[0], collar[collar.length - 1]]) {
-    add(Array.from({ length: 6 }, (_, j) => hexPoint(end, j)), end.y === 0 ? '#7793a7' : '#30475a');
+    for (const end of [collar[0], collar[collar.length - 1]]) {
+      add(Array.from({ length: 6 }, (_, j) => hexPoint(end, j)), end.y === 0 ? '#7793a7' : '#30475a');
+    }
   }
   if (pose.inlet) {
     // A compact front-facing barb and short hose, rather than a long dangling tube.
@@ -251,5 +356,5 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
         : surface(0.62, mix(2.65, 0.2, t), 17);
     return screen(project(point));
   });
-  return { baseY: screen(project({ x: 0, y: -23, z: 0 })).y, arrow };
+  return { baseY: screen(project({ x: 0, y: -23, z: 0 })).y, arrow, fibers, axis: [screen(project({ x: 0, y: 0, z: 0 })), screen(project({ x: 0, y: length, z: 0 }))] };
 }
