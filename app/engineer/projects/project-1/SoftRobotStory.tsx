@@ -7,6 +7,7 @@ const chapters = [
   { label: "The body", title: "Soft body.\nEngineered motion.", text: "A silicone cylinder. A sealed chamber. A carefully placed set of threads. Together, they turn air pressure into a controlled, curling motion.", note: "Soft robotics / Fiber-reinforced pneumatic actuator", visual: "A sealed silicone chamber", detail: "The circular wraps and the three-thread backbone take turns highlighting." },
   { label: "The pressure", title: "Add air.\nCreate an imbalance.", text: "Air pushes against the chamber walls and sealed ends. The reinforced side resists lengthening, while the opposite side extends more. That difference turns expansion into bending.", note: "One chamber / Unequal extension", visual: "Pressure becomes directional motion", detail: "Air enters through the small inlet at the base as the actuator bends toward its constrained side." },
   { label: "The possibilities", title: "One body.\nThree motions.", text: "Changing the fiber pattern changes how the soft actuator responds to air. The same idea can produce bending, twisting, or extension.", note: "Bend / Twist / Extend", visual: "Three ways to turn air into motion", detail: "Three actuators sit side by side to show bending, twisting, and extension. Bright cyan arrows show the bending direction, rotation, and upward extension." },
+  { label: "The assembly", title: "Three modules.\nOne moving system.", text: "Bring the actuators together side by side. Interlocking hexagonal connections at both ends hold them as one assembly, combining bending, twisting, and extension in a single motion.", note: "Honeycomb connections / Combined motion", visual: "Bend, twist, and extend together", detail: "The three actuators gather into a triangular honeycomb bundle. Hexagonal connectors join their tops and bases. The connected assembly bends, twists, and lengthens together." },
   { label: "The winding", title: "Place the fibers.\nGuide the motion.", text: "A supporting rod holds the silicone tube while a moving guide lays the string along its surface. Follow the winding head as the fiber path lights up from one end to the other.", note: "Supporting rod / Traveling fiber guide", visual: "Laying the fiber pattern", detail: "The twist actuator turns horizontal. Its mount and air pipe disappear, revealing a longer supporting rod. A mechanical fiber guide travels above the tube as its string is highlighted from left to right. The guide and string fade out at the right end, then the guide fades in again on the left." },
 ];
 const finalChapter = chapters.length - 1;
@@ -28,6 +29,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
     let width = 0; let height = 0; let frame = 0;
     let displayed = 0; let target = 0;
     let windingStarted: number | null = null;
+    let assemblyStarted: number | null = null;
     let introStarted: number | null = document.documentElement.classList.contains("project-folder-transition") ? null : performance.now();
     function render() {
       frame = 0;
@@ -37,21 +39,25 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       if (introStarted === null && !document.documentElement.classList.contains("project-folder-transition")) introStarted = performance.now();
       const elapsed = introStarted === null ? 0 : (performance.now() - introStarted) / 1000;
       const introTime = reduceMotion.matches ? 4.5 : elapsed;
-      const atWinding = p * finalChapter > 2.995;
+      const stage = p * finalChapter;
+      const atAssembly = stage > 2.995 && stage < 3.005;
+      if (atAssembly && assemblyStarted === null) assemblyStarted = performance.now();
+      if (stage < 2.9) assemblyStarted = null;
+      const assemblyTime = reduceMotion.matches ? 3.75 : assemblyStarted === null ? 0 : (performance.now() - assemblyStarted) / 1000;
+      const atWinding = stage > 3.995;
       if (atWinding && windingStarted === null) windingStarted = performance.now();
-      if (p * finalChapter < 2.9) windingStarted = null;
+      if (stage < 3.9) windingStarted = null;
       const windingTime = reduceMotion.matches && atWinding ? 4 : windingStarted === null ? 0 : (performance.now() - windingStarted) / 1000;
-      drawSoftRobot(context!, width, height, p, introTime, windingTime);
+      drawSoftRobot(context!, width, height, p, introTime, windingTime, assemblyTime);
       // Three views of the shared two-screen Engineer gradient:
       // Opening = hero, pressure = middle; subsequent sections hold the lower view.
-      const stage = p * finalChapter;
       const backgroundView = 0.5 * ease(stage) + 0.5 * ease(stage - 1);
       container!.parentElement?.style.setProperty("--robot-background-y", `${-backgroundView * container!.clientHeight}px`);
-      if (pressureFill.current) pressureFill.current.style.transform = `scaleX(${atWinding ? windingState(windingTime).wound : stage > 2 ? 1 - ease(stage - 2) : ease(stage)})`;
+      if (pressureFill.current) pressureFill.current.style.transform = `scaleX(${atWinding ? windingState(windingTime).wound : stage > 3 ? 1 - ease(stage - 3) : ease(stage)})`;
       if (progressFill.current) progressFill.current.style.transform = `scaleY(${displayed})`;
       const next = Math.min(finalChapter, Math.round(displayed * finalChapter));
       if (currentChapter.current !== next) { currentChapter.current = next; setChapter(next); }
-      if (displayed !== target || ((p < 0.08 || atWinding) && !reduceMotion.matches && !document.hidden)) frame = requestAnimationFrame(render);
+      if (displayed !== target || ((p < 0.06 || atAssembly || atWinding) && !reduceMotion.matches && !document.hidden)) frame = requestAnimationFrame(render);
     }
     function requestRender() { if (!frame) frame = requestAnimationFrame(render); }
     function onScroll() {
@@ -109,8 +115,8 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
           <canvas ref={canvas} className="robot-canvas" role="img" aria-label={`Three-dimensional actuator illustration: ${chapters[chapter].visual}. ${chapters[chapter].detail}`} />
           <div className="robot-stage-caption">
             <p className="robot-visual-caption">{chapters[chapter].visual}</p>
-            <div className="robot-legend" aria-label="Model colors"><span className="robot-key-body">Silicone</span><span className={`robot-key-wrap ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter >= 2 ? "Fiber pattern" : "Opposing wraps"}</span><span className={`${chapter === 3 ? "robot-key-rod" : "robot-key-backbone"} ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter === 3 ? "Supporting rod" : "Backbone"}</span></div>
-            <div className="robot-pressure"><span>{chapter === 3 ? "Fabrication" : "Air pressure"}</span><div className="robot-pressure-track"><span ref={pressureFill} /></div><span>{chapter === 3 ? "WINDING" : chapter === 2 ? "MOTION STUDY" : chapter === 1 ? "PRESSURIZED" : "AT REST"}</span></div>
+            <div className="robot-legend" aria-label="Model colors"><span className="robot-key-body">Silicone</span><span className={`robot-key-wrap ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter >= 2 ? "Fiber pattern" : "Opposing wraps"}</span><span className={`${chapter >= 3 ? "robot-key-rod" : "robot-key-backbone"} ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter === 4 ? "Supporting rod" : chapter === 3 ? "End plates" : "Backbone"}</span></div>
+            <div className="robot-pressure"><span>{chapter === 4 ? "Fabrication" : "Air pressure"}</span><div className="robot-pressure-track"><span ref={pressureFill} /></div><span>{chapter === 4 ? "WINDING" : chapter === 3 ? "COMBINED MOTION" : chapter === 2 ? "MOTION STUDY" : chapter === 1 ? "PRESSURIZED" : "AT REST"}</span></div>
           </div>
           <div className="robot-story-progress" aria-hidden="true"><span ref={progressFill} /></div>
           <span className="robot-stage-count" aria-hidden="true">0{chapter + 1} / 0{chapters.length}</span>
