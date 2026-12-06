@@ -156,19 +156,9 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   }
   const bottomCap = Array.from({ length: sides }, (_, j) => surface(0, j / sides * Math.PI * 2));
   add(bottomCap, '#587188');
-  // An opaque, gently convex end closes the tube. No bright inner rim or recess.
-  const tip = center(1);
-  const capRadius = radius - 3.5;
-  const capPoint = (rho: number, phi: number): Point => {
-    const radial = capRadius * rho * Math.cos(phi);
-    const dome = 4.5 * (1 - rho * rho);
-    return { x: tip.x + radial * Math.cos(bend) - dome * Math.sin(bend), y: tip.y + radial * Math.sin(bend) + dome * Math.cos(bend), z: capRadius * rho * Math.sin(phi) };
-  };
-  for (let i = 0; i < 8; i++) for (let j = 0; j < sides; j++) {
-    const a = j / sides * Math.PI * 2, b = (j + 1) / sides * Math.PI * 2;
-    const light = 78 + 7 * (1 - (i + 0.5) / 8) + 2 * Math.cos((a + b) / 2 - 0.9);
-    add([capPoint(i / 8, a), capPoint((i + 1) / 8, a), capPoint((i + 1) / 8, b), capPoint(i / 8, b)], `hsl(207 24% ${light}%)`);
-  }
+  // A flat, solid elliptical end matches the original cylinder design.
+  // One filled face keeps the top even, without a dome or inset rim.
+  add(Array.from({ length: sides }, (_, j) => surface(1, j / sides * Math.PI * 2)), '#c3d5de');
   // Two individual counter-wound threads. Shallow pitch resembles the prototype.
   const windings = pose.kind === "cw" ? [1] : [-1, 1];
   const turns = twistDirection ? 5 : 15;
