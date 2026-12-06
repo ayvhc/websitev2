@@ -145,9 +145,10 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
 
 // All three tubes share one deforming frame, so both honeycomb end plates
 // remain connected as the bundle bends, lengthens and rotates together.
+const combinedMotion = { bend: 1.05, extension: 0.32, twist: 1.05 };
 export function assemblyState(seconds: number) {
   const motion = (1 - Math.cos(Math.max(0, seconds) * Math.PI * 2 / 7.5)) / 2;
-  return { motion, bend: 0.72 * motion, extension: 0.2 * motion, twist: 0.65 * motion };
+  return { motion, bend: combinedMotion.bend * motion, extension: combinedMotion.extension * motion, twist: combinedMotion.twist * motion };
 }
 
 function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, opacity: number, departing: number) {
@@ -240,13 +241,14 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const join = pose.assembly?.join ?? 0;
   const motion = pose.assembly?.motion ?? 0;
   const soloBend = (pose.kind === "left" ? 1 : 0) * pressure * 1.95;
-  const bend = mix(soloBend, 0.72 * motion, join);
+  const bend = mix(soloBend, combinedMotion.bend * motion, join);
   const twistDirection = pose.kind === "cw" ? 1 : 0;
-  const twist = mix(twistDirection * pressure * 2.1, 0.65 * motion, join);
+  const twist = mix(twistDirection * pressure * 2.1, combinedMotion.twist * motion, join);
   const radius = (36 + pressure * 3) * (pose.kind === "extend" ? 0.86 : 1);
   const soloLength = pose.kind === "extend" ? 300 * (1 + pressure * 0.3) : 300 + radius * Math.abs(soloBend) * 0.88;
-  const length = mix(soloLength, 300 * (1 + 0.2 * motion), join);
+  const length = mix(soloLength, 300 * (1 + combinedMotion.extension * motion), join);
   const slot = pose.assembly?.slot ?? 1;
+  const inletOpacity = pose.inlet ? (pose.assembly && slot !== 1 ? 1 - ease(join / 0.6) : 1) : 0;
   const offsetX = [-Math.sqrt(3) * 24, 0, Math.sqrt(3) * 24][slot] * join;
   const offsetZ = [-24, 48, -24][slot] * join;
   const weights = introHighlightWeights(introSeconds);
@@ -290,7 +292,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const maxX = Math.max(...extent.map(p => p.x));
   const minY = Math.min(...extent.map(p => p.y));
   const maxY = Math.max(...extent.map(p => p.y));
-  const scale = Math.min(width / 445, height / 405) * mix(pose.scale, width < 420 ? 0.62 : 0.68, join);
+  const scale = Math.min(width / 445, height / 405) * mix(pose.scale, width < 420 ? 0.56 : 0.62, join);
   const soloShiftX = width * pose.x - (minX + maxX) / 2 * scale;
   const soloShiftY = pose.assembly
     ? height * 0.68 - project({ x: 0, y: -23, z: 0 }).y * scale
@@ -382,7 +384,8 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     }
     pieceOpacity = 1;
   }
-  if (pose.inlet) {
+  if (inletOpacity > 0) {
+    pieceOpacity = inletOpacity;
     // A compact front-facing barb and short hose, rather than a long dangling tube.
     for (let j = 0; j < 32; j++) {
       const a = j / 32 * Math.PI * 2, b = (j + 1) / 32 * Math.PI * 2;
@@ -390,6 +393,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       add([port(a, 43), port(a, 62), port(b, 62), port(b, 43)], '#8caabb');
     }
     add(Array.from({ length: 32 }, (_, j) => framePoint(0, 4 * Math.cos(j / 32 * Math.PI * 2), 62.1, -12 + 4 * Math.sin(j / 32 * Math.PI * 2))), '#183b50');
+    pieceOpacity = 1;
   }
   if (scene) scene.push(...primitives.map(primitive => ({ ...primitive,
     points: primitive.points.map(p => ({ ...screen(p), z: p.z })),
@@ -408,9 +412,9 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       ctx.strokeStyle = primitive.color; ctx.lineWidth = 0.65; ctx.stroke();
     }
   }
-  if (pose.inlet) {
+  if (inletOpacity > 0) {
     const port = screen(project(framePoint(0, 0, 63, -12)));
-    ctx.save();
+    ctx.save(); ctx.globalAlpha *= inletOpacity;
     ctx.beginPath(); ctx.moveTo(port.x, port.y);
     ctx.bezierCurveTo(port.x + 7 * scale, port.y + 6 * scale, port.x + 21 * scale, port.y + 12 * scale, port.x + 23 * scale, port.y + 29 * scale);
     ctx.strokeStyle = '#41657c'; ctx.lineWidth = 5 * scale; ctx.lineCap = 'round'; ctx.stroke();
