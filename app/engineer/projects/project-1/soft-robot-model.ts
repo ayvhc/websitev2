@@ -10,28 +10,76 @@ export function introHighlightAt(seconds: number): "none" | "wraps" | "backbone"
   return Math.floor((seconds - 2) / 2) % 2 === 0 ? "wraps" : "backbone";
 }
 
-export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0) {
+export function introHighlightWeights(seconds: number) {
+  const focus = introHighlightAt(seconds);
+  if (focus === "none") return { wraps: 0, backbone: 0 };
+  const local = (seconds - 2) % 2;
+  const strength = ease(local / 0.35) * ease((2 - local) / 0.35);
+  return { wraps: focus === "wraps" ? strength : 0, backbone: focus === "backbone" ? strength : 0 };
+}
+
+type MotionKind = "left" | "right" | "extend" | "cw" | "ccw";
+type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; small: boolean; motionTime: number };
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, gallerySeconds = 0) {
   ctx.clearRect(0, 0, width, height);
-  const pressure = ease((progress - 0.57) / 0.4);
-  const bend = pressure * 2.65;
+  const activation = ease(progress * 2);
+  const gallery = ease((progress - 0.5) * 2);
+  const motionTime = Math.min(gallerySeconds, 4.8);
+  const breathe = 0.88 + 0.12 * Math.cos(motionTime / 4.8 * Math.PI * 2);
+  const size = width < 420 ? 0.37 : 0.43;
+  drawActuator(ctx, width, height, introSeconds, {
+    kind: "left", activation: activation * mix(1, breathe, gallery),
+    x: mix(0.5, 0.18, gallery), y: mix(0.48, 0.24, gallery),
+    scale: mix(1, size, gallery), opacity: 1,
+    opening: 1 - activation, inlet: true, small: gallery > 0.8, motionTime,
+  });
+  const appear = ease((gallery - 0.12) / 0.75);
+  if (appear > 0) {
+    const specimens: { kind: MotionKind; x: number; y: number; label: string }[] = [
+      { kind: "right", x: 0.50, y: 0.24, label: "Bend right" },
+      { kind: "extend", x: 0.82, y: 0.24, label: "Extend" },
+      { kind: "cw", x: 0.33, y: 0.68, label: "Clockwise twist" },
+      { kind: "ccw", x: 0.68, y: 0.68, label: "Counterclockwise twist" },
+    ];
+    for (const specimen of specimens) drawActuator(ctx, width, height, introSeconds, {
+      ...specimen, activation: breathe * gallery, scale: size * mix(0.9, 1, appear), opacity: appear,
+      opening: 0, inlet: false, small: true, motionTime,
+    });
+    ctx.save(); ctx.globalAlpha = appear;
+    ctx.font = `${width < 420 ? 8 : 10}px monospace`; ctx.fillStyle = "#c7d8e5"; ctx.textAlign = "center";
+    ctx.fillText("Bend left", width * 0.18, height * 0.49);
+    for (const specimen of specimens) ctx.fillText(specimen.label, width * specimen.x, height * (specimen.y < 0.5 ? 0.49 : 0.90));
+    ctx.restore();
+  }
+}
+
+function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose) {
+  ctx.save(); ctx.globalAlpha = pose.opacity;
+  const pressure = pose.activation;
+  const bend = (pose.kind === "left" ? 1 : pose.kind === "right" ? -1 : 0) * pressure * 1.95;
+  const twistDirection = pose.kind === "cw" ? 1 : pose.kind === "ccw" ? -1 : 0;
+  const twist = twistDirection * pressure * 2.1 * ease(pose.motionTime / 3.2);
   const radius = 36 + pressure * 3;
-  const length = 300 + radius * bend * 0.88;
-  const opening = progress < 0.12;
-  const focus = introHighlightAt(introSeconds);
-  const wrapsVisible = opening ? (introSeconds >= 2 ? 1 : 0) : 1;
-  const spineVisible = opening ? (introSeconds >= 4 ? 1 : 0) : 1;
-  const wrapHighlight = opening ? (focus === "wraps" ? 1 : 0) : ease((progress - 0.09) / 0.12) * (1 - ease((progress - 0.34) / 0.15));
-  const spineHighlight = opening ? (focus === "backbone" ? 1 : 0) : ease((progress - 0.34) / 0.15);
+  const length = pose.kind === "extend" ? 300 * (1 + pressure * 0.3) : 300 + radius * Math.abs(bend) * 0.88;
+  const weights = introHighlightWeights(introSeconds);
+  const wrapsVisible = mix(1, ease((introSeconds - 2) / 0.35), pose.opening);
+  const spineVisible = mix(1, ease((introSeconds - 4) / 0.35), pose.opening);
+  const wrapHighlight = mix(0.25, weights.wraps, pose.opening);
+  const spineHighlight = mix(0.9, weights.backbone, pose.opening);
+  const opening = pose.opening;
   const pitch = 0.29;
-  const yaw = 0.25 + ease(progress / 0.5) * 0.16;
+  const yaw = mix(0.41, 0.25, pose.opening);
 
   function center(t: number): Point {
-    if (bend < 0.001) return { x: 0, y: length * t, z: 0 };
+    if (Math.abs(bend) < 0.001) return { x: 0, y: length * t, z: 0 };
     const r = length / bend;
     return { x: -r * (1 - Math.cos(bend * t)), y: r * Math.sin(bend * t), z: 0 };
   }
   function surface(t: number, phi: number, extra = 0): Point {
     const c = center(t);
+    phi += twist * t;
     // A small rounded shoulder softens the meeting between the side and each cap.
     const edgeDistance = Math.min(t, 1 - t) * length;
     const bevel = 3.5;
@@ -52,17 +100,10 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
   const maxX = Math.max(...extent.map(p => p.x));
   const minY = Math.min(...extent.map(p => p.y));
   const maxY = Math.max(...extent.map(p => p.y));
-  const scale = Math.min(width / 445, height / 405);
-  const shiftX = width / 2 - (minX + maxX) / 2 * scale;
-  const shiftY = height * 0.48 - (minY + maxY) / 2 * scale;
+  const scale = Math.min(width / 445, height / 405) * pose.scale;
+  const shiftX = width * pose.x - (minX + maxX) / 2 * scale;
+  const shiftY = height * pose.y - (minY + maxY) / 2 * scale;
   const screen = (p: Point) => ({ x: shiftX + p.x * scale, y: shiftY + p.y * scale });
-
-  // A restrained blueprint datum behind the actuator.
-  ctx.save();
-  ctx.strokeStyle = 'rgba(203,226,246,0.1)'; ctx.lineWidth = 1;
-  ctx.setLineDash([2, 6]);
-  ctx.beginPath(); ctx.moveTo(width / 2, height * 0.06); ctx.lineTo(width / 2, height * 0.91); ctx.stroke();
-  ctx.restore();
 
   const primitives: Primitive[] = [];
   function add(points: Point[], color: string, lineWidth?: number, foreground = false) {
@@ -70,18 +111,19 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     primitives.push({ points: projected, color, width: lineWidth, depth: projected.reduce((sum, p) => sum + p.z, 0) / projected.length + (foreground ? 1000 : 0) });
   }
   function facesCamera(t: number, phi: number) {
+    phi += twist * t;
     const normal = { x: Math.cos(phi) * Math.cos(bend * t), y: Math.cos(phi) * Math.sin(bend * t), z: Math.sin(phi) };
     return project(normal).z > 0.02;
   }
-  const sides = 96;
+  const sides = pose.small ? 48 : 96;
   const rings = [0, 0.002, 0.005, 0.009, 0.014,
-    ...Array.from({ length: 43 }, (_, i) => 0.02 + 0.96 * i / 42),
+    ...Array.from({ length: pose.small ? 23 : 43 }, (_, i) => 0.02 + 0.96 * i / (pose.small ? 22 : 42)),
     0.986, 0.991, 0.995, 0.998, 1];
   for (let i = 0; i < rings.length - 1; i++) {
     for (let j = 0; j < sides; j++) {
       const a = j / sides * Math.PI * 2;
       const b = (j + 1) / sides * Math.PI * 2;
-      const phi = (a + b) / 2;
+      const phi = (a + b) / 2 + twist * (rings[i] + rings[i + 1]) / 2;
       const shoulder = Math.min(rings[i], 1 - rings[i + 1]) * length < 3.5 ? 3 : 0;
       const light = 54 + 26 * Math.max(0, Math.cos(phi - 0.95)) + 5 * Math.exp(-(((phi - 0.72) / 0.34) ** 2)) + shoulder - wrapHighlight * 5;
       add([surface(rings[i], a), surface(rings[i + 1], a), surface(rings[i + 1], b), surface(rings[i], b)], `hsl(207 22% ${light}%)`);
@@ -103,21 +145,23 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     add([capPoint(i / 8, a), capPoint((i + 1) / 8, a), capPoint((i + 1) / 8, b), capPoint(i / 8, b)], `hsl(207 24% ${light}%)`);
   }
   // Two individual counter-wound threads. Shallow pitch resembles the prototype.
-  if (wrapsVisible > 0) for (const direction of [-1, 1]) {
-    const samples = 920;
+  const windings = pose.kind === "cw" ? [1] : pose.kind === "ccw" ? [-1] : [-1, 1];
+  const turns = twistDirection ? 5 : 15;
+  if (wrapsVisible > 0) for (const direction of windings) {
+    const samples = pose.small ? 460 : 920;
     const color = direction === 1
-      ? `rgba(133,232,246,${wrapsVisible * ((opening ? 0.10 : 0.28) + wrapHighlight * 0.72)})`
-      : `rgba(226,246,248,${wrapsVisible * ((opening ? 0.10 : 0.3) + wrapHighlight * 0.65)})`;
+      ? `rgba(133,232,246,${wrapsVisible * (mix(0.28, 0.1, opening) + wrapHighlight * 0.72)})`
+      : `rgba(226,246,248,${wrapsVisible * (mix(0.3, 0.1, opening) + wrapHighlight * 0.65)})`;
     for (let i = 0; i < samples; i++) {
       const a = i / samples; const b = (i + 1) / samples;
-      const middlePhi = direction * (a + b) / 2 * Math.PI * 2 * 15 + 0.3;
-      if (a >= 0.015 && b <= 0.985 && facesCamera((a + b) / 2, middlePhi)) add([surface(a, direction * a * Math.PI * 2 * 15 + 0.3, 0.7), surface(b, direction * b * Math.PI * 2 * 15 + 0.3, 0.7)], color, 0.8 + wrapHighlight * 0.85, true);
+      const middlePhi = direction * (a + b) / 2 * Math.PI * 2 * turns + 0.3;
+      if (a >= 0.015 && b <= 0.985 && facesCamera((a + b) / 2, middlePhi)) add([surface(a, direction * a * Math.PI * 2 * turns + 0.3, 0.7), surface(b, direction * b * Math.PI * 2 * turns + 0.3, 0.7)], color, 0.8 + wrapHighlight * 0.85, true);
     }
   }
   // Three parallel strands on the same, shorter side: this is not a central rod.
-  if (spineVisible > 0) for (const phi of [2.38, 2.54, 2.7]) {
+  if (spineVisible > 0 && (pose.kind === "left" || pose.kind === "right")) for (const phi of (pose.kind === "right" ? [0.44, 0.6, 0.76] : [2.38, 2.54, 2.7])) {
     for (let i = 0; i < 110; i++) {
-      if (i / 110 >= 0.015 && (i + 1) / 110 <= 0.985 && facesCamera((i + 0.5) / 110, phi)) add([surface(i / 110, phi, 1.4), surface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${spineVisible * ((opening ? 0.10 : 0.35) + spineHighlight * 0.65)})`, 1.05 + spineHighlight * 0.65, true);
+      if (i / 110 >= 0.015 && (i + 1) / 110 <= 0.985 && facesCamera((i + 0.5) / 110, phi)) add([surface(i / 110, phi, 1.4), surface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${spineVisible * (mix(0.35, 0.1, opening) + spineHighlight * 0.65)})`, 1.05 + spineHighlight * 0.65, true);
     }
   }
   // A short, wider, beveled mounting collar replaces the loose air hose.
@@ -151,6 +195,25 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
       add([point(a, false, -21), point(a, true, -21), point(b, true, -21), point(b, false, -21)], '#30475a');
     }
   }
+  if (twistDirection) {
+    const marker = twistDirection > 0 ? '#ffc48d' : '#99e6f3';
+    add([capPoint(0, 0), capPoint(0.88, twist + 0.4)], marker, 3.5, true);
+    for (let i = 0; i < 16; i++) add([surface(0.87 + i / 160, 0.4, 1.4), surface(0.87 + (i + 1) / 160, 0.4, 1.4)], marker, 3, true);
+    const start = twistDirection > 0 ? 2.65 : 0.2;
+    const end = twistDirection > 0 ? 0.2 : 2.65;
+    for (let i = 0; i < 32; i++) add([surface(0.62, mix(start, end, i / 32), 13), surface(0.62, mix(start, end, (i + 1) / 32), 13)], marker, 1.5, true);
+    const tip = surface(0.62, end, 13);
+    add([surface(0.65, end + twistDirection * 0.25, 13), tip, surface(0.59, end + twistDirection * 0.25, 13)], marker, 1.5, true);
+  }
+  if (pose.inlet && pressure > 0.01) {
+    // A compact front-facing barb and short hose, rather than a long dangling tube.
+    for (let j = 0; j < 32; j++) {
+      const a = j / 32 * Math.PI * 2, b = (j + 1) / 32 * Math.PI * 2;
+      const port = (phi: number, z: number): Point => ({ x: 5 * Math.cos(phi), y: -12 + 5 * Math.sin(phi), z });
+      add([port(a, 43), port(a, 62), port(b, 62), port(b, 43)], '#8caabb');
+    }
+    add(Array.from({ length: 32 }, (_, j) => ({ x: 4 * Math.cos(j / 32 * Math.PI * 2), y: -12 + 4 * Math.sin(j / 32 * Math.PI * 2), z: 62.1 })), '#183b50');
+  }
   primitives.sort((a, b) => a.depth - b.depth);
   for (const primitive of primitives) {
     ctx.beginPath();
@@ -163,5 +226,13 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
       ctx.strokeStyle = primitive.color; ctx.lineWidth = 0.65; ctx.stroke();
     }
   }
-
+  if (pose.inlet && pressure > 0.01) {
+    const port = screen(project({ x: 0, y: -12, z: 63 }));
+    ctx.save(); ctx.globalAlpha *= ease(pressure / 0.2);
+    ctx.beginPath(); ctx.moveTo(port.x, port.y);
+    ctx.bezierCurveTo(port.x + 7 * scale, port.y + 6 * scale, port.x + 21 * scale, port.y + 12 * scale, port.x + 23 * scale, port.y + 29 * scale);
+    ctx.strokeStyle = '#41657c'; ctx.lineWidth = 5 * scale; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.strokeStyle = '#a9d9e7'; ctx.lineWidth = 2 * scale; ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
 }
