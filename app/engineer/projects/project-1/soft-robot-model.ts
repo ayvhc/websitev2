@@ -8,7 +8,7 @@ export const ease = (n: number) => { const t = clamp01(n); return t * t * (3 - 2
 
 export function introScanState(seconds: number) {
   const elapsed = Math.max(0, seconds - 1);
-  return { position: (1 - Math.cos(elapsed * Math.PI * 2 / 5.6)) / 2, opacity: ease(elapsed / 0.4) };
+  return { position: (1 - Math.cos(elapsed * Math.PI * 2 / 8)) / 2, opacity: ease(elapsed / 0.4) };
 }
 
 type MotionKind = "left" | "extend" | "cw";
@@ -122,7 +122,7 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
   if (workshop === 1) {
     const machine = windingState(windingSeconds);
     const axis = drawCachedPose(ctx, width, height, {
-      kind: "cw", x: 0.5, y: 0.56, activation: 1, scale: 1.1, opacity: 0.8,
+      kind: "cw", x: 0.5, y: 0.56, activation: 1, scale: 1.1, opacity: mix(1, 0.8, ease(windingSeconds / 0.45)),
       opening: 0, inlet: false, mount: false,
     }, 0, { rotation: Math.PI / 2, arrows: 0, rod: 1,
       winding: windingSeconds > 0 ? machine.wound : undefined, windingOpacity: machine.opacity });
@@ -141,7 +141,7 @@ export function assemblyState(seconds: number) {
 export function twistDepartureState(progress: number) {
   const t = clamp01(progress);
   return { unbundle: ease(t / 0.5), travel: ease(t), rotation: ease((t - 0.2) / 0.7) * Math.PI / 2,
-    hardwareFade: ease((t - 0.45) / 0.35), rod: ease((t - 0.58) / 0.32), others: 1 - ease(t / 0.4) };
+    hardwareFade: ease((t - 0.28) / 0.27), rod: ease((t - 0.74) / 0.26), others: 1 - ease(t / 0.4) };
 }
 
 function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number) {
@@ -252,7 +252,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const opening = pose.opening;
   const wrapHighlight = mix(0.25, 0, opening);
   const highlightAt = (t: number, normal: number) => mix(normal,
-    scan.opacity * Math.exp(-(((t - scan.position) / 0.085) ** 2)), opening);
+    scan.opacity * Math.exp(-(((t - scan.position) / 0.115) ** 2)), opening);
   const pitch = mix(0.29, 0.42, join);
   const yaw = mix(0.41, 0.25, pose.opening);
 
@@ -314,30 +314,36 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     const projected = points.map(project);
     primitives.push({ points: projected, color, width: lineWidth, depth: projected.reduce((sum, p) => sum + p.z, 0) / projected.length + (foreground ? (pose.assembly ? 0.4 : 1000) : 0), opacity: pieceOpacity });
   }
-  function facesCamera(t: number, phi: number) {
+  function facesCamera(t: number, phi: number, threshold = 0.02) {
     phi += twist * t;
     const normal = { x: Math.cos(phi) * Math.cos(bend * t), y: Math.cos(phi) * Math.sin(bend * t), z: Math.sin(phi) };
-    return project(normal).z > 0.02;
+    return project(normal).z > threshold;
   }
-  const sides = pose.assembly ? 40 : 64;
+  const sides = pose.assembly && pose.departure === undefined ? 40 : 64;
+  // A circular skin has no visible rotational orientation. Keep its mesh
+  // aligned along the tube; only the fiber paths and module offsets twist.
+  const skinSurface = (t: number, phi: number) => surface(t, phi - twist * t);
   const rings = [0, 0.002, 0.005, 0.009, 0.014,
     ...Array.from({ length: pose.assembly ? 21 : 29 }, (_, i) => 0.02 + 0.96 * i / (pose.assembly ? 20 : 28)),
     0.986, 0.991, 0.995, 0.998, 1];
-  pieceOpacity = 1 - 0.2 * departure.hardwareFade;
+  // Keep the skin opaque while rotating. Translucency is applied once to the
+  // finished cached tube, rather than separately to overlapping mesh faces.
+  pieceOpacity = 1;
   for (let i = 0; i < rings.length - 1; i++) {
     for (let j = 0; j < sides; j++) {
       const a = j / sides * Math.PI * 2;
       const b = (j + 1) / sides * Math.PI * 2;
-      const phi = (a + b) / 2 + twist * (rings[i] + rings[i + 1]) / 2;
+      if (!facesCamera((rings[i] + rings[i + 1]) / 2, (a + b) / 2 - twist * (rings[i] + rings[i + 1]) / 2, -0.02)) continue;
+      const phi = (a + b) / 2;
       const light = 54 + 26 * Math.max(0, Math.cos(phi - 0.95)) + 5 * Math.exp(-(((phi - 0.72) / 0.34) ** 2)) - wrapHighlight * 5;
-      add([surface(rings[i], a), surface(rings[i + 1], a), surface(rings[i + 1], b), surface(rings[i], b)], `hsl(207 22% ${light}%)`);
+      add([skinSurface(rings[i], a), skinSurface(rings[i + 1], a), skinSurface(rings[i + 1], b), skinSurface(rings[i], b)], `hsl(207 22% ${light}%)`);
     }
   }
-  const bottomCap = Array.from({ length: sides }, (_, j) => surface(0, j / sides * Math.PI * 2));
+  const bottomCap = Array.from({ length: sides }, (_, j) => skinSurface(0, j / sides * Math.PI * 2));
   add(bottomCap, '#587188');
   // A flat, solid elliptical end matches the original cylinder design.
   // One filled face keeps the top even, without a dome or inset rim.
-  add(Array.from({ length: sides }, (_, j) => surface(1, j / sides * Math.PI * 2)), '#c3d5de');
+  add(Array.from({ length: sides }, (_, j) => skinSurface(1, j / sides * Math.PI * 2)), '#c3d5de');
   pieceOpacity = 1 - departure.hardwareFade;
   // Seat each fiber into the exact cap/sidewall boundary at both ends.
   const fiberSurface = (t: number, phi: number, lift: number) =>
