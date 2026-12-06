@@ -71,20 +71,3 @@
   .robot-scroll-cue { margin-top: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .project-detail-scroll { scroll-behavior: auto; } .project-detail-back, .robot-legend > span { transition: none; } }
-
-.robot-chapter--process { min-height: 150svh; justify-content: flex-start; }
-.robot-canvas { top: 15%; height: 61%; }
-.robot-stage-caption { bottom: 18%; }
-.robot-scene-controls { position: fixed; z-index: 8; bottom: 11svh; left: 48.2vw; display: flex; gap: 1.2rem; }
-.robot-scene-controls button { padding: 0.3rem 0; border: 0; background: none; color: #bdcfde; cursor: pointer; font: 0.63rem var(--font-geist-mono), monospace; }
-.robot-scene-controls button:hover { color: #fff; }
-.robot-scene-controls button:disabled { opacity: 0.3; cursor: default; }
-.robot-scene-controls button:focus-visible { outline: 1px solid #b9d9ed; outline-offset: 5px; border-radius: 2px; }
-.robot-scene-controls button span { margin-left: 0.3rem; }
-@media (max-width: 760px) {
-  .robot-canvas { top: 15%; height: 66%; }
-  .robot-stage-caption { bottom: 9%; }
-  .robot-scene-controls { top: calc(max(48svh, 320px) - 28px); bottom: auto; left: 1.5rem; gap: 1.2rem; }
-  .robot-scene-controls button { font-size: 0.52rem; }
-  .robot-chapter--process { min-height: 95svh; }
-}
