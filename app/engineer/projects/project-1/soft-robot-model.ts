@@ -173,6 +173,9 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   // A flat, solid elliptical end matches the original cylinder design.
   // One filled face keeps the top even, without a dome or inset rim.
   add(Array.from({ length: sides }, (_, j) => surface(1, j / sides * Math.PI * 2)), '#c3d5de');
+  // Seat each fiber into the exact cap/sidewall boundary at both ends.
+  const fiberSurface = (t: number, phi: number, lift: number) =>
+    surface(t, phi, lift * ease(Math.min(t, 1 - t) / 0.008));
   // Two individual counter-wound threads. Shallow pitch resembles the prototype.
   const windings = pose.kind === "cw" ? [1] : [-1, 1];
   const turns = twistDirection ? 5 : 15;
@@ -184,13 +187,13 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     for (let i = 0; i < samples; i++) {
       const a = i / samples; const b = (i + 1) / samples;
       const middlePhi = direction * (a + b) / 2 * Math.PI * 2 * turns + 0.3;
-      if (a >= 0.015 && b <= 0.985 && facesCamera((a + b) / 2, middlePhi)) add([surface(a, direction * a * Math.PI * 2 * turns + 0.3, 0.7), surface(b, direction * b * Math.PI * 2 * turns + 0.3, 0.7)], color, 0.8 + wrapHighlight * 0.85, true);
+      if (facesCamera((a + b) / 2, middlePhi)) add([fiberSurface(a, direction * a * Math.PI * 2 * turns + 0.3, 0.7), fiberSurface(b, direction * b * Math.PI * 2 * turns + 0.3, 0.7)], color, 0.8 + wrapHighlight * 0.85, true);
     }
   }
   // Three parallel strands on the same, shorter side: this is not a central rod.
   if (spineVisible > 0 && pose.kind === "left") for (const phi of [2.38, 2.54, 2.7]) {
     for (let i = 0; i < 110; i++) {
-      if (i / 110 >= 0.015 && (i + 1) / 110 <= 0.985 && facesCamera((i + 0.5) / 110, phi)) add([surface(i / 110, phi, 1.4), surface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${spineVisible * (mix(0.35, 0.1, opening) + spineHighlight * 0.65)})`, 1.05 + spineHighlight * 0.65, true);
+      if (facesCamera((i + 0.5) / 110, phi)) add([fiberSurface(i / 110, phi, 1.4), fiberSurface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${spineVisible * (mix(0.35, 0.1, opening) + spineHighlight * 0.65)})`, 1.05 + spineHighlight * 0.65, true);
     }
   }
   // A short, wider, beveled mounting collar replaces the loose air hose.
