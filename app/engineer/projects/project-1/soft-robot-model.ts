@@ -143,9 +143,12 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
 
 // Finish at the right, fade the head and fibers together, then reset invisibly.
 export function windingState(seconds: number) {
-  const cycle = Math.max(0, seconds) % 8.8;
-  const head = cycle < 8.2 ? ease((cycle - 0.8) / 6) : 0;
-  const opacity = ease(cycle / 0.8) * (1 - ease((cycle - 7.2) / 1));
+  const fadeIn = 0.55, travel = 6.35, hold = 0.4, fadeOut = 0.65, hidden = 0.4;
+  const fadeStart = fadeIn + travel + hold;
+  const fadeEnd = fadeStart + fadeOut;
+  const cycle = Math.max(0, seconds) % (fadeEnd + hidden);
+  const head = cycle < fadeEnd ? ease((cycle - fadeIn) / travel) : 0;
+  const opacity = ease(cycle / fadeIn) * (1 - ease((cycle - fadeStart) / fadeOut));
   return { head, wound: head, opacity };
 }
 
