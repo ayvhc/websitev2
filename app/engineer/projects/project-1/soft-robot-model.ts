@@ -5,14 +5,18 @@ type Primitive = { points: Point[]; color: string; width?: number; depth: number
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 export const ease = (n: number) => { const t = clamp01(n); return t * t * (3 - 2 * t); };
 
-export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number) {
+export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = Number.POSITIVE_INFINITY) {
   ctx.clearRect(0, 0, width, height);
   const pressure = ease((progress - 0.57) / 0.4);
   const bend = pressure * 2.65;
   const radius = 36 + pressure * 3;
   const length = 300 + radius * bend * 0.88;
-  const wrapHighlight = ease((progress - 0.09) / 0.12) * (1 - ease((progress - 0.34) / 0.15));
-  const spineHighlight = ease((progress - 0.34) / 0.15);
+  const opening = progress < 0.12;
+  const wrapsVisible = opening ? ease((introSeconds - 2) / 0.45) : 1;
+  const spineVisible = opening ? ease((introSeconds - 4) / 0.45) : 1;
+  const wrapHighlight = opening ? wrapsVisible * (1 - spineVisible * 0.5) : ease((progress - 0.09) / 0.12) * (1 - ease((progress - 0.34) / 0.15));
+  const spineHighlight = opening ? spineVisible : ease((progress - 0.34) / 0.15);
+  const pitch = 0.29;
   const yaw = 0.25 + ease(progress / 0.5) * 0.16;
 
   function center(t: number): Point {
@@ -22,13 +26,18 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
   }
   function surface(t: number, phi: number, extra = 0): Point {
     const c = center(t);
-    const radial = (radius + extra) * Math.cos(phi);
-    return { x: c.x + radial * Math.cos(bend * t), y: c.y + radial * Math.sin(bend * t), z: (radius + extra) * Math.sin(phi) };
+    // A small rounded shoulder softens the meeting between the side and each cap.
+    const edgeDistance = Math.min(t, 1 - t) * length;
+    const bevel = 3.5;
+    const rounding = edgeDistance < bevel ? bevel - Math.sqrt(bevel * bevel - (bevel - edgeDistance) ** 2) : 0;
+    const localRadius = radius - rounding + extra;
+    const radial = localRadius * Math.cos(phi);
+    return { x: c.x + radial * Math.cos(bend * t), y: c.y + radial * Math.sin(bend * t), z: localRadius * Math.sin(phi) };
   }
   function project(p: Point): Point {
     const x = p.x * Math.cos(yaw) + p.z * Math.sin(yaw);
     const z = -p.x * Math.sin(yaw) + p.z * Math.cos(yaw);
-    return { x, y: -p.y * Math.cos(0.21) + z * Math.sin(0.21), z: p.y * Math.sin(0.21) + z * Math.cos(0.21) };
+    return { x, y: -p.y * Math.cos(pitch) + z * Math.sin(pitch), z: p.y * Math.sin(pitch) + z * Math.cos(pitch) };
   }
 
   const extent: Point[] = [];
@@ -58,27 +67,31 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     const normal = { x: Math.cos(phi) * Math.cos(bend * t), y: Math.cos(phi) * Math.sin(bend * t), z: Math.sin(phi) };
     return project(normal).z > 0.02;
   }
-  const sides = 48;
-  const bands = 42;
-  for (let i = 0; i < bands; i++) {
+  const sides = 96;
+  const rings = [0, 0.002, 0.005, 0.009, 0.014,
+    ...Array.from({ length: 43 }, (_, i) => 0.02 + 0.96 * i / 42),
+    0.986, 0.991, 0.995, 0.998, 1];
+  for (let i = 0; i < rings.length - 1; i++) {
     for (let j = 0; j < sides; j++) {
       const a = j / sides * Math.PI * 2;
       const b = (j + 1) / sides * Math.PI * 2;
-      const light = 65 + 15 * Math.cos(a - 0.65) - wrapHighlight * 12;
-      add([surface(i / bands, a), surface((i + 1) / bands, a), surface((i + 1) / bands, b), surface(i / bands, b)], `hsl(207 24% ${light}%)`);
+      const phi = (a + b) / 2;
+      const shoulder = Math.min(rings[i], 1 - rings[i + 1]) * length < 3.5 ? 3 : 0;
+      const light = 54 + 26 * Math.max(0, Math.cos(phi - 0.95)) + 5 * Math.exp(-(((phi - 0.72) / 0.34) ** 2)) + shoulder - wrapHighlight * 5;
+      add([surface(rings[i], a), surface(rings[i + 1], a), surface(rings[i + 1], b), surface(rings[i], b)], `hsl(207 22% ${light}%)`);
     }
   }
   for (const t of [0, 1]) {
     const cap = Array.from({ length: sides }, (_, j) => surface(t, j / sides * Math.PI * 2));
-    add(cap, t ? '#c2d2dc' : '#587188');
-    for (let j = 0; j < sides; j++) add([cap[j], cap[(j + 1) % sides]], 'rgba(229,245,255,0.45)', 0.8);
+    add(cap, t ? '#cadbe5' : '#587188');
+    for (let j = 0; j < sides; j++) add([cap[j], cap[(j + 1) % sides]], 'rgba(229,245,255,0.28)', 0.65);
   }
   // Two individual counter-wound threads. Shallow pitch resembles the prototype.
-  for (const direction of [-1, 1]) {
+  if (wrapsVisible > 0) for (const direction of [-1, 1]) {
     const samples = 920;
     const color = direction === 1
-      ? `rgba(133,232,246,${0.28 + wrapHighlight * 0.72})`
-      : `rgba(226,246,248,${0.3 + wrapHighlight * 0.65})`;
+      ? `rgba(133,232,246,${wrapsVisible * (0.28 + wrapHighlight * 0.72)})`
+      : `rgba(226,246,248,${wrapsVisible * (0.3 + wrapHighlight * 0.65)})`;
     for (let i = 0; i < samples; i++) {
       const a = i / samples; const b = (i + 1) / samples;
       const middlePhi = direction * (a + b) / 2 * Math.PI * 2 * 15 + 0.3;
@@ -86,10 +99,29 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     }
   }
   // Three parallel strands on the same, shorter side: this is not a central rod.
-  for (const phi of [2.38, 2.54, 2.7]) {
+  if (spineVisible > 0) for (const phi of [2.38, 2.54, 2.7]) {
     for (let i = 0; i < 110; i++) {
-      if (facesCamera((i + 0.5) / 110, phi)) add([surface(i / 110, phi, 1.4), surface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${0.35 + spineHighlight * 0.65})`, 1.05 + spineHighlight * 0.65, true);
+      if (facesCamera((i + 0.5) / 110, phi)) add([surface(i / 110, phi, 1.4), surface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${spineVisible * (0.35 + spineHighlight * 0.65)})`, 1.05 + spineHighlight * 0.65, true);
     }
+  }
+  // A short, wider, beveled mounting collar replaces the loose air hose.
+  const collar = [{ y: -23, r: 42 }, { y: -20, r: 46 }, { y: -3, r: 46 }, { y: 0, r: 42 }];
+  for (let i = 0; i < collar.length - 1; i++) {
+    for (let j = 0; j < sides; j++) {
+      const a = j / sides * Math.PI * 2, b = (j + 1) / sides * Math.PI * 2;
+      const point = (ring: { y: number; r: number }, phi: number): Point => ({ x: ring.r * Math.cos(phi), y: ring.y, z: ring.r * Math.sin(phi) });
+      const light = 29 + 22 * Math.max(0, Math.cos((a + b) / 2 - 0.9)) + (i === 2 ? 9 : 0);
+      add([point(collar[i], a), point(collar[i + 1], a), point(collar[i + 1], b), point(collar[i], b)], `hsl(208 19% ${light}%)`);
+    }
+  }
+  for (const end of [collar[0], collar[collar.length - 1]]) {
+    const cap = Array.from({ length: sides }, (_, j) => ({ x: end.r * Math.cos(j / sides * Math.PI * 2), y: end.y, z: end.r * Math.sin(j / sides * Math.PI * 2) }));
+    add(cap, end.y === 0 ? '#7793a7' : '#30475a');
+  }
+  // A fine seam makes the collar read as a separate connected component.
+  for (let j = 0; j < sides; j++) {
+    const a = j / sides * Math.PI * 2, b = (j + 1) / sides * Math.PI * 2;
+    add([{ x: 46.1 * Math.cos(a), y: -7, z: 46.1 * Math.sin(a) }, { x: 46.1 * Math.cos(b), y: -7, z: 46.1 * Math.sin(b) }], 'rgba(179,211,231,0.28)', 0.65);
   }
   primitives.sort((a, b) => a.depth - b.depth);
   for (const primitive of primitives) {
@@ -104,17 +136,4 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     }
   }
 
-  const inlet = screen(project(center(0)));
-  ctx.beginPath(); ctx.moveTo(inlet.x, inlet.y + 3); ctx.bezierCurveTo(inlet.x, inlet.y + 38 * scale, inlet.x + 62 * scale, inlet.y + 24 * scale, inlet.x + 62 * scale, inlet.y + 68 * scale);
-  ctx.strokeStyle = 'rgba(187,215,236,0.45)'; ctx.lineWidth = 6 * scale; ctx.stroke();
-  ctx.strokeStyle = pressure > 0.01 ? '#a5e9f5' : '#6f91ad'; ctx.lineWidth = 2 * scale; ctx.stroke();
-  if (pressure > 0.01) {
-    ctx.save(); ctx.strokeStyle = `rgba(161,234,250,${pressure})`; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(inlet.x + 90 * scale, inlet.y + 56 * scale); ctx.lineTo(inlet.x + 90 * scale, inlet.y + 15 * scale);
-    ctx.moveTo(inlet.x + 85 * scale, inlet.y + 23 * scale); ctx.lineTo(inlet.x + 90 * scale, inlet.y + 15 * scale); ctx.lineTo(inlet.x + 95 * scale, inlet.y + 23 * scale); ctx.stroke();
-    ctx.fillStyle = '#b7eaf2'; ctx.font = `${Math.max(10, 10 * scale)}px monospace`;
-    const labelFits = inlet.x + 150 * scale < width - 8;
-    ctx.textAlign = labelFits ? 'left' : 'right';
-    ctx.fillText('AIR IN', inlet.x + (labelFits ? 105 : 75) * scale, inlet.y + 39 * scale); ctx.restore();
-  }
 }

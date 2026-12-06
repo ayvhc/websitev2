@@ -27,12 +27,16 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let width = 0; let height = 0; let frame = 0;
     let displayed = 0; let target = 0;
+    let introStarted: number | null = document.documentElement.classList.contains("project-folder-transition") ? null : performance.now();
     function render() {
       frame = 0;
       displayed = reduceMotion.matches ? target : displayed + (target - displayed) * 0.14;
       if (Math.abs(target - displayed) < 0.0001) displayed = target;
       const p = reduceMotion.matches ? Math.round(displayed * 4) / 4 : displayed;
-      drawSoftRobot(context!, width, height, p);
+      if (introStarted === null && !document.documentElement.classList.contains("project-folder-transition")) introStarted = performance.now();
+      const elapsed = introStarted === null ? 0 : (performance.now() - introStarted) / 1000;
+      const introTime = reduceMotion.matches ? (elapsed < 2 ? 0 : elapsed < 4 ? 2.45 : 4.45) : elapsed;
+      drawSoftRobot(context!, width, height, p, introTime);
       // Three views of the shared two-screen Engineer gradient:
       // opening = hero, chapters 2–4 = middle, final chapter = lower view.
       const backgroundView = 0.5 * ease(p * 4) + 0.5 * ease((p - 0.75) * 4);
@@ -41,7 +45,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       if (progressFill.current) progressFill.current.style.transform = `scaleY(${displayed})`;
       const next = Math.min(4, Math.round(displayed * 4));
       if (currentChapter.current !== next) { currentChapter.current = next; setChapter(next); }
-      if (displayed !== target) frame = requestAnimationFrame(render);
+      if (displayed !== target || elapsed < 4.5) frame = requestAnimationFrame(render);
     }
     function requestRender() { if (!frame) frame = requestAnimationFrame(render); }
     function onScroll() {
@@ -65,7 +69,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       drawing.width = Math.round(width * ratio); drawing.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       // Paint synchronously so the folder transition captures the model too.
-      drawSoftRobot(context!, width, height, displayed);
+      drawSoftRobot(context!, width, height, displayed, introStarted === null ? 0 : (performance.now() - introStarted) / 1000);
       onScroll();
     };
     const resize = new ResizeObserver(resizeDrawing);
