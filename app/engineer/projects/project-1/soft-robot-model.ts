@@ -2,7 +2,7 @@
 // The inner arc remains approximately fixed while the outer arc lengthens.
 type Point = { x: number; y: number; z: number };
 type ArrowPoint = { x: number; y: number };
-type Primitive = { points: Point[]; color: string; width?: number; depth: number; opacity?: number };
+type Primitive = { points: Point[]; color: string; width?: number; depth: number; opacity?: number; overlay?: boolean };
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 export const ease = (n: number) => { const t = clamp01(n); return t * t * (3 - 2 * t); };
 
@@ -124,7 +124,7 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     const axis = drawCachedPose(ctx, width, height, {
       kind: "cw", x: 0.5, y: 0.56, activation: 1, scale: 1.1, opacity: mix(1, 0.8, ease(windingSeconds / 0.45)),
       opening: 0, inlet: false, mount: false,
-    }, 0, { rotation: Math.PI / 2, arrows: 0, rod: 1,
+    }, 0, { rotation: Math.PI / 2, arrows: 0, rod: machine.opacity,
       winding: windingSeconds > 0 ? machine.wound : undefined, windingOpacity: machine.opacity });
     if (windingSeconds > 0) drawWindingMachine(ctx, width, height, axis, machine, windingSeconds);
   }
@@ -141,7 +141,7 @@ export function assemblyState(seconds: number) {
 export function twistDepartureState(progress: number) {
   const t = clamp01(progress);
   return { unbundle: ease(t / 0.5), travel: ease(t), rotation: ease((t - 0.2) / 0.7) * Math.PI / 2,
-    hardwareFade: ease((t - 0.28) / 0.27), rod: ease((t - 0.74) / 0.26), others: 1 - ease(t / 0.4) };
+    hardwareFade: ease((t - 0.28) / 0.27), others: 1 - ease(t / 0.4) };
 }
 
 function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number) {
@@ -160,6 +160,7 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
   scene.sort((a, b) => a.depth - b.depth);
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const primitive of scene) {
+    if (primitive.overlay) continue;
     ctx.globalAlpha = primitive.opacity ?? 1;
     ctx.beginPath();
     primitive.points.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
@@ -170,10 +171,67 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
       ctx.strokeStyle = primitive.color; ctx.lineWidth = 0.65; ctx.stroke();
     }
   }
+  drawVisibleAssemblyFibers(ctx, scene);
   ctx.globalAlpha = join * (departing > 0 ? Math.sin(Math.PI * departing) : 1);
   ctx.font = `${width < 420 ? 8 : 10}px monospace`; ctx.fillStyle = '#c5dce8'; ctx.textAlign = 'center';
   ctx.fillText(departing > 0 ? 'TWIST MODULE' : 'BEND + TWIST + EXTEND', width * 0.5, height * 0.85);
   ctx.restore();
+}
+
+// Surface polygons span much more length than each fiber segment. Sorting both
+// by their average depth makes a face cover alternating pieces of its own fiber.
+// Draw fiber paths after the skin, testing their actual depth against nearby
+// surface triangles so front modules still correctly hide the rear fibers.
+function drawVisibleAssemblyFibers(ctx: CanvasRenderingContext2D, scene: Primitive[]) {
+  const cellSize = 24;
+  const grid = new Map<string, Primitive[]>();
+  for (const face of scene) {
+    if (face.overlay || face.width || (face.opacity ?? 1) < 0.5) continue;
+    const xs = face.points.map(p => p.x), ys = face.points.map(p => p.y);
+    for (let x = Math.floor(Math.min(...xs) / cellSize); x <= Math.floor(Math.max(...xs) / cellSize); x++) {
+      for (let y = Math.floor(Math.min(...ys) / cellSize); y <= Math.floor(Math.max(...ys) / cellSize); y++) {
+        const key = `${x},${y}`;
+        const bucket = grid.get(key);
+        if (bucket) bucket.push(face); else grid.set(key, [face]);
+      }
+    }
+  }
+  const groups = new Map<string, { color: string; width: number; opacity: number; paths: Point[][] }>();
+  for (const line of scene) {
+    if (!line.overlay || !line.width || (line.opacity ?? 1) === 0) continue;
+    for (let i = 0; i < line.points.length - 1; i++) {
+      const a = line.points[i], b = line.points[i + 1];
+      const sample = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
+      const nearby = grid.get(`${Math.floor(sample.x / cellSize)},${Math.floor(sample.y / cellSize)}`) ?? [];
+      const hidden = nearby.some(face => {
+        for (let j = 1; j < face.points.length - 1; j++) {
+          const depth = triangleDepth(face.points[0], face.points[j], face.points[j + 1], sample);
+          if (depth !== null && depth > sample.z + 0.25) return true;
+        }
+        return false;
+      });
+      if (hidden) continue;
+      const key = `${line.color}|${line.width}|${line.opacity ?? 1}`;
+      let group = groups.get(key);
+      if (!group) { group = { color: line.color, width: line.width, opacity: line.opacity ?? 1, paths: [] }; groups.set(key, group); }
+      group.paths.push([a, b]);
+    }
+  }
+  for (const group of groups.values()) {
+    ctx.globalAlpha = group.opacity; ctx.strokeStyle = group.color; ctx.lineWidth = group.width;
+    ctx.beginPath();
+    for (const [a, b] of group.paths) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    ctx.stroke();
+  }
+}
+
+function triangleDepth(a: Point, b: Point, c: Point, sample: Point): number | null {
+  const denominator = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+  if (Math.abs(denominator) < 0.000001) return null;
+  const u = ((b.y - c.y) * (sample.x - c.x) + (c.x - b.x) * (sample.y - c.y)) / denominator;
+  const v = ((c.y - a.y) * (sample.x - c.x) + (a.x - c.x) * (sample.y - c.y)) / denominator;
+  const w = 1 - u - v;
+  return u >= -0.00001 && v >= -0.00001 && w >= -0.00001 ? u * a.z + v * b.z + w * c.z : null;
 }
 
 // Finish at the right, fade the head and fibers together, then reset invisibly.
@@ -312,7 +370,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   let pieceOpacity = 1;
   function add(points: Point[], color: string, lineWidth?: number, foreground = false) {
     const projected = points.map(project);
-    primitives.push({ points: projected, color, width: lineWidth, depth: projected.reduce((sum, p) => sum + p.z, 0) / projected.length + (foreground ? (pose.assembly ? 0.4 : 1000) : 0), opacity: pieceOpacity });
+    primitives.push({ points: projected, color, width: lineWidth, depth: projected.reduce((sum, p) => sum + p.z, 0) / projected.length + (foreground && !pose.assembly ? 1000 : 0), opacity: pieceOpacity, overlay: foreground });
   }
   function facesCamera(t: number, phi: number, threshold = 0.02) {
     phi += twist * t;
@@ -409,15 +467,6 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       add([port(a, 43), port(a, 62), port(b, 62), port(b, 43)], '#8caabb');
     }
     add(Array.from({ length: 32 }, (_, j) => framePoint(0, 4 * Math.cos(j / 32 * Math.PI * 2), 62.1, -12 + 4 * Math.sin(j / 32 * Math.PI * 2))), '#183b50');
-    pieceOpacity = 1;
-  }
-  if (departure.rod > 0) {
-    pieceOpacity = departure.rod;
-    for (let j = 0; j < 24; j++) {
-      const a = j / 24 * Math.PI * 2, b = (j + 1) / 24 * Math.PI * 2;
-      const point = (phi: number, y: number) => framePoint(0, 6 * Math.cos(phi), 6 * Math.sin(phi), y);
-      add([point(a, -length * 0.22), point(a, length * 1.22), point(b, length * 1.22), point(b, -length * 0.22)], `hsl(207 22% ${45 + 27 * Math.max(0, Math.cos((a + b) / 2 - 0.6))}%)`);
-    }
     pieceOpacity = 1;
   }
   if (scene) scene.push(...primitives.map(primitive => ({ ...primitive,
