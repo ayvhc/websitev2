@@ -1,6 +1,7 @@
 // A geometric teaching model, not a material or pressure simulation.
 // The inner arc remains approximately fixed while the outer arc lengthens.
 type Point = { x: number; y: number; z: number };
+type ArrowPoint = { x: number; y: number };
 type Primitive = { points: Point[]; color: string; width?: number; depth: number };
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 export const ease = (n: number) => { const t = clamp01(n); return t * t * (3 - 2 * t); };
@@ -23,7 +24,7 @@ type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale:
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
-const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<MotionKind, { image: HTMLCanvasElement; baseOffset: number }> }>();
+const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<MotionKind, { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[] }> }>();
 function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1) {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   let cache = poseCaches.get(ctx);
@@ -37,8 +38,8 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
     image.width = Math.ceil(width * ratio); image.height = Math.ceil(height * 1.4 * ratio);
     const layer = image.getContext("2d")!;
     layer.scale(ratio, ratio); layer.translate(0, height * 0.2);
-    const baseY = drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 });
-    cached = { image, baseOffset: baseY - height * 0.48 };
+    const geometry = drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 });
+    cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow };
     cache.images.set(pose.kind, cached);
   }
   ctx.save(); ctx.globalAlpha = pose.opacity;
@@ -46,6 +47,21 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
   ctx.translate(width * pose.x, mix(height * pose.y, alignedY, alignment)); ctx.scale(pose.scale, pose.scale);
   const image = cached.image;
   ctx.drawImage(image, -width * 0.5, -height * 0.68, image.width / ratio, image.height / ratio);
+  // Draw annotations separately so their stroke and arrowheads stay legible
+  // even when the cached model shrinks into the three-specimen display.
+  ctx.globalAlpha *= pose.kind === "left" ? alignment : 1;
+  const arrow = cached.arrow.map(p => ({ x: p.x - width * 0.5, y: p.y - height * 0.48 }));
+  const tip = arrow[arrow.length - 1], previous = arrow[arrow.length - 2];
+  const angle = Math.atan2(tip.y - previous.y, tip.x - previous.x);
+  const head = 8 / pose.scale;
+  ctx.beginPath();
+  arrow.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+  ctx.moveTo(tip.x - head * Math.cos(angle - 0.5), tip.y - head * Math.sin(angle - 0.5));
+  ctx.lineTo(tip.x, tip.y);
+  ctx.lineTo(tip.x - head * Math.cos(angle + 0.5), tip.y - head * Math.sin(angle + 0.5));
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(12,46,64,0.55)"; ctx.lineWidth = 5 / pose.scale; ctx.stroke();
+  ctx.strokeStyle = "#a6f3ff"; ctx.lineWidth = 2.6 / pose.scale; ctx.stroke();
   ctx.restore();
 }
 
@@ -210,14 +226,6 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       add([point(a, false, -21), point(a, true, -21), point(b, true, -21), point(b, false, -21)], '#30475a');
     }
   }
-  if (twistDirection) {
-    const marker = '#99e6f3';
-    const start = twistDirection > 0 ? 2.65 : 0.2;
-    const end = twistDirection > 0 ? 0.2 : 2.65;
-    for (let i = 0; i < 32; i++) add([surface(0.62, mix(start, end, i / 32), 13), surface(0.62, mix(start, end, (i + 1) / 32), 13)], marker, 1.5, true);
-    const tip = surface(0.62, end, 13);
-    add([surface(0.65, end + twistDirection * 0.25, 13), tip, surface(0.59, end + twistDirection * 0.25, 13)], marker, 1.5, true);
-  }
   if (pose.inlet) {
     // A compact front-facing barb and short hose, rather than a long dangling tube.
     for (let j = 0; j < 32; j++) {
@@ -248,5 +256,14 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     ctx.strokeStyle = '#a9d9e7'; ctx.lineWidth = 2 * scale; ctx.stroke(); ctx.restore();
   }
   ctx.restore();
-  return screen(project({ x: 0, y: -23, z: 0 })).y;
+  const arrow = Array.from({ length: 49 }, (_, i) => {
+    const t = i / 48;
+    const point = pose.kind === "left"
+      ? surface(mix(0.32, 0.94, t), 0, 28)
+      : pose.kind === "extend"
+        ? { x: radius + 31, y: length * mix(0.25, 0.94, t), z: radius * 0.3 }
+        : surface(0.62, mix(2.65, 0.2, t), 17);
+    return screen(project(point));
+  });
+  return { baseY: screen(project({ x: 0, y: -23, z: 0 })).y, arrow };
 }
