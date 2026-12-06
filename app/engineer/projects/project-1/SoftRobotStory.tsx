@@ -35,7 +35,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       const p = reduceMotion.matches ? Math.round(displayed * 4) / 4 : displayed;
       if (introStarted === null && !document.documentElement.classList.contains("project-folder-transition")) introStarted = performance.now();
       const elapsed = introStarted === null ? 0 : (performance.now() - introStarted) / 1000;
-      const introTime = reduceMotion.matches ? (elapsed < 2 ? 0 : elapsed < 4 ? 2.45 : 4.45) : elapsed;
+      const introTime = reduceMotion.matches ? 4.5 : elapsed;
       drawSoftRobot(context!, width, height, p, introTime);
       // Three views of the shared two-screen Engineer gradient:
       // opening = hero, chapters 2–4 = middle, final chapter = lower view.
@@ -45,7 +45,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       if (progressFill.current) progressFill.current.style.transform = `scaleY(${displayed})`;
       const next = Math.min(4, Math.round(displayed * 4));
       if (currentChapter.current !== next) { currentChapter.current = next; setChapter(next); }
-      if (displayed !== target || elapsed < 4.5) frame = requestAnimationFrame(render);
+      if (displayed !== target || (p < 0.12 && !reduceMotion.matches && !document.hidden)) frame = requestAnimationFrame(render);
     }
     function requestRender() { if (!frame) frame = requestAnimationFrame(render); }
     function onScroll() {
@@ -77,7 +77,8 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
     resize.observe(drawing);
     container.addEventListener("scroll", onScroll, { passive: true });
     reduceMotion.addEventListener("change", requestRender);
-    return () => { resize.disconnect(); container.removeEventListener("scroll", onScroll); reduceMotion.removeEventListener("change", requestRender); cancelAnimationFrame(frame); };
+    document.addEventListener("visibilitychange", requestRender);
+    return () => { resize.disconnect(); container.removeEventListener("scroll", onScroll); reduceMotion.removeEventListener("change", requestRender); document.removeEventListener("visibilitychange", requestRender); cancelAnimationFrame(frame); };
   }, []);
 
   return (
