@@ -60,7 +60,6 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
   ctx.lineTo(tip.x, tip.y);
   ctx.lineTo(tip.x - head * Math.cos(angle + 0.5), tip.y - head * Math.sin(angle + 0.5));
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(12,46,64,0.55)"; ctx.lineWidth = 5 / pose.scale; ctx.stroke();
   ctx.strokeStyle = "#a6f3ff"; ctx.lineWidth = 2.6 / pose.scale; ctx.stroke();
   ctx.restore();
 }
@@ -121,8 +120,8 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   function surface(t: number, phi: number, extra = 0): Point {
     const c = center(t);
     phi += twist * t;
-    // A small rounded shoulder softens the meeting between the side and each cap.
-    const edgeDistance = Math.min(t, 1 - t) * length;
+    // Keep the top full-width and square to the sidewall; soften only the base.
+    const edgeDistance = t * length;
     const bevel = 3.5;
     const rounding = edgeDistance < bevel ? bevel - Math.sqrt(bevel * bevel - (bevel - edgeDistance) ** 2) : 0;
     const localRadius = radius - rounding + extra;
@@ -165,8 +164,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       const a = j / sides * Math.PI * 2;
       const b = (j + 1) / sides * Math.PI * 2;
       const phi = (a + b) / 2 + twist * (rings[i] + rings[i + 1]) / 2;
-      const shoulder = Math.min(rings[i], 1 - rings[i + 1]) * length < 3.5 ? 3 : 0;
-      const light = 54 + 26 * Math.max(0, Math.cos(phi - 0.95)) + 5 * Math.exp(-(((phi - 0.72) / 0.34) ** 2)) + shoulder - wrapHighlight * 5;
+      const light = 54 + 26 * Math.max(0, Math.cos(phi - 0.95)) + 5 * Math.exp(-(((phi - 0.72) / 0.34) ** 2)) - wrapHighlight * 5;
       add([surface(rings[i], a), surface(rings[i + 1], a), surface(rings[i + 1], b), surface(rings[i], b)], `hsl(207 22% ${light}%)`);
     }
   }
