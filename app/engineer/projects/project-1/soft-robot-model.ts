@@ -6,51 +6,73 @@ export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 export const ease = (n: number) => { const t = clamp01(n); return t * t * (3 - 2 * t); };
 
 export function introHighlightAt(seconds: number): "none" | "wraps" | "backbone" {
-  if (seconds < 2) return "none";
-  return Math.floor((seconds - 2) / 2) % 2 === 0 ? "wraps" : "backbone";
+  if (seconds < 1) return "none";
+  return Math.floor((seconds - 1) / 2) % 2 === 0 ? "wraps" : "backbone";
 }
 
 export function introHighlightWeights(seconds: number) {
   const focus = introHighlightAt(seconds);
   if (focus === "none") return { wraps: 0, backbone: 0 };
-  const local = (seconds - 2) % 2;
+  const local = (seconds - 1) % 2;
   const strength = ease(local / 0.35) * ease((2 - local) / 0.35);
   return { wraps: focus === "wraps" ? strength : 0, backbone: focus === "backbone" ? strength : 0 };
 }
 
-type MotionKind = "left" | "right" | "extend" | "cw" | "ccw";
-type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; small: boolean; motionTime: number };
+type MotionKind = "left" | "extend" | "cw";
+type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+// Once inflated, these shapes only change position, size and opacity. Reuse
+// rasterized poses instead of rebuilding and sorting thousands of faces per frame.
+const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<MotionKind, HTMLCanvasElement> }>();
+function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose) {
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  let cache = poseCaches.get(ctx);
+  if (!cache || cache.width !== width || cache.height !== height || cache.ratio !== ratio) {
+    cache = { width, height, ratio, images: new Map() };
+    poseCaches.set(ctx, cache);
+  }
+  let image = cache.images.get(pose.kind);
+  if (!image) {
+    image = document.createElement("canvas");
+    image.width = Math.ceil(width * ratio); image.height = Math.ceil(height * 1.4 * ratio);
+    const layer = image.getContext("2d")!;
+    layer.scale(ratio, ratio); layer.translate(0, height * 0.2);
+    drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 });
+    cache.images.set(pose.kind, image);
+  }
+  ctx.save(); ctx.globalAlpha = pose.opacity;
+  ctx.translate(width * pose.x, height * pose.y); ctx.scale(pose.scale, pose.scale);
+  ctx.drawImage(image, -width * 0.5, -height * 0.68, image.width / ratio, image.height / ratio);
+  ctx.restore();
+}
 
-export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, gallerySeconds = 0) {
+export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0) {
   ctx.clearRect(0, 0, width, height);
   const activation = ease(progress * 2);
   const gallery = ease((progress - 0.5) * 2);
-  const motionTime = Math.min(gallerySeconds, 4.8);
-  const breathe = 0.88 + 0.12 * Math.cos(motionTime / 4.8 * Math.PI * 2);
-  const size = width < 420 ? 0.37 : 0.43;
-  drawActuator(ctx, width, height, introSeconds, {
-    kind: "left", activation: activation * mix(1, breathe, gallery),
-    x: mix(0.5, 0.18, gallery), y: mix(0.48, 0.24, gallery),
+  const size = width < 420 ? 0.36 : 0.43;
+  const original: Pose = {
+    kind: "left", activation,
+    x: mix(0.5, 0.17, gallery), y: 0.48,
     scale: mix(1, size, gallery), opacity: 1,
-    opening: 1 - activation, inlet: true, small: gallery > 0.8, motionTime,
-  });
+    opening: 1 - activation, inlet: true,
+  };
+  if (progress >= 0.5) drawCachedPose(ctx, width, height, original);
+  else drawActuator(ctx, width, height, introSeconds, original);
   const appear = ease((gallery - 0.12) / 0.75);
   if (appear > 0) {
-    const specimens: { kind: MotionKind; x: number; y: number; label: string }[] = [
-      { kind: "right", x: 0.50, y: 0.24, label: "Bend right" },
-      { kind: "extend", x: 0.82, y: 0.24, label: "Extend" },
-      { kind: "cw", x: 0.33, y: 0.68, label: "Clockwise twist" },
-      { kind: "ccw", x: 0.68, y: 0.68, label: "Counterclockwise twist" },
+    const specimens: { kind: MotionKind; x: number; label: string }[] = [
+      { kind: "cw", x: 0.50, label: "Twist" },
+      { kind: "extend", x: 0.83, label: "Extend" },
     ];
-    for (const specimen of specimens) drawActuator(ctx, width, height, introSeconds, {
-      ...specimen, activation: breathe * gallery, scale: size * mix(0.9, 1, appear), opacity: appear,
-      opening: 0, inlet: false, small: true, motionTime,
+    for (const specimen of specimens) drawCachedPose(ctx, width, height, {
+      ...specimen, y: 0.48, activation: 1, scale: size * mix(0.9, 1, appear), opacity: appear,
+      opening: 0, inlet: true,
     });
     ctx.save(); ctx.globalAlpha = appear;
-    ctx.font = `${width < 420 ? 8 : 10}px monospace`; ctx.fillStyle = "#c7d8e5"; ctx.textAlign = "center";
-    ctx.fillText("Bend left", width * 0.18, height * 0.49);
-    for (const specimen of specimens) ctx.fillText(specimen.label, width * specimen.x, height * (specimen.y < 0.5 ? 0.49 : 0.90));
+    ctx.font = `${width < 420 ? 9 : 11}px monospace`; ctx.fillStyle = "#c7d8e5"; ctx.textAlign = "center";
+    ctx.fillText("Bend", width * 0.17, height * 0.78);
+    for (const specimen of specimens) ctx.fillText(specimen.label, width * specimen.x, height * 0.78);
     ctx.restore();
   }
 }
@@ -58,14 +80,14 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
 function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose) {
   ctx.save(); ctx.globalAlpha = pose.opacity;
   const pressure = pose.activation;
-  const bend = (pose.kind === "left" ? 1 : pose.kind === "right" ? -1 : 0) * pressure * 1.95;
-  const twistDirection = pose.kind === "cw" ? 1 : pose.kind === "ccw" ? -1 : 0;
-  const twist = twistDirection * pressure * 2.1 * ease(pose.motionTime / 3.2);
+  const bend = (pose.kind === "left" ? 1 : 0) * pressure * 1.95;
+  const twistDirection = pose.kind === "cw" ? 1 : 0;
+  const twist = twistDirection * pressure * 2.1;
   const radius = 36 + pressure * 3;
   const length = pose.kind === "extend" ? 300 * (1 + pressure * 0.3) : 300 + radius * Math.abs(bend) * 0.88;
   const weights = introHighlightWeights(introSeconds);
-  const wrapsVisible = mix(1, ease((introSeconds - 2) / 0.35), pose.opening);
-  const spineVisible = mix(1, ease((introSeconds - 4) / 0.35), pose.opening);
+  const wrapsVisible = mix(1, ease((introSeconds - 1) / 0.35), pose.opening);
+  const spineVisible = mix(1, ease((introSeconds - 3) / 0.35), pose.opening);
   const wrapHighlight = mix(0.25, weights.wraps, pose.opening);
   const spineHighlight = mix(0.9, weights.backbone, pose.opening);
   const opening = pose.opening;
@@ -115,9 +137,9 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     const normal = { x: Math.cos(phi) * Math.cos(bend * t), y: Math.cos(phi) * Math.sin(bend * t), z: Math.sin(phi) };
     return project(normal).z > 0.02;
   }
-  const sides = pose.small ? 48 : 96;
+  const sides = 64;
   const rings = [0, 0.002, 0.005, 0.009, 0.014,
-    ...Array.from({ length: pose.small ? 23 : 43 }, (_, i) => 0.02 + 0.96 * i / (pose.small ? 22 : 42)),
+    ...Array.from({ length: 29 }, (_, i) => 0.02 + 0.96 * i / (28)),
     0.986, 0.991, 0.995, 0.998, 1];
   for (let i = 0; i < rings.length - 1; i++) {
     for (let j = 0; j < sides; j++) {
@@ -145,10 +167,10 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     add([capPoint(i / 8, a), capPoint((i + 1) / 8, a), capPoint((i + 1) / 8, b), capPoint(i / 8, b)], `hsl(207 24% ${light}%)`);
   }
   // Two individual counter-wound threads. Shallow pitch resembles the prototype.
-  const windings = pose.kind === "cw" ? [1] : pose.kind === "ccw" ? [-1] : [-1, 1];
+  const windings = pose.kind === "cw" ? [1] : [-1, 1];
   const turns = twistDirection ? 5 : 15;
   if (wrapsVisible > 0) for (const direction of windings) {
-    const samples = pose.small ? 460 : 920;
+    const samples = 600;
     const color = direction === 1
       ? `rgba(133,232,246,${wrapsVisible * (mix(0.28, 0.1, opening) + wrapHighlight * 0.72)})`
       : `rgba(226,246,248,${wrapsVisible * (mix(0.3, 0.1, opening) + wrapHighlight * 0.65)})`;
@@ -159,7 +181,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     }
   }
   // Three parallel strands on the same, shorter side: this is not a central rod.
-  if (spineVisible > 0 && (pose.kind === "left" || pose.kind === "right")) for (const phi of (pose.kind === "right" ? [0.44, 0.6, 0.76] : [2.38, 2.54, 2.7])) {
+  if (spineVisible > 0 && pose.kind === "left") for (const phi of [2.38, 2.54, 2.7]) {
     for (let i = 0; i < 110; i++) {
       if (i / 110 >= 0.015 && (i + 1) / 110 <= 0.985 && facesCamera((i + 0.5) / 110, phi)) add([surface(i / 110, phi, 1.4), surface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${spineVisible * (mix(0.35, 0.1, opening) + spineHighlight * 0.65)})`, 1.05 + spineHighlight * 0.65, true);
     }
@@ -205,7 +227,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     const tip = surface(0.62, end, 13);
     add([surface(0.65, end + twistDirection * 0.25, 13), tip, surface(0.59, end + twistDirection * 0.25, 13)], marker, 1.5, true);
   }
-  if (pose.inlet && pressure > 0.01) {
+  if (pose.inlet) {
     // A compact front-facing barb and short hose, rather than a long dangling tube.
     for (let j = 0; j < 32; j++) {
       const a = j / 32 * Math.PI * 2, b = (j + 1) / 32 * Math.PI * 2;
@@ -226,9 +248,9 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       ctx.strokeStyle = primitive.color; ctx.lineWidth = 0.65; ctx.stroke();
     }
   }
-  if (pose.inlet && pressure > 0.01) {
+  if (pose.inlet) {
     const port = screen(project({ x: 0, y: -12, z: 63 }));
-    ctx.save(); ctx.globalAlpha *= ease(pressure / 0.2);
+    ctx.save();
     ctx.beginPath(); ctx.moveTo(port.x, port.y);
     ctx.bezierCurveTo(port.x + 7 * scale, port.y + 6 * scale, port.x + 21 * scale, port.y + 12 * scale, port.x + 23 * scale, port.y + 29 * scale);
     ctx.strokeStyle = '#41657c'; ctx.lineWidth = 5 * scale; ctx.lineCap = 'round'; ctx.stroke();
