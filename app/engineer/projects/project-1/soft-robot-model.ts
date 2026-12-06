@@ -27,7 +27,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
 const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<string, CachedPose> }>();
-function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1, options: { rotation?: number; arrows?: number; rod?: number; winding?: number } = {}) {
+function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1, options: { rotation?: number; arrows?: number; rod?: number; winding?: number; windingOpacity?: number } = {}) {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   let cache = poseCaches.get(ctx);
   if (!cache || cache.width !== width || cache.height !== height || cache.ratio !== ratio) {
@@ -66,7 +66,7 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
   const image = cached.image;
   ctx.drawImage(image, -width * 0.5, -height * 0.68, image.width / ratio, image.height / ratio);
   if (options.winding !== undefined) {
-    ctx.save(); ctx.globalAlpha = 1;
+    ctx.save(); ctx.globalAlpha = options.windingOpacity ?? 1;
     ctx.strokeStyle = '#a6f3ff'; ctx.lineWidth = 2 / pose.scale; ctx.lineCap = 'round';
     ctx.beginPath();
     for (const fiber of cached.fibers) if (fiber.t <= options.winding) {
@@ -124,7 +124,7 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     if (workshop > 0) {
       const axis = drawCachedPose(ctx, width, height,
         { ...twist, mount: false, inlet: false, opacity: appear * workshop * 0.8 }, 1 - workshop,
-        { ...options, rod: workshop, winding: windingSeconds > 0 ? machine.wound : undefined });
+        { ...options, rod: workshop, winding: windingSeconds > 0 ? machine.wound : undefined, windingOpacity: machine.opacity * ease((stage - 2.9) / 0.1) });
       if (windingSeconds > 0) drawWindingMachine(ctx, width, height, axis, { ...machine, opacity: machine.opacity * ease((stage - 2.9) / 0.1) }, windingSeconds);
     }
     const othersOpacity = appear * (1 - ease(workshop / 0.55));
@@ -141,12 +141,12 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
   }
 }
 
-// A deliberate winding pass, a short hold, then a return to the starting end.
+// Finish at the right, fade the head and fibers together, then reset invisibly.
 export function windingState(seconds: number) {
-  const cycle = Math.max(0, seconds - 0.8) % 12;
-  const head = cycle < 6 ? ease(cycle / 6) : cycle < 7.2 ? 1 : 1 - ease((cycle - 7.2) / 4);
-  const wound = cycle < 6 ? head : cycle < 11.2 ? 1 : 1 - ease((cycle - 11.2) / 0.8);
-  return { head, wound, opacity: ease(seconds / 0.8) };
+  const cycle = Math.max(0, seconds) % 8.8;
+  const head = cycle < 8.2 ? ease((cycle - 0.8) / 6) : 0;
+  const opacity = ease(cycle / 0.8) * (1 - ease((cycle - 7.2) / 1));
+  return { head, wound: head, opacity };
 }
 
 function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height: number, axis: ArrowPoint[], state: ReturnType<typeof windingState>, seconds: number) {
@@ -178,15 +178,16 @@ function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height
     ctx.fillStyle = '#314e65'; ctx.beginPath(); ctx.arc(joint.x, joint.y, 5 * unit, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#abd1e0'; ctx.beginPath(); ctx.arc(joint.x, joint.y, 2 * unit, 0, Math.PI * 2); ctx.fill();
   }
-  // The rotating spool feeds a visible strand through the guide to the tube.
-  const spoolX = headX - 11 * unit, spoolY = elbowY - 5 * unit;
-  ctx.fillStyle = '#35556c'; ctx.strokeStyle = '#b8d8e5'; ctx.lineWidth = 1.5 * unit;
-  ctx.beginPath(); ctx.arc(spoolX, spoolY, 10 * unit, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(spoolX - Math.cos(seconds * 3) * 7 * unit, spoolY - Math.sin(seconds * 3) * 7 * unit);
-  ctx.lineTo(spoolX + Math.cos(seconds * 3) * 7 * unit, spoolY + Math.sin(seconds * 3) * 7 * unit); ctx.stroke();
-  ctx.strokeStyle = '#a6f3ff'; ctx.lineWidth = 1.5 * unit;
-  ctx.beginPath(); ctx.moveTo(spoolX + 8 * unit, spoolY); ctx.lineTo(headX, nozzleY); ctx.lineTo(headX, contactY + 3 * unit); ctx.stroke();
-  ctx.fillStyle = '#d1e6ee'; ctx.beginPath(); ctx.roundRect(headX - 4 * unit, nozzleY - 3 * unit, 8 * unit, 8 * unit, 2 * unit); ctx.fill();
+  // A compact split guide seats the fiber at the surface, without an exposed
+  // spool or a loose feed wire obscuring the tool's silhouette.
+  const guideY = contactY - 21 * unit;
+  ctx.fillStyle = '#9fbdce'; ctx.strokeStyle = '#37596f'; ctx.lineWidth = 1.2 * unit;
+  ctx.beginPath(); ctx.roundRect(headX - 7 * unit, guideY, 14 * unit, 15 * unit, 3 * unit); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d6e7ef'; ctx.fillRect(headX - 5 * unit, guideY + 3 * unit, 3 * unit, 9 * unit);
+  ctx.strokeStyle = '#c8e0ec'; ctx.lineWidth = 2.8 * unit;
+  ctx.beginPath();
+  ctx.moveTo(headX - 4 * unit, contactY - 6 * unit); ctx.lineTo(headX - 2 * unit, contactY + 2 * unit);
+  ctx.moveTo(headX + 4 * unit, contactY - 6 * unit); ctx.lineTo(headX + 2 * unit, contactY + 2 * unit); ctx.stroke();
   ctx.font = `${width < 420 ? 8 : 10}px monospace`; ctx.fillStyle = '#c5dce8'; ctx.textAlign = 'center';
   ctx.fillText('FIBER WINDING', width * 0.5, height * 0.82);
   ctx.restore();
@@ -276,7 +277,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     surface(t, phi, lift * ease(Math.min(t, 1 - t) / 0.008));
   // Two individual counter-wound threads. Shallow pitch resembles the prototype.
   const windings = pose.kind === "cw" ? [1] : [-1, 1];
-  const turns = twistDirection ? 5 : 15;
+  const turns = twistDirection ? (pose.mount === false ? 5 : 8) : 15;
   if (wrapsVisible > 0) for (const direction of windings) {
     const samples = 600;
     const color = direction === 1
@@ -288,7 +289,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       if (facesCamera((a + b) / 2, middlePhi)) {
         const from = fiberSurface(a, direction * a * Math.PI * 2 * turns + 0.3, 0.7);
         const to = fiberSurface(b, direction * b * Math.PI * 2 * turns + 0.3, 0.7);
-        add([from, to], color, 0.8 + wrapHighlight * 0.85, true);
+        if (pose.mount !== false) add([from, to], color, 0.8 + wrapHighlight * 0.85, true);
         fibers.push({ from: screen(project(from)), to: screen(project(to)), t: b });
       }
     }
