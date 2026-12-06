@@ -6,23 +6,15 @@ type Primitive = { points: Point[]; color: string; width?: number; depth: number
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 export const ease = (n: number) => { const t = clamp01(n); return t * t * (3 - 2 * t); };
 
-export function introHighlightAt(seconds: number): "none" | "wraps" | "backbone" {
-  if (seconds < 1) return "none";
-  return Math.floor((seconds - 1) / 2) % 2 === 0 ? "wraps" : "backbone";
-}
-
-export function introHighlightWeights(seconds: number) {
-  const focus = introHighlightAt(seconds);
-  if (focus === "none") return { wraps: 0, backbone: 0 };
-  const local = (seconds - 1) % 2;
-  const strength = ease(local / 0.35) * ease((2 - local) / 0.35);
-  return { wraps: focus === "wraps" ? strength : 0, backbone: focus === "backbone" ? strength : 0 };
+export function introScanState(seconds: number) {
+  const elapsed = Math.max(0, seconds - 1);
+  return { position: (1 - Math.cos(elapsed * Math.PI * 2 / 5.6)) / 2, opacity: ease(elapsed / 0.4) };
 }
 
 type MotionKind = "left" | "extend" | "cw";
 type FiberSegment = { from: ArrowPoint; to: ArrowPoint; t: number };
 type CachedPose = { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[]; axis: ArrowPoint[]; fibers: FiberSegment[] };
-type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean; assembly?: { join: number; motion: number; slot: number } };
+type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean; departure?: number; assembly?: { join: number; motion: number; slot: number } };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
@@ -114,32 +106,27 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     else drawActuator(ctx, width, height, introSeconds, original);
   }
   const appear = ease((gallery - 0.12) / 0.75);
-  if (stage > 2) drawAssembly(ctx, width, height, ease(stage - 2), assemblySeconds,
-    1 - ease(workshop / 0.75), workshop);
-  if (appear > 0 && (stage <= 2 || workshop > 0)) {
-    const twist: Pose = { kind: "cw", x: 0.5, y: mix(0.48, 0.56, workshop), activation: 1,
-      scale: mix(size * mix(0.9, 1, appear), 1.1, workshop), opacity: appear * (stage > 2 ? workshop : 1), opening: 0, inlet: true };
-    const machine = windingState(windingSeconds);
-    const options = { rotation: workshop * Math.PI / 2, arrows: 1 - workshop };
-    // Crossfade identical body geometry; only the mounting hardware disappears.
-    if (workshop < 1) drawCachedPose(ctx, width, height, { ...twist, opacity: twist.opacity * (1 - workshop) }, 1 - workshop, options);
-    if (workshop > 0) {
-      const axis = drawCachedPose(ctx, width, height,
-        { ...twist, mount: false, inlet: false, opacity: twist.opacity * workshop * 0.8 }, 1 - workshop,
-        { ...options, rod: workshop, winding: windingSeconds > 0 ? machine.wound : undefined, windingOpacity: machine.opacity * ease((stage - 3.9) / 0.1) });
-      if (windingSeconds > 0) drawWindingMachine(ctx, width, height, axis, { ...machine, opacity: machine.opacity * ease((stage - 3.9) / 0.1) }, windingSeconds);
-    }
-    const othersOpacity = stage <= 2 ? appear : 0;
-    if (othersOpacity > 0) drawCachedPose(ctx, width, height, {
-      kind: "extend", x: 0.83, y: 0.48, activation: 1, scale: size * mix(0.9, 1, appear),
-      opacity: othersOpacity, opening: 0, inlet: true,
+  if (stage > 2 && workshop < 1) drawAssembly(ctx, width, height, ease(stage - 2), assemblySeconds, workshop);
+  if (stage <= 2 && appear > 0) {
+    for (const specimen of [{ kind: "cw" as const, x: 0.5 }, { kind: "extend" as const, x: 0.83 }]) drawCachedPose(ctx, width, height, {
+      ...specimen, y: 0.48, activation: 1, scale: size * mix(0.9, 1, appear),
+      opacity: appear, opening: 0, inlet: true,
     });
-    ctx.save(); ctx.globalAlpha = othersOpacity;
+    ctx.save(); ctx.globalAlpha = appear;
     ctx.font = `${width < 420 ? 9 : 11}px monospace`; ctx.fillStyle = "#c7d8e5"; ctx.textAlign = "center";
     ctx.fillText("Bend", width * 0.17, height * 0.78);
     ctx.fillText("Twist", width * 0.50, height * 0.78);
     ctx.fillText("Extend", width * 0.83, height * 0.78);
     ctx.restore();
+  }
+  if (workshop === 1) {
+    const machine = windingState(windingSeconds);
+    const axis = drawCachedPose(ctx, width, height, {
+      kind: "cw", x: 0.5, y: 0.56, activation: 1, scale: 1.1, opacity: 0.8,
+      opening: 0, inlet: false, mount: false,
+    }, 0, { rotation: Math.PI / 2, arrows: 0, rod: 1,
+      winding: windingSeconds > 0 ? machine.wound : undefined, windingOpacity: machine.opacity });
+    if (windingSeconds > 0) drawWindingMachine(ctx, width, height, axis, machine, windingSeconds);
   }
 }
 
@@ -151,16 +138,25 @@ export function assemblyState(seconds: number) {
   return { motion, bend: combinedMotion.bend * motion, extension: combinedMotion.extension * motion, twist: combinedMotion.twist * motion };
 }
 
-function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, opacity: number, departing: number) {
-  if (opacity <= 0) return;
+export function twistDepartureState(progress: number) {
+  const t = clamp01(progress);
+  return { unbundle: ease(t / 0.5), travel: ease(t), rotation: ease((t - 0.2) / 0.7) * Math.PI / 2,
+    hardwareFade: ease((t - 0.45) / 0.35), rod: ease((t - 0.58) / 0.32), others: 1 - ease(t / 0.4) };
+}
+
+function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number) {
   const scene: Primitive[] = [];
   const kinds: MotionKind[] = ["left", "cw", "extend"];
-  const motion = assemblyState(seconds).motion * (1 - departing);
-  for (let slot = 0; slot < kinds.length; slot++) drawActuator(ctx, width, height, 5, {
-    kind: kinds[slot], activation: 1, x: [0.17, 0.5, 0.83][slot], y: 0.48,
-    scale: width < 420 ? 0.36 : 0.43, opacity, opening: 0, inlet: true,
-    assembly: { join, motion, slot },
-  }, scene);
+  const motion = assemblyState(seconds).motion;
+  const departure = twistDepartureState(departing);
+  for (let slot = 0; slot < kinds.length; slot++) {
+    const opacity = slot === 1 ? 1 : departure.others;
+    if (opacity > 0) drawActuator(ctx, width, height, 5, {
+      kind: kinds[slot], activation: 1, x: [0.17, 0.5, 0.83][slot], y: 0.48,
+      scale: width < 420 ? 0.36 : 0.43, opacity, opening: 0, inlet: true,
+      departure: slot === 1 ? departing : undefined, assembly: { join, motion, slot },
+    }, scene);
+  }
   scene.sort((a, b) => a.depth - b.depth);
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const primitive of scene) {
@@ -174,9 +170,9 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
       ctx.strokeStyle = primitive.color; ctx.lineWidth = 0.65; ctx.stroke();
     }
   }
-  ctx.globalAlpha = opacity * join;
+  ctx.globalAlpha = join * (departing > 0 ? Math.sin(Math.PI * departing) : 1);
   ctx.font = `${width < 420 ? 8 : 10}px monospace`; ctx.fillStyle = '#c5dce8'; ctx.textAlign = 'center';
-  ctx.fillText('BEND + TWIST + EXTEND', width * 0.5, height * 0.85);
+  ctx.fillText(departing > 0 ? 'TWIST MODULE' : 'BEND + TWIST + EXTEND', width * 0.5, height * 0.85);
   ctx.restore();
 }
 
@@ -238,7 +234,8 @@ function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height
 function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose, scene?: Primitive[]) {
   ctx.save(); ctx.globalAlpha = pose.opacity;
   const pressure = pose.activation;
-  const join = pose.assembly?.join ?? 0;
+  const departure = twistDepartureState(pose.departure ?? 0);
+  const join = (pose.assembly?.join ?? 0) * (1 - departure.unbundle);
   const motion = pose.assembly?.motion ?? 0;
   const soloBend = (pose.kind === "left" ? 1 : 0) * pressure * 1.95;
   const bend = mix(soloBend, combinedMotion.bend * motion, join);
@@ -248,15 +245,14 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const soloLength = pose.kind === "extend" ? 300 * (1 + pressure * 0.3) : 300 + radius * Math.abs(soloBend) * 0.88;
   const length = mix(soloLength, 300 * (1 + combinedMotion.extension * motion), join);
   const slot = pose.assembly?.slot ?? 1;
-  const inletOpacity = pose.inlet ? (pose.assembly && slot !== 1 ? 1 - ease(join / 0.6) : 1) : 0;
+  const inletOpacity = pose.inlet ? (pose.assembly && slot !== 1 ? 1 - ease(join / 0.6) : 1) * (1 - departure.hardwareFade) : 0;
   const offsetX = [-Math.sqrt(3) * 24, 0, Math.sqrt(3) * 24][slot] * join;
   const offsetZ = [-24, 48, -24][slot] * join;
-  const weights = introHighlightWeights(introSeconds);
-  const wrapsVisible = mix(1, ease((introSeconds - 1) / 0.35), pose.opening);
-  const spineVisible = mix(1, ease((introSeconds - 3) / 0.35), pose.opening);
-  const wrapHighlight = mix(0.25, weights.wraps, pose.opening);
-  const spineHighlight = mix(0.9, weights.backbone, pose.opening);
+  const scan = introScanState(introSeconds);
   const opening = pose.opening;
+  const wrapHighlight = mix(0.25, 0, opening);
+  const highlightAt = (t: number, normal: number) => mix(normal,
+    scan.opacity * Math.exp(-(((t - scan.position) / 0.085) ** 2)), opening);
   const pitch = mix(0.29, 0.42, join);
   const yaw = mix(0.41, 0.25, pose.opening);
 
@@ -292,14 +288,24 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const maxX = Math.max(...extent.map(p => p.x));
   const minY = Math.min(...extent.map(p => p.y));
   const maxY = Math.max(...extent.map(p => p.y));
-  const scale = Math.min(width / 445, height / 405) * mix(pose.scale, width < 420 ? 0.56 : 0.62, join);
+  const assemblyScale = width < 420 ? 0.56 : 0.62;
+  const displayScale = pose.departure === undefined
+    ? mix(pose.scale, assemblyScale, join)
+    : mix(mix(pose.scale, assemblyScale, pose.assembly?.join ?? 0), 1.1, departure.travel);
+  const scale = Math.min(width / 445, height / 405) * displayScale;
   const soloShiftX = width * pose.x - (minX + maxX) / 2 * scale;
   const soloShiftY = pose.assembly
     ? height * 0.68 - project({ x: 0, y: -23, z: 0 }).y * scale
     : height * pose.y - (minY + maxY) / 2 * scale;
-  const shiftX = mix(soloShiftX, width * 0.54, join);
-  const shiftY = mix(soloShiftY, height * 0.72, join);
-  const screen = (p: Point) => ({ x: shiftX + p.x * scale, y: shiftY + p.y * scale });
+  const shiftX = mix(mix(soloShiftX, width * 0.54, join), width * 0.5 - (minX + maxX) / 2 * scale, departure.travel);
+  const shiftY = mix(mix(soloShiftY, height * 0.72, join), height * 0.56 - (minY + maxY) / 2 * scale, departure.travel);
+  const pivotX = shiftX + (minX + maxX) / 2 * scale;
+  const pivotY = shiftY + (minY + maxY) / 2 * scale;
+  const screen = (p: Point) => {
+    const x = shiftX + p.x * scale - pivotX, y = shiftY + p.y * scale - pivotY;
+    return { x: pivotX + x * Math.cos(departure.rotation) - y * Math.sin(departure.rotation),
+      y: pivotY + x * Math.sin(departure.rotation) + y * Math.cos(departure.rotation) };
+  };
 
   const primitives: Primitive[] = [];
   const fibers: FiberSegment[] = [];
@@ -317,6 +323,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const rings = [0, 0.002, 0.005, 0.009, 0.014,
     ...Array.from({ length: pose.assembly ? 21 : 29 }, (_, i) => 0.02 + 0.96 * i / (pose.assembly ? 20 : 28)),
     0.986, 0.991, 0.995, 0.998, 1];
+  pieceOpacity = 1 - 0.2 * departure.hardwareFade;
   for (let i = 0; i < rings.length - 1; i++) {
     for (let j = 0; j < sides; j++) {
       const a = j / sides * Math.PI * 2;
@@ -331,32 +338,35 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   // A flat, solid elliptical end matches the original cylinder design.
   // One filled face keeps the top even, without a dome or inset rim.
   add(Array.from({ length: sides }, (_, j) => surface(1, j / sides * Math.PI * 2)), '#c3d5de');
+  pieceOpacity = 1 - departure.hardwareFade;
   // Seat each fiber into the exact cap/sidewall boundary at both ends.
   const fiberSurface = (t: number, phi: number, lift: number) =>
     surface(t, phi, lift * ease(Math.min(t, 1 - t) / 0.008));
   // Two individual counter-wound threads. Shallow pitch resembles the prototype.
   const windings = pose.kind === "cw" ? [1] : [-1, 1];
-  const turns = twistDirection ? (pose.mount === false ? 5 : 8) : 15;
-  if (wrapsVisible > 0) for (const direction of windings) {
+  const turns = twistDirection ? mix(pose.mount === false ? 5 : 8, 5, departure.hardwareFade) : 15;
+  for (const direction of windings) {
     const samples = pose.assembly ? 420 : 600;
-    const color = direction === 1
-      ? `rgba(133,232,246,${wrapsVisible * (mix(0.28, 0.1, opening) + wrapHighlight * 0.72)})`
-      : `rgba(226,246,248,${wrapsVisible * (mix(0.3, 0.1, opening) + wrapHighlight * 0.65)})`;
     for (let i = 0; i < samples; i++) {
       const a = i / samples; const b = (i + 1) / samples;
       const middlePhi = direction * (a + b) / 2 * Math.PI * 2 * turns + 0.3;
       if (facesCamera((a + b) / 2, middlePhi)) {
         const from = fiberSurface(a, direction * a * Math.PI * 2 * turns + 0.3, 0.7);
         const to = fiberSurface(b, direction * b * Math.PI * 2 * turns + 0.3, 0.7);
-        if (pose.mount !== false) add([from, to], color, 0.8 + wrapHighlight * 0.85, true);
+        const highlight = highlightAt((a + b) / 2, 0.25);
+        const color = direction === 1
+          ? `rgba(133,232,246,${mix(0.28, 0.12, opening) + highlight * 0.72})`
+          : `rgba(226,246,248,${mix(0.3, 0.12, opening) + highlight * 0.65})`;
+        if (pose.mount !== false) add([from, to], color, 0.8 + highlight * 0.85, true);
         fibers.push({ from: screen(project(from)), to: screen(project(to)), t: b });
       }
     }
   }
   // Three parallel strands on the same, shorter side: this is not a central rod.
-  if (spineVisible > 0 && pose.kind === "left") for (const phi of [2.38, 2.54, 2.7]) {
+  if (pose.kind === "left") for (const phi of [2.38, 2.54, 2.7]) {
     for (let i = 0; i < 110; i++) {
-      if (facesCamera((i + 0.5) / 110, phi)) add([fiberSurface(i / 110, phi, 1.4), fiberSurface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${spineVisible * (mix(0.35, 0.1, opening) + spineHighlight * 0.65)})`, 1.05 + spineHighlight * 0.65, true);
+      const highlight = highlightAt((i + 0.5) / 110, 0.9);
+      if (facesCamera((i + 0.5) / 110, phi)) add([fiberSurface(i / 110, phi, 1.4), fiberSurface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${mix(0.35, 0.12, opening) + highlight * 0.65})`, 1.05 + highlight * 0.65, true);
     }
   }
   if (pose.mount !== false) {
@@ -367,7 +377,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       return framePoint(top ? 1 : 0, ring.r * Math.cos(angle), ring.r * Math.sin(angle), top ? -ring.y : ring.y);
     };
     for (const top of pose.assembly ? [false, true] : [false]) {
-      pieceOpacity = top ? join : 1;
+      pieceOpacity = (top ? join : 1) * (1 - departure.hardwareFade);
       for (let i = 0; i < collar.length - 1; i++) {
         for (let j = 0; j < 6; j++) {
           const normal = (j + 0.5) * Math.PI / 3 + Math.PI / 6;
@@ -393,6 +403,15 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       add([port(a, 43), port(a, 62), port(b, 62), port(b, 43)], '#8caabb');
     }
     add(Array.from({ length: 32 }, (_, j) => framePoint(0, 4 * Math.cos(j / 32 * Math.PI * 2), 62.1, -12 + 4 * Math.sin(j / 32 * Math.PI * 2))), '#183b50');
+    pieceOpacity = 1;
+  }
+  if (departure.rod > 0) {
+    pieceOpacity = departure.rod;
+    for (let j = 0; j < 24; j++) {
+      const a = j / 24 * Math.PI * 2, b = (j + 1) / 24 * Math.PI * 2;
+      const point = (phi: number, y: number) => framePoint(0, 6 * Math.cos(phi), 6 * Math.sin(phi), y);
+      add([point(a, -length * 0.22), point(a, length * 1.22), point(b, length * 1.22), point(b, -length * 0.22)], `hsl(207 22% ${45 + 27 * Math.max(0, Math.cos((a + b) / 2 - 0.6))}%)`);
+    }
     pieceOpacity = 1;
   }
   if (scene) scene.push(...primitives.map(primitive => ({ ...primitive,
@@ -430,5 +449,5 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
         : surface(0.62, mix(2.65, 0.2, t), 17);
     return screen(project(point));
   });
-  return { baseY: screen(project({ x: 0, y: -23, z: 0 })).y, arrow, fibers, axis: [screen(project({ x: 0, y: 0, z: 0 })), screen(project({ x: 0, y: length, z: 0 }))] };
+  return { baseY: screen(project({ x: 0, y: -23, z: 0 })).y, arrow, fibers, axis: [screen(project(framePoint(0, 0, 0))), screen(project(framePoint(1, 0, 0)))] };
 }

@@ -4,11 +4,11 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { clamp01, drawSoftRobot, ease, windingState } from "./soft-robot-model";
 
 const chapters = [
-  { label: "The body", title: "Soft body.\nEngineered motion.", text: "A silicone cylinder. A sealed chamber. A carefully placed set of threads. Together, they turn air pressure into a controlled, curling motion.", note: "Soft robotics / Fiber-reinforced pneumatic actuator", visual: "A sealed silicone chamber", detail: "The circular wraps and the three-thread backbone take turns highlighting." },
+  { label: "The body", title: "Soft body.\nEngineered motion.", text: "A silicone cylinder. A sealed chamber. A carefully placed set of threads. Together, they turn air pressure into a controlled, curling motion.", note: "Soft robotics / Fiber-reinforced pneumatic actuator", visual: "A sealed silicone chamber", detail: "A short highlight band travels up and down the circular wraps and vertical backbone together." },
   { label: "The pressure", title: "Add air.\nCreate an imbalance.", text: "Air pushes against the chamber walls and sealed ends. The reinforced side resists lengthening, while the opposite side extends more. That difference turns expansion into bending.", note: "One chamber / Unequal extension", visual: "Pressure becomes directional motion", detail: "Air enters through the small inlet at the base as the actuator bends toward its constrained side." },
   { label: "The possibilities", title: "One body.\nThree motions.", text: "Changing the fiber pattern changes how the soft actuator responds to air. The same idea can produce bending, twisting, or extension.", note: "Bend / Twist / Extend", visual: "Three ways to turn air into motion", detail: "Three actuators sit side by side to show bending, twisting, and extension. Bright cyan arrows show the bending direction, rotation, and upward extension." },
   { label: "The assembly", title: "Three modules.\nOne moving system.", text: "Bring the actuators together side by side. Interlocking hexagonal connections at both ends hold them as one assembly, combining bending, twisting, and extension in a single motion.", note: "Honeycomb connections / Combined motion", visual: "Bend, twist, and extend together", detail: "The three actuators gather into a triangular honeycomb bundle. Hexagonal connectors join their tops and bases. The connected assembly bends, twists, and lengthens together." },
-  { label: "The winding", title: "Place the fibers.\nGuide the motion.", text: "A supporting rod holds the silicone tube while a moving guide lays the string along its surface. Follow the winding head as the fiber path lights up from one end to the other.", note: "Supporting rod / Traveling fiber guide", visual: "Laying the fiber pattern", detail: "The twist actuator turns horizontal. Its mount and air pipe disappear, revealing a longer supporting rod. A mechanical fiber guide travels above the tube as its string is highlighted from left to right. The guide and string fade out at the right end, then the guide fades in again on the left." },
+  { label: "The winding", title: "Place the fibers.\nGuide the motion.", text: "A supporting rod holds the silicone tube while a moving guide lays the string along its surface. Follow the winding head as the fiber path lights up from one end to the other.", note: "Supporting rod / Traveling fiber guide", visual: "Laying the fiber pattern", detail: "The front Twist module separates from the bundle while the other modules fade. That same tube moves to the center and turns horizontal. Its mount and air pipe disappear, revealing a longer supporting rod. A mechanical fiber guide travels above the tube as its string is highlighted from left to right. The guide and string fade out at the right end, then the guide fades in again on the left." },
 ];
 const finalChapter = chapters.length - 1;
 
@@ -29,11 +29,13 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
     let width = 0; let height = 0; let frame = 0;
     let displayed = 0; let target = 0;
     let windingStarted: number | null = null;
-    let assemblyStarted: number | null = null;
+    let assemblyElapsed = 0;
+    let lastAssemblyFrame: number | null = null;
     let introStarted: number | null = document.documentElement.classList.contains("project-folder-transition") ? null : performance.now();
     function render() {
       frame = 0;
-      displayed = reduceMotion.matches ? target : displayed + (target - displayed) * 0.14;
+      const followingTwist = displayed * finalChapter > 3 || target * finalChapter > 3;
+      displayed = reduceMotion.matches ? target : displayed + (target - displayed) * (followingTwist ? 0.08 : 0.14);
       if (Math.abs(target - displayed) < 0.0001) displayed = target;
       const p = reduceMotion.matches ? Math.round(displayed * finalChapter) / finalChapter : displayed;
       if (introStarted === null && !document.documentElement.classList.contains("project-folder-transition")) introStarted = performance.now();
@@ -41,10 +43,14 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       const introTime = reduceMotion.matches ? 4.5 : elapsed;
       const stage = p * finalChapter;
       const atAssembly = stage > 2.995 && stage < 3.005;
-      if (atAssembly && assemblyStarted === null) assemblyStarted = performance.now();
-      if (stage < 2.9) assemblyStarted = null;
-      const assemblyTime = reduceMotion.matches ? 3.75 : assemblyStarted === null ? 0 : (performance.now() - assemblyStarted) / 1000;
-      const atWinding = stage > 3.995;
+      const now = performance.now();
+      if (atAssembly) {
+        if (lastAssemblyFrame !== null) assemblyElapsed += (now - lastAssemblyFrame) / 1000;
+        lastAssemblyFrame = now;
+      } else lastAssemblyFrame = null;
+      if (stage < 2.9) assemblyElapsed = 0;
+      const assemblyTime = reduceMotion.matches ? 3.75 : assemblyElapsed;
+      const atWinding = stage === finalChapter;
       if (atWinding && windingStarted === null) windingStarted = performance.now();
       if (stage < 3.9) windingStarted = null;
       const windingTime = reduceMotion.matches && atWinding ? 4 : windingStarted === null ? 0 : (performance.now() - windingStarted) / 1000;
@@ -70,6 +76,10 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       anchors[0] = 0;
       anchors[anchors.length - 1] = Math.min(maxScroll, anchors[anchors.length - 1]);
       const position = host.scrollTop;
+      // Native snap positions can differ from integer layout offsets by a fraction
+      // of a pixel. Treat a settled snap as the exact chapter pose.
+      const snapped = anchors.findIndex(anchor => Math.abs(position - anchor) < 1);
+      if (snapped >= 0) { target = snapped / finalChapter; requestRender(); return; }
       const index = anchors.findIndex((anchor, i) => i > 0 && anchor >= position);
       target = index < 0 ? 1 : clamp01((index - 1 + clamp01((position - anchors[index - 1]) / Math.max(1, anchors[index] - anchors[index - 1]))) / finalChapter);
       requestRender();
