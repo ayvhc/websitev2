@@ -23,25 +23,28 @@ type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale:
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
-const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<MotionKind, HTMLCanvasElement> }>();
-function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose) {
+const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<MotionKind, { image: HTMLCanvasElement; baseOffset: number }> }>();
+function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1) {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   let cache = poseCaches.get(ctx);
   if (!cache || cache.width !== width || cache.height !== height || cache.ratio !== ratio) {
     cache = { width, height, ratio, images: new Map() };
     poseCaches.set(ctx, cache);
   }
-  let image = cache.images.get(pose.kind);
-  if (!image) {
-    image = document.createElement("canvas");
+  let cached = cache.images.get(pose.kind);
+  if (!cached) {
+    const image = document.createElement("canvas");
     image.width = Math.ceil(width * ratio); image.height = Math.ceil(height * 1.4 * ratio);
     const layer = image.getContext("2d")!;
     layer.scale(ratio, ratio); layer.translate(0, height * 0.2);
-    drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 });
-    cache.images.set(pose.kind, image);
+    const baseY = drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 });
+    cached = { image, baseOffset: baseY - height * 0.48 };
+    cache.images.set(pose.kind, cached);
   }
   ctx.save(); ctx.globalAlpha = pose.opacity;
-  ctx.translate(width * pose.x, height * pose.y); ctx.scale(pose.scale, pose.scale);
+  const alignedY = height * 0.68 - cached.baseOffset * pose.scale;
+  ctx.translate(width * pose.x, mix(height * pose.y, alignedY, alignment)); ctx.scale(pose.scale, pose.scale);
+  const image = cached.image;
   ctx.drawImage(image, -width * 0.5, -height * 0.68, image.width / ratio, image.height / ratio);
   ctx.restore();
 }
@@ -57,7 +60,7 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     scale: mix(1, size, gallery), opacity: 1,
     opening: 1 - activation, inlet: true,
   };
-  if (progress >= 0.5) drawCachedPose(ctx, width, height, original);
+  if (progress >= 0.5) drawCachedPose(ctx, width, height, original, gallery);
   else drawActuator(ctx, width, height, introSeconds, original);
   const appear = ease((gallery - 0.12) / 0.75);
   if (appear > 0) {
@@ -83,7 +86,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const bend = (pose.kind === "left" ? 1 : 0) * pressure * 1.95;
   const twistDirection = pose.kind === "cw" ? 1 : 0;
   const twist = twistDirection * pressure * 2.1;
-  const radius = 36 + pressure * 3;
+  const radius = (36 + pressure * 3) * (pose.kind === "extend" ? 0.86 : 1);
   const length = pose.kind === "extend" ? 300 * (1 + pressure * 0.3) : 300 + radius * Math.abs(bend) * 0.88;
   const weights = introHighlightWeights(introSeconds);
   const wrapsVisible = mix(1, ease((introSeconds - 1) / 0.35), pose.opening);
@@ -218,9 +221,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     }
   }
   if (twistDirection) {
-    const marker = twistDirection > 0 ? '#ffc48d' : '#99e6f3';
-    add([capPoint(0, 0), capPoint(0.88, twist + 0.4)], marker, 3.5, true);
-    for (let i = 0; i < 16; i++) add([surface(0.87 + i / 160, 0.4, 1.4), surface(0.87 + (i + 1) / 160, 0.4, 1.4)], marker, 3, true);
+    const marker = '#99e6f3';
     const start = twistDirection > 0 ? 2.65 : 0.2;
     const end = twistDirection > 0 ? 0.2 : 2.65;
     for (let i = 0; i < 32; i++) add([surface(0.62, mix(start, end, i / 32), 13), surface(0.62, mix(start, end, (i + 1) / 32), 13)], marker, 1.5, true);
@@ -257,4 +258,5 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     ctx.strokeStyle = '#a9d9e7'; ctx.lineWidth = 2 * scale; ctx.stroke(); ctx.restore();
   }
   ctx.restore();
+  return screen(project({ x: 0, y: -23, z: 0 })).y;
 }
