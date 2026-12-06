@@ -196,36 +196,21 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       if (facesCamera((i + 0.5) / 110, phi)) add([fiberSurface(i / 110, phi, 1.4), fiberSurface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${spineVisible * (mix(0.35, 0.1, opening) + spineHighlight * 0.65)})`, 1.05 + spineHighlight * 0.65, true);
     }
   }
-  // A short, wider, beveled mounting collar replaces the loose air hose.
-  const collar = [{ y: -23, r: 42 }, { y: -20, r: 46 }, { y: -3, r: 46 }, { y: 0, r: 42 }];
+  // A compact, six-sided mount with shallow bevels, sized like the former collar.
+  const collar = [{ y: -23, r: 46 }, { y: -20, r: 48 }, { y: -3, r: 48 }, { y: 0, r: 46 }];
+  const hexPoint = (ring: { y: number; r: number }, corner: number): Point => {
+    const angle = corner * Math.PI / 3 + Math.PI / 6;
+    return { x: ring.r * Math.cos(angle), y: ring.y, z: ring.r * Math.sin(angle) };
+  };
   for (let i = 0; i < collar.length - 1; i++) {
-    for (let j = 0; j < sides; j++) {
-      const a = j / sides * Math.PI * 2, b = (j + 1) / sides * Math.PI * 2;
-      const point = (ring: { y: number; r: number }, phi: number): Point => ({ x: ring.r * Math.cos(phi), y: ring.y, z: ring.r * Math.sin(phi) });
-      const light = 29 + 22 * Math.max(0, Math.cos((a + b) / 2 - 0.9)) + (i === 2 ? 9 : 0);
-      add([point(collar[i], a), point(collar[i + 1], a), point(collar[i + 1], b), point(collar[i], b)], `hsl(208 19% ${light}%)`);
+    for (let j = 0; j < 6; j++) {
+      const normal = (j + 0.5) * Math.PI / 3 + Math.PI / 6;
+      const light = 29 + 22 * Math.max(0, Math.cos(normal - 0.9)) + (i === 2 ? 9 : 0);
+      add([hexPoint(collar[i], j), hexPoint(collar[i + 1], j), hexPoint(collar[i + 1], j + 1), hexPoint(collar[i], j + 1)], `hsl(208 19% ${light}%)`);
     }
   }
   for (const end of [collar[0], collar[collar.length - 1]]) {
-    const cap = Array.from({ length: sides }, (_, j) => ({ x: end.r * Math.cos(j / sides * Math.PI * 2), y: end.y, z: end.r * Math.sin(j / sides * Math.PI * 2) }));
-    add(cap, end.y === 0 ? '#7793a7' : '#30475a');
-  }
-  // A fine seam makes the collar read as a separate connected component.
-  for (let j = 0; j < sides; j++) {
-    const a = j / sides * Math.PI * 2, b = (j + 1) / sides * Math.PI * 2;
-    add([{ x: 46.1 * Math.cos(a), y: -7, z: 46.1 * Math.sin(a) }, { x: 46.1 * Math.cos(b), y: -7, z: 46.1 * Math.sin(b) }], 'rgba(179,211,231,0.28)', 0.65);
-  }
-  // Opposed extruded eyelets follow the user's top-view sketch. Each is an
-  // annular oval, so the opening is genuinely empty rather than painted on.
-  for (const sign of [-1, 1]) {
-    const point = (phi: number, inner: boolean, y: number): Point => ({ x: sign * 55 + (inner ? 14 : 23) * Math.cos(phi), y, z: (inner ? 10 : 19) * Math.sin(phi) });
-    for (let j = 0; j < 72; j++) {
-      const a = j / 72 * Math.PI * 2, b = (j + 1) / 72 * Math.PI * 2;
-      add([point(a, false, -3), point(b, false, -3), point(b, true, -3), point(a, true, -3)], '#7793a7');
-      add([point(a, false, -21), point(a, false, -3), point(b, false, -3), point(b, false, -21)], `hsl(208 19% ${32 + 17 * Math.max(0, Math.cos((a + b) / 2 - 0.9))}%)`);
-      add([point(a, true, -21), point(b, true, -21), point(b, true, -3), point(a, true, -3)], '#2d4659');
-      add([point(a, false, -21), point(a, true, -21), point(b, true, -21), point(b, false, -21)], '#30475a');
-    }
+    add(Array.from({ length: 6 }, (_, j) => hexPoint(end, j)), end.y === 0 ? '#7793a7' : '#30475a');
   }
   if (pose.inlet) {
     // A compact front-facing barb and short hose, rather than a long dangling tube.
