@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 const mediaPath = "/images/soft-robot";
 const photos = [
   { file: "mold-shells", caption: "Transparent mold shells", alt: "Clear upright shells with ribbed walls", crop: "50% 52%" },
-  { file: "fiber-winding-rig", caption: "Fiber winding rig", alt: "Fiber winding machine guiding string onto a silicone tube", crop: "50% 51%" },
+  { file: "fiber-winding-closeup", caption: "Fiber winding rig", alt: "Winding machine guiding string around a silicone tube on a support rod", crop: "50% 53%" },
   { file: "silicone-demolding", caption: "Removing the silicone mold", alt: "Hands peeling a clear sleeve off a silicone casting", crop: "50% 49%" },
   { file: "fiber-on-rod", caption: "Close-up of the fiber wrap", alt: "A gloved hand holds a fiber-wrapped tube on a rod", crop: "50% 66%" },
   { file: "molded-tube", caption: "Molded silicone tube", alt: "A hand holds a pale ribbed silicone tube horizontally", crop: "50% 50%" },
