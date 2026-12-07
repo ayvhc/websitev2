@@ -150,6 +150,14 @@
 .is-active .blueprint-folder-face { stroke-dashoffset: 0; }
 .blueprint-folder-detail { stroke-width: 0.6; opacity: 0.3; }
 .blueprint-folder-title-rule { stroke-width: 0.65; opacity: 0.28; }
+.blueprint-folder-preview {
+  position: absolute;
+  left: 5%;
+  top: 18%;
+  width: 90%;
+  height: 63%;
+  pointer-events: none;
+}
 .blueprint-folder-title {
   position: absolute;
   left: 10.5%;

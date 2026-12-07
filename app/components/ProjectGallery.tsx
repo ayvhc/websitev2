@@ -5,6 +5,7 @@ import { motion, useMotionValue, useReducedMotion, useSpring, type MotionStyle }
 import "./project-gallery.css";
 import { useRouter } from "next/navigation";
 import { useProjectNavigation } from "./ProjectTransition";
+import { ProjectFolderPreview } from "./ProjectFolderPreview";
 
 const WORLD = { width: 1800, height: 1500 };
 const projects = [
@@ -205,6 +206,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
               <path className="blueprint-folder-title-rule" d="M14 181H286" />
               <path className="blueprint-folder-detail" d="M31 26H65" />
             </svg>
+            {project.id === 1 && <ProjectFolderPreview />}
             <span className={`blueprint-folder-title ${project.title === "Coming soon..." ? "blueprint-folder-title--soon" : ""}`}>{project.title}</span>
           </button>
         ))}

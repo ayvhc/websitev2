@@ -88,7 +88,7 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
   }));
 }
 
-export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0, assemblySeconds = 0) {
+export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0, assemblySeconds = 0, showAssemblyCaption = true) {
   ctx.clearRect(0, 0, width, height);
   const stage = progress * 4;
   const activation = ease(stage);
@@ -106,7 +106,7 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     else drawActuator(ctx, width, height, introSeconds, original);
   }
   const appear = ease((gallery - 0.12) / 0.75);
-  if (stage > 2 && workshop < 1) drawAssembly(ctx, width, height, ease(stage - 2), assemblySeconds, workshop);
+  if (stage > 2 && workshop < 1) drawAssembly(ctx, width, height, ease(stage - 2), assemblySeconds, workshop, showAssemblyCaption);
   if (stage <= 2 && appear > 0) {
     for (const specimen of [{ kind: "cw" as const, x: 0.5 }, { kind: "extend" as const, x: 0.83 }]) drawCachedPose(ctx, width, height, {
       ...specimen, y: 0.48, activation: 1, scale: size * mix(0.9, 1, appear),
@@ -144,7 +144,7 @@ export function twistDepartureState(progress: number) {
     hardwareFade: ease((t - 0.28) / 0.27), others: 1 - ease(t / 0.4) };
 }
 
-function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number) {
+function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number, showCaption: boolean) {
   const scene: Primitive[] = [];
   const hoses: (() => void)[] = [];
   const kinds: MotionKind[] = ["left", "cw", "extend"];
@@ -175,9 +175,11 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
   drawVisibleAssemblyFibers(ctx, scene);
   // The hose plugs into the visible face of the inlet and must be drawn after it.
   for (const drawHose of hoses) drawHose();
-  ctx.globalAlpha = join * (departing > 0 ? Math.sin(Math.PI * departing) : 1);
-  ctx.font = `${width < 420 ? 8 : 10}px monospace`; ctx.fillStyle = '#c5dce8'; ctx.textAlign = 'center';
-  ctx.fillText(departing > 0 ? 'TWIST MODULE' : 'BEND + TWIST + EXTEND', width * 0.5, height * 0.85);
+  if (showCaption) {
+    ctx.globalAlpha = join * (departing > 0 ? Math.sin(Math.PI * departing) : 1);
+    ctx.font = `${width < 420 ? 8 : 10}px monospace`; ctx.fillStyle = '#c5dce8'; ctx.textAlign = 'center';
+    ctx.fillText(departing > 0 ? 'TWIST MODULE' : 'BEND + TWIST + EXTEND', width * 0.5, height * 0.85);
+  }
   ctx.restore();
 }
 
