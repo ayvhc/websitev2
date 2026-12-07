@@ -31,9 +31,9 @@ function ProcessIllustration({ step, label }: { step: number; label: string }) {
       )}
       {step === 0 ? (
         <g stroke="#a5c8db" strokeWidth="1.3">
-          <path d="M52 78V184A23 8 0 0 0 98 184V78Z" fill="#213e54" fillOpacity="0.85" />
-          <ellipse cx="75" cy="78" rx="23" ry="8" fill="#203b51" />
-          <ellipse cx="75" cy="78" rx="19" ry="5.5" fill="#172f44" strokeOpacity="0.65" />
+          <path d="M52 88V186A23 8 0 0 0 98 186V88Z" fill="#213e54" fillOpacity="0.85" />
+          <ellipse cx="75" cy="88" rx="23" ry="8" fill="#203b51" />
+          <ellipse cx="75" cy="88" rx="19" ry="5.5" fill="#172f44" strokeOpacity="0.65" />
         </g>
       ) : (
         <>
