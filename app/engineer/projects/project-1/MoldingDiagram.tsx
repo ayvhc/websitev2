@@ -1,17 +1,31 @@
 import { useId } from "react";
 
 const steps = [
-  { title: "First mold", label: "A smaller open mold shell sits inside the ribbed outer shell, leaving a gap between them." },
+  { title: "First mold", label: "A smaller open mold shell sits inside the ribbed outer shell, with silicone pouring into the gap between them." },
   { title: "Place the string", label: "String follows the molded grooves on the upright silicone tube." },
-  { title: "Second mold", label: "The wrapped silicone tube sits inside a larger mold, leaving space for the second pour." },
+  { title: "Second mold", label: "The wrapped silicone tube sits inside a larger mold, with silicone pouring into the gap around it." },
 ] as const;
+
+function PourDetail() {
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <ellipse cx="113" cy="93" rx="6" ry="2" fill="none" stroke="#a6f3ff" strokeWidth="0.8" opacity="0.55" />
+      <path d="M111 65C116 71 109 82 113 93" fill="none" stroke="#a6f3ff" strokeWidth="1.6" opacity="0.85" />
+      <g transform="translate(91 51) rotate(35)">
+        <path d="M-18-8H5L13-4H18V4H13L5 8H-18Q-21 8-21 5V-5Q-21-8-18-8Z" fill="#36556d" stroke="#a5c8db" strokeWidth="1.25" />
+        <path d="M-17-5H3M7-6V6" fill="none" stroke="#82a7be" strokeWidth="0.9" />
+        <path d="M18-2H24V2H18Z" fill="#6a8fa6" stroke="#a5c8db" strokeWidth="1" />
+      </g>
+    </g>
+  );
+}
 
 function ProcessIllustration({ step, label }: { step: number; label: string }) {
   const gradientId = useId();
   const hasMold = step !== 1;
 
   return (
-    <svg viewBox="0 43 150 173" role="img" aria-label={label}>
+    <svg viewBox="0 25 150 191" role="img" aria-label={label}>
       <defs>
         <linearGradient id={gradientId}>
           <stop offset="0" stopColor="#7396ae" />
@@ -61,6 +75,7 @@ function ProcessIllustration({ step, label }: { step: number; label: string }) {
       {hasMold && (
         <path d="M24 88A51 14 0 0 0 126 88V186A51 14 0 0 1 24 186Z" fill="#7ba6bf" fillOpacity="0.16" stroke="#a5c8db" strokeWidth="1.25" />
       )}
+      {hasMold && <PourDetail />}
     </svg>
   );
 }
