@@ -49,12 +49,12 @@ function ProcessIllustration({ step, label }: { step: number; label: string }) {
             return (
               <g key={y}>
                 <path d={wrap} stroke="#42677f" strokeWidth="3.7" />
-                <path d={wrap} stroke="#ffbd82" strokeWidth="2.6" />
+                <path d={wrap} stroke="#a6f3ff" strokeWidth="2.6" />
               </g>
             );
           })}
           {step === 1 && (
-            <path d="M19 59C42 58 44 74 46 91" stroke="#ffbd82" strokeWidth="2.6" />
+            <path d="M19 59C42 58 44 74 46 91" stroke="#a6f3ff" strokeWidth="2.6" />
           )}
         </g>
       )}
