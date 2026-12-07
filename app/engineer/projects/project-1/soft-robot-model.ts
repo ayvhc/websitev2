@@ -2,7 +2,7 @@
 // The inner arc remains approximately fixed while the outer arc lengthens.
 type Point = { x: number; y: number; z: number };
 type ArrowPoint = { x: number; y: number };
-type Primitive = { points: Point[]; color: string; width?: number; depth: number; opacity?: number; overlay?: boolean };
+type Primitive = { points: Point[]; color: string; width?: number; depth: number; opacity?: number; overlay?: boolean; blueprint?: boolean };
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 export const ease = (n: number) => { const t = clamp01(n); return t * t * (3 - 2 * t); };
 
@@ -88,7 +88,7 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
   }));
 }
 
-export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0, assemblySeconds = 0, assemblyOptions: { showCaption?: boolean; showInlet?: boolean } = {}) {
+export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0, assemblySeconds = 0, assemblyOptions: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean } = {}) {
   ctx.clearRect(0, 0, width, height);
   const stage = progress * 4;
   const activation = ease(stage);
@@ -144,7 +144,7 @@ export function twistDepartureState(progress: number) {
     hardwareFade: ease((t - 0.28) / 0.27), others: 1 - ease(t / 0.4) };
 }
 
-function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number, options: { showCaption?: boolean; showInlet?: boolean }) {
+function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number, options: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean }) {
   const scene: Primitive[] = [];
   const hoses: (() => void)[] = [];
   const kinds: MotionKind[] = ["left", "cw", "extend"];
@@ -160,6 +160,20 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
   }
   scene.sort((a, b) => a.depth - b.depth);
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (options.blueprint) {
+    for (const primitive of scene) {
+      if (!primitive.blueprint || (primitive.opacity ?? 1) === 0) continue;
+      ctx.globalAlpha = (primitive.opacity ?? 1) * (primitive.overlay ? 0.7 : primitive.width ? 0.62 : 0.32);
+      ctx.beginPath();
+      primitive.points.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      if (!primitive.width) ctx.closePath();
+      ctx.strokeStyle = primitive.overlay ? '#b9f2fa' : '#e0eff5';
+      ctx.lineWidth = primitive.overlay ? 3.5 : 3;
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
   for (const primitive of scene) {
     if (primitive.overlay) continue;
     ctx.globalAlpha = primitive.opacity ?? 1;
@@ -375,9 +389,9 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const primitives: Primitive[] = [];
   const fibers: FiberSegment[] = [];
   let pieceOpacity = 1;
-  function add(points: Point[], color: string, lineWidth?: number, foreground = false) {
+  function add(points: Point[], color: string, lineWidth?: number, foreground = false, blueprint = true) {
     const projected = points.map(project);
-    primitives.push({ points: projected, color, width: lineWidth, depth: projected.reduce((sum, p) => sum + p.z, 0) / projected.length + (foreground && !pose.assembly ? 1000 : 0), opacity: pieceOpacity, overlay: foreground });
+    primitives.push({ points: projected, color, width: lineWidth, depth: projected.reduce((sum, p) => sum + p.z, 0) / projected.length + (foreground && !pose.assembly ? 1000 : 0), opacity: pieceOpacity, overlay: foreground, blueprint });
   }
   function facesCamera(t: number, phi: number, threshold = 0.02) {
     phi += twist * t;
@@ -401,7 +415,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       if (!facesCamera((rings[i] + rings[i + 1]) / 2, (a + b) / 2 - twist * (rings[i] + rings[i + 1]) / 2, -0.02)) continue;
       const phi = (a + b) / 2;
       const light = 54 + 26 * Math.max(0, Math.cos(phi - 0.95)) + 5 * Math.exp(-(((phi - 0.72) / 0.34) ** 2)) - wrapHighlight * 5;
-      add([skinSurface(rings[i], a), skinSurface(rings[i + 1], a), skinSurface(rings[i + 1], b), skinSurface(rings[i], b)], `hsl(207 22% ${light}%)`);
+      add([skinSurface(rings[i], a), skinSurface(rings[i + 1], a), skinSurface(rings[i + 1], b), skinSurface(rings[i], b)], `hsl(207 22% ${light}%)`, undefined, false, i % 4 === 0 || j % 6 === 0);
     }
   }
   const bottomCap = Array.from({ length: sides }, (_, j) => skinSurface(0, j / sides * Math.PI * 2));
