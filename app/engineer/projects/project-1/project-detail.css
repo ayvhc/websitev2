@@ -106,6 +106,74 @@
   .robot-molding-steps > li:not(:last-child)::after { font-size: 0.7rem; }
 }
 
-.robot-visual-stage[data-blank="true"] :is(.robot-stage-top, .robot-stage-grid, .robot-story-progress, .robot-stage-count) {
+.robot-visual-stage[data-gallery="true"] :is(.robot-stage-top, .robot-stage-grid, .robot-story-progress, .robot-stage-count) {
   visibility: hidden;
 }
+
+.robot-gallery {
+  width: min(1600px, 100%);
+  margin-inline: auto;
+  padding: 5rem clamp(1.5rem, 6vw, 6rem) 6rem;
+}
+.robot-chapter.robot-gallery h2 { margin-bottom: 1.45rem; font-size: clamp(1.85rem, 3.5vw, 3rem); }
+.robot-gallery-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.4fr);
+  gap: clamp(0.75rem, 2vw, 1.75rem);
+}
+.robot-gallery-photos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.65rem, 1.15vw, 1rem);
+}
+.robot-media-card {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #b9d3e64d;
+  border-radius: 0.85rem;
+  background: #17293d;
+}
+.robot-photo-card { position: relative; aspect-ratio: 1; }
+.robot-photo-frame { position: relative; }
+.robot-photo-frame img { object-fit: cover; }
+.robot-media-card figcaption {
+  display: flex;
+  align-items: center;
+  min-height: 2.7rem;
+  padding: 0.4rem 0.65rem;
+  color: #edf5fb;
+  font-size: clamp(0.68rem, 0.95vw, 0.83rem);
+  line-height: 1.25;
+}
+.robot-video-frame { position: relative; }
+.robot-video-card video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #0e1926;
+}
+@media (hover: hover) and (pointer: fine) {
+  .robot-photo-card { transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease; }
+  .robot-photo-card:hover {
+    z-index: 1;
+    transform: scale(1.13);
+    border-color: #bdeaf5;
+    box-shadow: 0 0.8rem 2rem #09141e70;
+  }
+}
+@media (max-width: 760px) {
+  .robot-gallery {
+    min-height: 100svh;
+    padding: 5rem 1.5rem 6rem;
+    scroll-margin-top: calc(-1 * max(48svh, 320px));
+  }
+  .robot-gallery-layout { grid-template-columns: minmax(0, 1fr); }
+  .robot-gallery-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .robot-video-frame { height: min(65svh, 32rem); }
+}
+@media (prefers-reduced-motion: reduce) { .robot-photo-card { transition: none; } }

@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MoldingDiagram } from "./MoldingDiagram";
+import { ProjectMediaGallery } from "./ProjectMediaGallery";
 import { clamp01, drawSoftRobot, ease, windingState } from "./soft-robot-model";
 
 const chapters = [
@@ -12,7 +13,7 @@ const chapters = [
   { label: "The winding", title: "Place the fibers.\nGuide the motion.", text: "A supporting rod holds the silicone tube while a moving guide lays the string along its surface. Follow the winding head as the fiber path lights up from one end to the other.", note: "Supporting rod / Traveling fiber guide", visual: "Laying the fiber pattern", detail: "The front Twist module separates from the bundle while the other modules fade. That same tube moves to the center and turns horizontal. Its mount and air pipe disappear. Once the tube has settled, the supporting rod appears together with the winding head. A mechanical fiber guide travels above the tube as its string is highlighted from left to right. The guide and string fade out at the right end, then the guide fades in again on the left." },
   { label: "The molding", title: "Two pours.\nOne embedded pattern.", text: "The first casting builds the fiber path into the silicone itself. String is placed into those grooves, then a second molding step encloses it in a fresh silicone layer.", note: "Mold the pattern → place the string → mold again", visual: "Two-stage molding", detail: "From left to right, two nested mold shells leave a gap for the first pour, string is seated in the cast grooves, and the wrapped tube sits inside a larger mold for the second pour." },
 ];
-// The closing section is intentionally empty and still participates in scroll snapping.
+// The gallery follows the illustrated chapters and has its own scroll snap.
 const finalChapter = chapters.length;
 
 export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
@@ -79,7 +80,10 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       const mobile = host.clientWidth <= 760;
       const stageHeight = host.querySelector<HTMLElement>(".robot-visual-stage")?.clientHeight ?? 0;
       const readingLine = mobile ? (stageHeight + host.clientHeight) / 2 : host.clientHeight / 2;
-      const anchors = Array.from(host.querySelectorAll<HTMLElement>(".robot-chapter"), item => mobile ? item.offsetTop - stageHeight : item.offsetTop + item.offsetHeight / 2 - readingLine);
+      const anchors = Array.from(host.querySelectorAll<HTMLElement>(".robot-chapter"), (item, index) => {
+        if (index === finalChapter) return item.offsetTop;
+        return mobile ? item.offsetTop - stageHeight : item.offsetTop + item.offsetHeight / 2 - readingLine;
+      });
       anchors[0] = 0;
       anchors[anchors.length - 1] = Math.min(maxScroll, anchors[anchors.length - 1]);
       const position = host.scrollTop;
@@ -125,9 +129,8 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
               {index === 4 && <p className="robot-model-note">Illustrative motion. Thread spacing and deformation are simplified to explain the mechanism.</p>}
             </section>
           ))}
-          <section className="robot-chapter" aria-label={`Section ${finalChapter + 1}`} />
         </div>
-        <aside className="robot-visual-stage" data-blank={!activeChapter} aria-hidden={!activeChapter} aria-label="Scroll-driven actuator illustration">
+        <aside className="robot-visual-stage" data-gallery={!activeChapter} aria-hidden={!activeChapter} aria-label="Scroll-driven actuator illustration">
           <div className="robot-stage-top"><span>PROJECT 01</span><span>SOFT ROBOTICS</span></div>
           <div className="robot-stage-grid" aria-hidden="true" />
           <MoldingDiagram active={chapter === 5} />
@@ -141,6 +144,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
           <span className="robot-stage-count" aria-hidden="true">0{chapter + 1} / 0{finalChapter + 1}</span>
         </aside>
       </div>
+      <ProjectMediaGallery active={chapter === finalChapter} />
     </div>
   );
 }
