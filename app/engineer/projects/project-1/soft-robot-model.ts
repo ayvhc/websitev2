@@ -146,6 +146,7 @@ export function twistDepartureState(progress: number) {
 
 function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number) {
   const scene: Primitive[] = [];
+  const hoses: (() => void)[] = [];
   const kinds: MotionKind[] = ["left", "cw", "extend"];
   const motion = assemblyState(seconds).motion;
   const departure = twistDepartureState(departing);
@@ -155,7 +156,7 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
       kind: kinds[slot], activation: 1, x: [0.17, 0.5, 0.83][slot], y: 0.48,
       scale: width < 420 ? 0.36 : 0.43, opacity, opening: 0, inlet: true,
       departure: slot === 1 ? departing : undefined, assembly: { join, motion, slot },
-    }, scene);
+    }, scene, hoses);
   }
   scene.sort((a, b) => a.depth - b.depth);
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -172,6 +173,8 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
     }
   }
   drawVisibleAssemblyFibers(ctx, scene);
+  // The hose plugs into the visible face of the inlet and must be drawn after it.
+  for (const drawHose of hoses) drawHose();
   ctx.globalAlpha = join * (departing > 0 ? Math.sin(Math.PI * departing) : 1);
   ctx.font = `${width < 420 ? 8 : 10}px monospace`; ctx.fillStyle = '#c5dce8'; ctx.textAlign = 'center';
   ctx.fillText(departing > 0 ? 'TWIST MODULE' : 'BEND + TWIST + EXTEND', width * 0.5, height * 0.85);
@@ -291,7 +294,7 @@ function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height
   ctx.restore();
 }
 
-function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose, scene?: Primitive[]) {
+function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose, scene?: Primitive[], hoses?: (() => void)[]) {
   ctx.save(); ctx.globalAlpha = pose.opacity;
   const pressure = pose.activation;
   const departure = twistDepartureState(pose.departure ?? 0);
@@ -489,12 +492,31 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     }
   }
   if (inletOpacity > 0) {
-    const port = screen(project(framePoint(0, 0, 63, -12)));
-    ctx.save(); ctx.globalAlpha *= inletOpacity;
-    ctx.beginPath(); ctx.moveTo(port.x, port.y);
-    ctx.bezierCurveTo(port.x + 7 * scale, port.y + 6 * scale, port.x + 21 * scale, port.y + 12 * scale, port.x + 23 * scale, port.y + 29 * scale);
-    ctx.strokeStyle = '#41657c'; ctx.lineWidth = 5 * scale; ctx.lineCap = 'round'; ctx.stroke();
-    ctx.strokeStyle = '#a9d9e7'; ctx.lineWidth = 2 * scale; ctx.stroke(); ctx.restore();
+    const port = screen(project(framePoint(0, 0, 62.1, -12)));
+    const hosePoint = (x: number, y: number) => ({
+      x: port.x + (x * Math.cos(departure.rotation) - y * Math.sin(departure.rotation)) * scale,
+      y: port.y + (x * Math.sin(departure.rotation) + y * Math.cos(departure.rotation)) * scale,
+    });
+    const control1 = hosePoint(7, 6);
+    const control2 = hosePoint(21, 12);
+    const tip = hosePoint(23, 29);
+    const drawHose = () => {
+      ctx.save();
+      ctx.globalAlpha = pose.opacity * inletOpacity;
+      ctx.beginPath();
+      ctx.moveTo(port.x, port.y);
+      ctx.bezierCurveTo(control1.x, control1.y, control2.x, control2.y, tip.x, tip.y);
+      ctx.strokeStyle = '#41657c';
+      ctx.lineWidth = 5 * scale;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.strokeStyle = '#a9d9e7';
+      ctx.lineWidth = 2 * scale;
+      ctx.stroke();
+      ctx.restore();
+    };
+    if (hoses) hoses.push(drawHose);
+    else drawHose();
   }
   ctx.restore();
   const arrow = Array.from({ length: 49 }, (_, i) => {
