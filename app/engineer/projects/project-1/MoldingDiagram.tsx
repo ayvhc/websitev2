@@ -8,7 +8,7 @@ const steps = [
 
 function SiliconeCanister() {
   return (
-    <g transform="translate(24 33)" stroke="#a5c8db" strokeWidth="1.2" strokeLinejoin="round">
+    <g transform="translate(32 28) rotate(23) scale(0.72 0.87)" stroke="#a5c8db" strokeWidth="1.2" strokeLinejoin="round">
       <path d="M24 9V4Q24 2 26 2H32Q34 2 34 4V9Z" fill="#668aa2" />
       <path d="M7 8H20L24 11H34Q37 14 38 21V39Q38 43 34 43H6Q2 43 2 39V21L5 12Q6 9 7 8Z" fill="#36556d" />
       <path d="M10 12H17Q21 12 21 16V17Q21 19 18 19H9Q6 19 7 16L8 14Q9 12 10 12Z" fill="#263e57" />
