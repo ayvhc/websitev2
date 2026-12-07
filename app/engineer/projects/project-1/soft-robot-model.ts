@@ -163,11 +163,10 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (options.blueprint) {
     for (const primitive of scene) {
-      if (!primitive.blueprint || primitive.overlay || (primitive.opacity ?? 1) === 0) continue;
-      ctx.globalAlpha = (primitive.opacity ?? 1) * (primitive.width ? 0.62 : 0.32);
+      if (!primitive.blueprint || !primitive.width || primitive.overlay || (primitive.opacity ?? 1) === 0) continue;
+      ctx.globalAlpha = (primitive.opacity ?? 1) * 0.62;
       ctx.beginPath();
       primitive.points.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-      if (!primitive.width) ctx.closePath();
       ctx.strokeStyle = '#e0eff5';
       ctx.lineWidth = 3;
       ctx.stroke();
@@ -409,21 +408,28 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   // Keep the skin opaque while rotating. Translucency is applied once to the
   // finished cached tube, rather than separately to overlapping mesh faces.
   pieceOpacity = 1;
-  for (let i = 0; i < rings.length - 1; i++) {
+  for (let i = 0; !pose.blueprint && i < rings.length - 1; i++) {
     for (let j = 0; j < sides; j++) {
       const a = j / sides * Math.PI * 2;
       const b = (j + 1) / sides * Math.PI * 2;
       if (!facesCamera((rings[i] + rings[i + 1]) / 2, (a + b) / 2 - twist * (rings[i] + rings[i + 1]) / 2, -0.02)) continue;
       const phi = (a + b) / 2;
       const light = 54 + 26 * Math.max(0, Math.cos(phi - 0.95)) + 5 * Math.exp(-(((phi - 0.72) / 0.34) ** 2)) - wrapHighlight * 5;
-      add([skinSurface(rings[i], a), skinSurface(rings[i + 1], a), skinSurface(rings[i + 1], b), skinSurface(rings[i], b)], `hsl(207 22% ${light}%)`, undefined, false, i % 4 === 0 || j % 6 === 0);
+      add([skinSurface(rings[i], a), skinSurface(rings[i + 1], a), skinSurface(rings[i + 1], b), skinSurface(rings[i], b)], `hsl(207 22% ${light}%)`);
+    }
+  }
+  if (pose.blueprint) {
+    // The folder icon uses only the tube's two rims and its outside contours.
+    for (const t of [0, 1]) add(Array.from({ length: 65 }, (_, j) => skinSurface(t, j / 64 * Math.PI * 2)), '#e0eff5', 2);
+    for (const phi of [yaw, yaw + Math.PI]) {
+      add(Array.from({ length: 49 }, (_, i) => skinSurface(i / 48, phi)), '#e0eff5', 2);
     }
   }
   const bottomCap = Array.from({ length: sides }, (_, j) => skinSurface(0, j / sides * Math.PI * 2));
-  add(bottomCap, '#587188');
+  if (!pose.blueprint) add(bottomCap, '#587188');
   // A flat, solid elliptical end matches the original cylinder design.
   // One filled face keeps the top even, without a dome or inset rim.
-  add(Array.from({ length: sides }, (_, j) => skinSurface(1, j / sides * Math.PI * 2)), '#c3d5de');
+  if (!pose.blueprint) add(Array.from({ length: sides }, (_, j) => skinSurface(1, j / sides * Math.PI * 2)), '#c3d5de');
   pieceOpacity = 1 - departure.hardwareFade;
   // Seat each fiber into the exact cap/sidewall boundary at both ends.
   const fiberSurface = (t: number, phi: number, lift: number) =>
@@ -464,17 +470,23 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     };
     for (const top of pose.assembly ? [false, true] : [false]) {
       pieceOpacity = (top ? join : 1) * (1 - departure.hardwareFade);
-      for (let i = 0; i < collar.length - 1; i++) {
+      for (let i = 0; !pose.blueprint && i < collar.length - 1; i++) {
         for (let j = 0; j < 6; j++) {
           const normal = (j + 0.5) * Math.PI / 3 + Math.PI / 6;
           const light = 29 + 22 * Math.max(0, Math.cos(normal - 0.9)) + (i === 2 ? 9 : 0);
           add([hexPoint(collar[i], j, top), hexPoint(collar[i + 1], j, top), hexPoint(collar[i + 1], j + 1, top), hexPoint(collar[i], j + 1, top)], `hsl(208 19% ${light}%)`);
         }
       }
-      for (const end of [collar[0], collar[collar.length - 1]]) {
+      for (const end of pose.blueprint ? [] : [collar[0], collar[collar.length - 1]]) {
         add(Array.from({ length: 6 }, (_, j) => hexPoint(end, j, top)), (end.y === 0) !== top ? '#7793a7' : '#526e83');
       }
-      if (top) for (let j = 0; j < 6; j++) {
+      if (pose.blueprint) {
+        for (const end of [collar[0], collar[collar.length - 1]]) {
+          add(Array.from({ length: 7 }, (_, j) => hexPoint(end, j, top)), '#e0eff5', 2);
+        }
+        for (let j = 0; j < 6; j++) add([hexPoint(collar[0], j, top), hexPoint(collar[collar.length - 1], j, top)], '#e0eff5', 2);
+      }
+      if (top && !pose.blueprint) for (let j = 0; j < 6; j++) {
         add([hexPoint(collar[0], j, top), hexPoint(collar[0], j + 1, top)], 'rgba(167,219,239,0.8)', 1, true);
       }
     }
