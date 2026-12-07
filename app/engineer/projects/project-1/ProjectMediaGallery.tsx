@@ -8,7 +8,7 @@ const photos = [
   { file: "fiber-on-rod", caption: "Fibers on a support rod", alt: "A gloved hand holds a fiber-wrapped tube on a rod", crop: "50% 66%" },
   { file: "fiber-wrap", caption: "Close-up of the fiber wrap", alt: "Closely spaced fiber loops around a hand-held cylinder", crop: "50% 72%" },
   { file: "molded-tube", caption: "Molded silicone tube", alt: "A hand holds a pale ribbed silicone tube horizontally", crop: "50% 50%" },
-  { file: "silicone-samples", caption: "Two silicone samples", alt: "Pale and pink silicone samples laid side by side", crop: "50% 53%" },
+  { file: "silicone-sample-pair", caption: "Two silicone samples", alt: "Clear and orange ribbed silicone samples laid side by side", crop: "50% 42%" },
   { file: "actuators-with-fittings", caption: "Actuators with end fittings", alt: "Two actuators with fittings attached at both ends", crop: "50% 56%" },
   { file: "actuator-prototypes", caption: "Prototype assortment", alt: "Assorted actuator builds with different shapes and fiber patterns", crop: "50% 55%" },
 ];
