@@ -3,14 +3,14 @@ import { useEffect, useRef } from "react";
 
 const mediaPath = "/images/soft-robot";
 const photos = [
-  { file: "mold-shells", caption: "Transparent mold shells", alt: "Clear upright shells with ribbed walls", crop: "50% 52%" },
-  { file: "fiber-winding-closeup", caption: "Fiber winding rig", alt: "Winding machine guiding string around a silicone tube on a support rod", crop: "50% 53%" },
-  { file: "silicone-demolding", caption: "Removing the silicone mold", alt: "Hands peeling a clear sleeve off a silicone casting", crop: "50% 49%" },
-  { file: "fiber-on-rod", caption: "Close-up of the fiber wrap", alt: "A gloved hand holds a fiber-wrapped tube on a rod", crop: "50% 66%" },
-  { file: "molded-tube", caption: "Molded silicone tube", alt: "A hand holds a pale ribbed silicone tube horizontally", crop: "50% 50%" },
-  { file: "silicone-sample-pair", caption: "Two silicone samples", alt: "Clear and orange ribbed silicone samples laid side by side", crop: "50% 42%" },
-  { file: "actuators-with-fittings", caption: "Actuators with end fittings", alt: "Two actuators with fittings attached at both ends", crop: "50% 56%" },
-  { file: "actuator-prototypes", caption: "Prototype assortment", alt: "Assorted actuator builds with different shapes and fiber patterns", crop: "50% 55%" },
+  { file: "mold-shells", caption: "Resin-Printed Molds", alt: "Clear upright shells with ribbed walls", crop: "50% 52%" },
+  { file: "fiber-winding-closeup", caption: "Conventional Fiber Winding System", alt: "Winding machine guiding string around a silicone tube on a support rod", crop: "50% 53%" },
+  { file: "silicone-demolding", caption: "Ecoflex 00-30 vs. 00-50", alt: "Hands peeling a clear sleeve off a silicone casting", crop: "50% 49%" },
+  { file: "fiber-on-rod", caption: "Fiber Reinforcement Process", alt: "A gloved hand holds a fiber-wrapped tube on a rod", crop: "50% 66%" },
+  { file: "molded-tube", caption: "Mold-Fabricated Silicone Actuator", alt: "A hand holds a pale ribbed silicone tube horizontally", crop: "50% 50%" },
+  { file: "silicone-sample-pair", caption: "Molded vs. Wound Fiber Patterns", alt: "Clear and orange ribbed silicone samples laid side by side", crop: "50% 42%" },
+  { file: "actuators-with-fittings", caption: "Mold-Based vs. Conventional Actuators", alt: "Two actuators with fittings attached at both ends", crop: "50% 56%" },
+  { file: "actuator-prototypes", caption: "Modular Soft Robotic Assemblies", alt: "Assorted actuator builds with different shapes and fiber patterns", crop: "50% 55%" },
 ];
 
 export function ProjectMediaGallery({ active }: { active: boolean }) {
@@ -48,7 +48,7 @@ export function ProjectMediaGallery({ active }: { active: boolean }) {
               <track kind="captions" src={`${mediaPath}/actuation-demo.en.vtt`} srcLang="en" label="English" />
             </video>
           </div>
-          <figcaption id="robot-video-caption">Air pressure bends the actuator</figcaption>
+          <figcaption id="robot-video-caption">Pneumatic Actuation Demo (Max. 10 PSI)</figcaption>
         </figure>
       </div>
     </section>
