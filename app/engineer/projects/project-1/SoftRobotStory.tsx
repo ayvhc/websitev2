@@ -12,7 +12,8 @@ const chapters = [
   { label: "The winding", title: "Place the fibers.\nGuide the motion.", text: "A supporting rod holds the silicone tube while a moving guide lays the string along its surface. Follow the winding head as the fiber path lights up from one end to the other.", note: "Supporting rod / Traveling fiber guide", visual: "Laying the fiber pattern", detail: "The front Twist module separates from the bundle while the other modules fade. That same tube moves to the center and turns horizontal. Its mount and air pipe disappear. Once the tube has settled, the supporting rod appears together with the winding head. A mechanical fiber guide travels above the tube as its string is highlighted from left to right. The guide and string fade out at the right end, then the guide fades in again on the left." },
   { label: "The molding", title: "Two pours.\nOne embedded pattern.", text: "The first casting builds the fiber path into the silicone itself. String is placed into those grooves, then a second molding step encloses it in a fresh silicone layer.", note: "Mold the pattern → place the string → mold again", visual: "Two-stage molding", detail: "From left to right, two nested mold shells leave a gap for the first pour, string is seated in the cast grooves, and the wrapped tube sits inside a larger mold for the second pour." },
 ];
-const finalChapter = chapters.length - 1;
+// The closing section is intentionally empty and still participates in scroll snapping.
+const finalChapter = chapters.length;
 
 export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
   const scroll = useRef<HTMLDivElement>(null);
@@ -21,6 +22,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
   const progressFill = useRef<HTMLSpanElement>(null);
   const [chapter, setChapter] = useState(0);
   const currentChapter = useRef(0);
+  const activeChapter = chapters[chapter];
 
   useLayoutEffect(() => {
     const container = scroll.current;
@@ -58,17 +60,17 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       const windingTime = reduceMotion.matches && atWinding ? 4 : windingStarted === null ? 0 : (performance.now() - windingStarted) / 1000;
       if (stage < 5) drawSoftRobot(context!, width, height, Math.min(stage, 4) / 4, introTime, windingTime, assemblyTime);
       else context!.clearRect(0, 0, width, height);
-      container!.parentElement?.style.setProperty("--molding-progress", String(ease((stage - 4.4) / 0.6)));
+      container!.parentElement?.style.setProperty("--molding-progress", String(ease((stage - 4.4) / 0.6) * (1 - ease(stage - 5))));
       container!.parentElement?.style.setProperty("--molding-canvas-opacity", String(1 - ease((stage - 4) / 0.4)));
       // Three views of the shared two-screen Engineer gradient:
-      // Opening = hero, pressure = middle; subsequent sections hold the lower view.
-      const backgroundView = 0.5 * ease(stage) + 0.5 * ease(stage - 1);
+      // Hold the middle view until the scroll into the final section.
+      const backgroundView = 0.5 * ease(stage) + 0.5 * ease(stage - (finalChapter - 1));
       container!.parentElement?.style.setProperty("--robot-background-y", `${-backgroundView * container!.clientHeight}px`);
       if (pressureFill.current) pressureFill.current.style.transform = `scaleX(${atWinding ? windingState(windingTime).wound : stage > 3 ? 1 - ease(stage - 3) : ease(stage)})`;
       if (progressFill.current) progressFill.current.style.transform = `scaleY(${displayed})`;
       const next = Math.min(finalChapter, Math.round(displayed * finalChapter));
       if (currentChapter.current !== next) { currentChapter.current = next; setChapter(next); }
-      if (displayed !== target || ((p < 0.06 || atAssembly || atWinding) && !reduceMotion.matches && !document.hidden)) frame = requestAnimationFrame(render);
+      if (displayed !== target || ((stage < 0.24 || atAssembly || atWinding) && !reduceMotion.matches && !document.hidden)) frame = requestAnimationFrame(render);
     }
     function requestRender() { if (!frame) frame = requestAnimationFrame(render); }
     function onScroll() {
@@ -123,19 +125,20 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
               {index === 4 && <p className="robot-model-note">Illustrative motion. Thread spacing and deformation are simplified to explain the mechanism.</p>}
             </section>
           ))}
+          <section className="robot-chapter" aria-label={`Section ${finalChapter + 1}`} />
         </div>
-        <aside className="robot-visual-stage" aria-label="Scroll-driven actuator illustration">
+        <aside className="robot-visual-stage" data-blank={!activeChapter} aria-hidden={!activeChapter} aria-label="Scroll-driven actuator illustration">
           <div className="robot-stage-top"><span>PROJECT 01</span><span>SOFT ROBOTICS</span></div>
           <div className="robot-stage-grid" aria-hidden="true" />
           <MoldingDiagram active={chapter === 5} />
-          <canvas ref={canvas} aria-hidden={chapter === 5} className="robot-canvas" role="img" aria-label={`Three-dimensional actuator illustration: ${chapters[chapter].visual}. ${chapters[chapter].detail}`} />
-          <div className="robot-stage-caption" aria-hidden={chapter === 5}>
-            <p className="robot-visual-caption">{chapters[chapter].visual}</p>
+          <canvas ref={canvas} aria-hidden={chapter >= 5} className="robot-canvas" role="img" aria-label={activeChapter && `Three-dimensional actuator illustration: ${activeChapter.visual}. ${activeChapter.detail}`} />
+          <div className="robot-stage-caption" aria-hidden={chapter >= 5}>
+            <p className="robot-visual-caption">{activeChapter?.visual}</p>
             <div className="robot-legend" aria-label="Model colors"><span className="robot-key-body">Silicone</span><span className={`robot-key-wrap ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter >= 2 ? "Fiber pattern" : "Opposing wraps"}</span><span className={`${chapter >= 3 ? "robot-key-rod" : "robot-key-backbone"} ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter === 4 ? "Supporting rod" : chapter === 3 ? "End plates" : "Backbone"}</span></div>
             <div className="robot-pressure"><span>{chapter === 4 ? "Fabrication" : "Air pressure"}</span><div className="robot-pressure-track"><span ref={pressureFill} /></div><span>{chapter === 4 ? "WINDING" : chapter === 3 ? "COMBINED MOTION" : chapter === 2 ? "MOTION STUDY" : chapter === 1 ? "PRESSURIZED" : "AT REST"}</span></div>
           </div>
           <div className="robot-story-progress" aria-hidden="true"><span ref={progressFill} /></div>
-          <span className="robot-stage-count" aria-hidden="true">0{chapter + 1} / 0{chapters.length}</span>
+          <span className="robot-stage-count" aria-hidden="true">0{chapter + 1} / 0{finalChapter + 1}</span>
         </aside>
       </div>
     </div>

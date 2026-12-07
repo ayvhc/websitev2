@@ -105,3 +105,7 @@
   .robot-molding-steps svg { max-height: 31svh; }
   .robot-molding-steps > li:not(:last-child)::after { font-size: 0.7rem; }
 }
+
+.robot-visual-stage[data-blank="true"] :is(.robot-stage-top, .robot-stage-grid, .robot-story-progress, .robot-stage-count) {
+  visibility: hidden;
+}
