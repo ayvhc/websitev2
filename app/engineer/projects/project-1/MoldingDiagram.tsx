@@ -54,19 +54,11 @@ function ProcessIllustration({ step, label }: { step: number; label: string }) {
         </>
       )}
       {step !== 0 && (
-        <g fill="none" strokeLinecap="round">
+        <g fill="none" stroke="#a6f3ff" strokeWidth="2.6" strokeLinecap="round">
           {[91, 108, 125, 142, 159, 176].map(y => {
-            const wrap = `M46 ${y}C48 ${y + 12} 98 ${y + 7} 104 ${y - 4}`;
-            return (
-              <g key={y}>
-                <path d={wrap} stroke="#42677f" strokeWidth="3.7" />
-                <path d={wrap} stroke="#a6f3ff" strokeWidth="2.6" />
-              </g>
-            );
+            const start = step === 1 && y === 91 ? "M19 59C42 58 44 74 46 91" : `M46 ${y}`;
+            return <path key={y} d={`${start}C48 ${y + 12} 98 ${y + 7} 104 ${y - 4}`} />;
           })}
-          {step === 1 && (
-            <path d="M19 59C42 58 44 74 46 91" stroke="#a6f3ff" strokeWidth="2.6" />
-          )}
         </g>
       )}
       {hasMold && (
