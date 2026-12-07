@@ -135,19 +135,24 @@
   border-radius: 0.85rem;
   background: #17293d;
 }
-.robot-photo-card { position: relative; aspect-ratio: 1; }
-.robot-photo-frame { position: relative; }
+.robot-photo-card { position: relative; display: block; aspect-ratio: 1; }
+.robot-photo-frame { position: absolute; inset: 0; }
 .robot-photo-frame img { object-fit: cover; }
 .robot-media-card figcaption {
   display: flex;
   align-items: center;
   min-height: 2.7rem;
   padding: 0.4rem 0.65rem;
-  color: #1b3044;
-  background: #e9f1f7;
+  color: #152a3e;
+  background: radial-gradient(ellipse at 18% -65%, #ffffffb8, transparent 60%), linear-gradient(115deg, #edf8ffd4, #d0e9f4aa 53%, #f1faffc2);
+  border-top: 1px solid #ffffffc2;
+  box-shadow: inset 0 1px 0 #ffffff78, inset 0 -1px 0 #ffffff38, 0 -8px 20px #d6eafa21;
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
   font-size: clamp(0.68rem, 0.95vw, 0.83rem);
   line-height: 1.25;
 }
+.robot-photo-card figcaption { position: absolute; right: 0; bottom: 0; left: 0; }
 .robot-video-frame { position: relative; }
 .robot-video-card video {
   position: absolute;
