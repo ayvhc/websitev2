@@ -1,16 +1,16 @@
 import { useId } from "react";
 
 const steps = [
-  { title: "First mold", label: "A smaller open mold shell sits inside the ribbed outer shell, with a gap between them and a silicone canister above the mold." },
+  { title: "First mold", label: "A smaller open mold shell sits inside the ribbed outer shell. An open silicone canister tilts toward the gap between them." },
   { title: "Place the string", label: "String follows the molded grooves on the upright silicone tube." },
-  { title: "Second mold", label: "The wrapped silicone tube sits inside a larger mold, with a silicone canister above the mold." },
+  { title: "Second mold", label: "The wrapped silicone tube sits inside a larger mold. An open silicone canister tilts toward the gap around the tube." },
 ] as const;
 
 function SiliconeCanister() {
   return (
-    <g transform="translate(32 28) rotate(23) scale(0.72 0.87)" stroke="#a5c8db" strokeWidth="1.2" strokeLinejoin="round">
-      <path d="M24 9V4Q24 2 26 2H32Q34 2 34 4V9Z" fill="#668aa2" />
-      <path d="M7 8H20L24 11H34Q37 14 38 21V39Q38 43 34 43H6Q2 43 2 39V21L5 12Q6 9 7 8Z" fill="#36556d" />
+    <g transform="translate(40 71) rotate(113) scale(0.72 0.87) translate(-29 -4)" stroke="#a5c8db" strokeWidth="1.2" strokeLinejoin="round">
+      <path d="M7 8H20L25 11V4H33V11Q37 14 38 21V39Q38 43 34 43H6Q2 43 2 39V21L5 12Q6 9 7 8Z" fill="#36556d" />
+      <ellipse cx="29" cy="4" rx="4" ry="1.8" fill="#172f44" />
       <path d="M10 12H17Q21 12 21 16V17Q21 19 18 19H9Q6 19 7 16L8 14Q9 12 10 12Z" fill="#263e57" />
       <rect x="8" y="24" width="24" height="13" rx="1" fill="#2c485f" stroke="#7295ae" />
     </g>
