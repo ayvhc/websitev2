@@ -160,8 +160,8 @@
 @media (hover: hover) and (pointer: fine) {
   .robot-photo-card { transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease; }
   .robot-photo-card:hover {
-    z-index: 1;
-    transform: scale(1.13);
+    z-index: 2;
+    transform: scale(1.45);
     border-color: #bdeaf5;
     box-shadow: 0 0.8rem 2rem #09141e70;
   }
