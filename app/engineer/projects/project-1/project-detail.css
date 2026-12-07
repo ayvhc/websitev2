@@ -31,8 +31,8 @@
 .robot-visual-stage { position: sticky; top: 0; height: 100svh; align-self: start; min-width: 0; isolation: isolate; }
 .robot-stage-top { position: absolute; top: 12%; left: 7%; right: 4%; display: flex; justify-content: space-between; color: #a4bbcf; font: 0.62rem var(--font-geist-mono), monospace; letter-spacing: 0.08em; }
 .robot-stage-grid { position: absolute; inset: 15% -5% 18%; z-index: -1; background-image: radial-gradient(circle, rgba(205,229,248,0.25) 0.65px, transparent 1px); background-size: 24px 24px; mask-image: radial-gradient(ellipse, #000 20%, transparent 72%); }
-.robot-canvas { position: absolute; top: 17%; left: 0; width: 100%; height: 60%; }
-.robot-stage-caption { position: absolute; bottom: 16%; left: 7%; right: 4%; }
+.robot-canvas { opacity: var(--molding-canvas-opacity, 1); position: absolute; top: 17%; left: 0; width: 100%; height: 60%; }
+.robot-stage-caption { opacity: var(--molding-canvas-opacity, 1); position: absolute; bottom: 16%; left: 7%; right: 4%; }
 .robot-visual-caption { margin: 0 0 1.2rem; color: #e5edf4; font-size: 0.85rem; font-weight: 450; letter-spacing: -0.02em; }
 .robot-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; font: 0.58rem var(--font-geist-mono), monospace; color: #acc1d1; }
 .robot-legend > span { display: flex; align-items: center; gap: 0.4rem; transition: color 250ms ease; }
@@ -72,3 +72,28 @@
   .robot-scroll-cue { margin-top: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .project-detail-scroll { scroll-behavior: auto; } .project-detail-back, .robot-legend > span { transition: none; } }
+
+.robot-molding-diagram { position: absolute; inset: 17% 2% 13% 4%; margin: 0; display: flex; flex-direction: column; gap: 1rem; opacity: var(--molding-progress, 0); pointer-events: none; }
+.robot-molding-steps { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); flex: 1; min-height: 0; list-style: none; padding: 0; margin: 0; }
+.robot-molding-steps > li { display: grid; grid-template-columns: 54% 46%; align-items: center; border-bottom: 1px solid #b2d4e32b; position: relative; }
+.robot-molding-steps > li:last-child { border-bottom: 0; }
+.robot-molding-steps > li:not(:last-child)::after { content: '↓'; position: absolute; bottom: -0.6rem; left: 26%; color: #b5d8e8; font-size: 0.8rem; background: #486584; padding-inline: 0.3rem; }
+.robot-molding-image svg { display: block; width: 100%; height: auto; }
+.robot-molding-copy { padding-left: 0.8rem; }
+.robot-molding-copy .robot-molding-tag { margin: 0 0 0.55rem; color: #a9c7da; font: 0.56rem var(--font-geist-mono), monospace; letter-spacing: 0.02em; }
+.robot-molding-copy h3 { margin: 0 0 0.45rem; font-size: clamp(0.85rem, 1.25vw, 1.1rem); font-weight: 500; letter-spacing: -0.025em; color: #eff6fa; }
+.robot-molding-copy > p:last-child { margin: 0; color: #c1d4e1; font-size: clamp(0.66rem, 0.9vw, 0.8rem); line-height: 1.6; max-width: 17rem; }
+.robot-molding-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.6rem 1.2rem; color: #c0d5e3; font: 0.58rem var(--font-geist-mono), monospace; }
+.robot-molding-legend > span { display: flex; align-items: center; gap: 0.4rem; }
+.robot-molding-legend > span::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #b4cad7; }
+.robot-molding-legend .robot-molding-string::before { background: #ffbd82; }
+.robot-molding-legend .robot-molding-outer::before { background: #8de4ed; }
+@media (max-width: 760px) {
+  .robot-molding-diagram { inset: 20% 1.2rem 5%; gap: 0.5rem; }
+  .robot-molding-steps > li { grid-template-columns: 53% 47%; }
+  .robot-molding-copy { padding-left: 0.5rem; }
+  .robot-molding-copy .robot-molding-tag { font-size: 0.45rem; margin-bottom: 0.35rem; }
+  .robot-molding-copy h3 { font-size: 0.78rem; margin-bottom: 0.25rem; }
+  .robot-molding-copy > p:last-child { font-size: 0.58rem; line-height: 1.45; }
+  .robot-molding-legend { font-size: 0.48rem; gap: 0.65rem; }
+}

@@ -124,7 +124,7 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     const axis = drawCachedPose(ctx, width, height, {
       kind: "cw", x: 0.5, y: 0.56, activation: 1, scale: 1.1, opacity: mix(1, 0.8, ease(windingSeconds / 0.45)),
       opening: 0, inlet: false, mount: false,
-    }, 0, { rotation: Math.PI / 2, arrows: 0, rod: machine.opacity,
+    }, 0, { rotation: Math.PI / 2, arrows: 0, rod: machine.supportOpacity,
       winding: windingSeconds > 0 ? machine.wound : undefined, windingOpacity: machine.opacity });
     if (windingSeconds > 0) drawWindingMachine(ctx, width, height, axis, machine, windingSeconds);
   }
@@ -242,7 +242,7 @@ export function windingState(seconds: number) {
   const cycle = Math.max(0, seconds) % (fadeEnd + hidden);
   const head = cycle < fadeEnd ? ease((cycle - fadeIn) / travel) : 0;
   const opacity = ease(cycle / fadeIn) * (1 - ease((cycle - fadeStart) / fadeOut));
-  return { head, wound: head, opacity };
+  return { head, wound: head, opacity, supportOpacity: ease(Math.max(0, seconds) / fadeIn) };
 }
 
 function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height: number, axis: ArrowPoint[], state: ReturnType<typeof windingState>, seconds: number) {
@@ -253,13 +253,14 @@ function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height
   const railY = left.y - tubeRadius - height * 0.23;
   const contactY = left.y - tubeRadius + Math.sin(seconds * 7) * 2;
   const unit = width < 420 ? 0.7 : 1;
-  ctx.save(); ctx.globalAlpha = state.opacity;
+  ctx.save(); ctx.globalAlpha = state.supportOpacity;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   // A slim linear gantry and sliding carriage make the tool's travel readable.
   ctx.strokeStyle = '#779bb4'; ctx.lineWidth = 7 * unit;
   ctx.beginPath(); ctx.moveTo(left.x - 22 * unit, railY); ctx.lineTo(right.x + 22 * unit, railY); ctx.stroke();
   ctx.strokeStyle = '#c7e2ee'; ctx.lineWidth = 1.3 * unit;
   ctx.beginPath(); ctx.moveTo(left.x - 22 * unit, railY - 2 * unit); ctx.lineTo(right.x + 22 * unit, railY - 2 * unit); ctx.stroke();
+  ctx.globalAlpha = state.opacity;
   ctx.fillStyle = '#263f54'; ctx.strokeStyle = '#8baec3'; ctx.lineWidth = 1.2 * unit;
   ctx.beginPath(); ctx.roundRect(headX - 19 * unit, railY - 13 * unit, 38 * unit, 27 * unit, 4 * unit); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#a6f3ff'; ctx.beginPath(); ctx.arc(headX + 10 * unit, railY - 5 * unit, 2 * unit, 0, Math.PI * 2); ctx.fill();
@@ -284,6 +285,7 @@ function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height
   ctx.beginPath();
   ctx.moveTo(headX - 4 * unit, contactY - 6 * unit); ctx.lineTo(headX - 2 * unit, contactY + 2 * unit);
   ctx.moveTo(headX + 4 * unit, contactY - 6 * unit); ctx.lineTo(headX + 2 * unit, contactY + 2 * unit); ctx.stroke();
+  ctx.globalAlpha = state.supportOpacity;
   ctx.font = `${width < 420 ? 8 : 10}px monospace`; ctx.fillStyle = '#c5dce8'; ctx.textAlign = 'center';
   ctx.fillText('FIBER WINDING', width * 0.5, height * 0.82);
   ctx.restore();
