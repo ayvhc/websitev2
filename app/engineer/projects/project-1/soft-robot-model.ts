@@ -236,7 +236,7 @@ function triangleDepth(a: Point, b: Point, c: Point, sample: Point): number | nu
 
 // Finish at the right, fade the head and fibers together, then reset invisibly.
 export function windingState(seconds: number) {
-  const fadeIn = 0.55, travel = 6.35, hold = 0.4, fadeOut = 0.65, hidden = 0.4;
+  const fadeIn = 0.18, travel = 6.35, hold = 0.4, fadeOut = 0.65, hidden = 0.4;
   const fadeStart = fadeIn + travel + hold;
   const fadeEnd = fadeStart + fadeOut;
   const cycle = Math.max(0, seconds) % (fadeEnd + hidden);
@@ -310,7 +310,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const opening = pose.opening;
   const wrapHighlight = mix(0.25, 0, opening);
   const highlightAt = (t: number, normal: number) => mix(normal,
-    scan.opacity * Math.exp(-(((t - scan.position) / 0.115) ** 2)), opening);
+    scan.opacity * Math.exp(-(((t - scan.position) / 0.17) ** 2)), opening);
   const pitch = mix(0.29, 0.42, join);
   const yaw = mix(0.41, 0.25, pose.opening);
 
