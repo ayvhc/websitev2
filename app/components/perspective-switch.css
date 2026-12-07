@@ -125,6 +125,7 @@ html.perspective-transition::view-transition-new(root) {
 
 html.perspective-transition::view-transition-old(root) {
   z-index: 0;
+  background: var(--perspective-old-background);
 }
 
 html.perspective-transition::view-transition-group(root) {

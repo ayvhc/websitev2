@@ -56,6 +56,7 @@ export function PerspectiveSwitch({ children }: { children: ReactNode }) {
 
     switching.current = true;
     const root = document.documentElement;
+    root.style.setProperty("--perspective-old-background", pathname === "/" ? "#ffffff" : "#050607");
     root.classList.add("perspective-transition");
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -78,6 +79,7 @@ export function PerspectiveSwitch({ children }: { children: ReactNode }) {
       clearTimeout(timeout);
       navigation.current = null;
       root.classList.remove("perspective-transition");
+      root.style.removeProperty("--perspective-old-background");
       switching.current = false;
       setPending(null);
     }
