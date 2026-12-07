@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 const mediaPath = "/images/soft-robot";
 const photos = [
   { file: "mold-shells", caption: "Transparent mold shells", alt: "Clear upright shells with ribbed walls", crop: "50% 52%" },
-  { file: "silicone-demolding", caption: "Peeling back the mold", alt: "Hands peeling a clear sleeve off a silicone casting", crop: "50% 49%" },
-  { file: "fiber-on-rod", caption: "Fibers on a support rod", alt: "A gloved hand holds a fiber-wrapped tube on a rod", crop: "50% 66%" },
-  { file: "fiber-wrap", caption: "Close-up of the fiber wrap", alt: "Closely spaced fiber loops around a hand-held cylinder", crop: "50% 72%" },
+  { file: "fiber-winding-rig", caption: "Fiber winding rig", alt: "Fiber winding machine guiding string onto a silicone tube", crop: "50% 51%" },
+  { file: "silicone-demolding", caption: "Removing the silicone mold", alt: "Hands peeling a clear sleeve off a silicone casting", crop: "50% 49%" },
+  { file: "fiber-on-rod", caption: "Close-up of the fiber wrap", alt: "A gloved hand holds a fiber-wrapped tube on a rod", crop: "50% 66%" },
   { file: "molded-tube", caption: "Molded silicone tube", alt: "A hand holds a pale ribbed silicone tube horizontally", crop: "50% 50%" },
   { file: "silicone-sample-pair", caption: "Two silicone samples", alt: "Clear and orange ribbed silicone samples laid side by side", crop: "50% 42%" },
   { file: "actuators-with-fittings", caption: "Actuators with end fittings", alt: "Two actuators with fittings attached at both ends", crop: "50% 56%" },
