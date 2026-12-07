@@ -1,33 +1,17 @@
 import { useId } from "react";
 
 const steps = [
-  { title: "First pour", label: "Liquid silicone pours into the gap between a ribbed outer mold and an inner core." },
+  { title: "First mold", label: "A smaller open mold shell sits inside the ribbed outer shell, leaving a gap between them." },
   { title: "Place the string", label: "String follows the molded grooves on the upright silicone tube." },
-  { title: "Second pour", label: "More silicone pours into the gap between the wrapped tube and a larger outer mold." },
+  { title: "Second mold", label: "The wrapped silicone tube sits inside a larger mold, leaving space for the second pour." },
 ] as const;
-
-function PourBottle() {
-  return (
-    <g strokeLinejoin="round">
-      <path d="M113 62C119 70 119 78 113 88S111 102 113 110" fill="none" stroke="#c4f4f5" strokeWidth="3.6" strokeLinecap="round" />
-      <ellipse cx="113" cy="110" rx="7" ry="2" fill="#c4f4f5" />
-      <g transform="translate(92 41) rotate(133)">
-        <path d="M-6-17V-24H6V-17L12-13Q16-10 16-4V19Q16 23 12 23H-12Q-16 23-16 19V-4Q-16-10-12-13Z" fill="#d8e4e9" stroke="#f0f6f8" strokeWidth="1.2" />
-        <path d="M-5-29H5V-24H-5Z" fill="#607b90" stroke="#a5bece" />
-        <path d="M-10-5V16" stroke="#f3fafb" strokeWidth="2" strokeLinecap="round" />
-      </g>
-    </g>
-  );
-}
 
 function ProcessIllustration({ step, label }: { step: number; label: string }) {
   const gradientId = useId();
-  const pouring = step !== 1;
-  const coreRadius = step === 0 ? 23 : 29;
-  const left = 75 - coreRadius;
+  const hasMold = step !== 1;
 
   return (
-    <svg viewBox="0 0 150 226" role="img" aria-label={label}>
+    <svg viewBox="0 43 150 173" role="img" aria-label={label}>
       <defs>
         <linearGradient id={gradientId}>
           <stop offset="0" stopColor="#7396ae" />
@@ -35,7 +19,7 @@ function ProcessIllustration({ step, label }: { step: number; label: string }) {
           <stop offset="1" stopColor="#87a8bd" />
         </linearGradient>
       </defs>
-      {pouring && (
+      {hasMold && (
         <g stroke="#95b8cf" strokeWidth="1.3">
           <path d="M24 88V186A51 14 0 0 0 126 186V88Z" fill="#213e54" fillOpacity="0.76" />
           <ellipse cx="75" cy="88" rx="51" ry="14" fill="#203b51" />
@@ -45,9 +29,19 @@ function ProcessIllustration({ step, label }: { step: number; label: string }) {
           ))}
         </g>
       )}
-      <rect x={left} y="80" width={coreRadius * 2} height="104" fill={`url(#${gradientId})`} />
-      <ellipse cx="75" cy="184" rx={coreRadius} ry="9" fill={`url(#${gradientId})`} />
-      <ellipse cx="75" cy="80" rx={coreRadius} ry="9" fill={step === 0 ? "#8eaec2" : "#c4d6e0"} />
+      {step === 0 ? (
+        <g stroke="#a5c8db" strokeWidth="1.3">
+          <path d="M52 78V184A23 8 0 0 0 98 184V78Z" fill="#213e54" fillOpacity="0.85" />
+          <ellipse cx="75" cy="78" rx="23" ry="8" fill="#203b51" />
+          <ellipse cx="75" cy="78" rx="19" ry="5.5" fill="#172f44" strokeOpacity="0.65" />
+        </g>
+      ) : (
+        <>
+          <rect x="46" y="80" width="58" height="104" fill={`url(#${gradientId})`} />
+          <ellipse cx="75" cy="184" rx="29" ry="9" fill={`url(#${gradientId})`} />
+          <ellipse cx="75" cy="80" rx="29" ry="9" fill="#c4d6e0" />
+        </>
+      )}
       {step !== 0 && (
         <g fill="none" strokeLinecap="round">
           {[91, 108, 125, 142, 159, 176].map(y => {
@@ -60,20 +54,12 @@ function ProcessIllustration({ step, label }: { step: number; label: string }) {
             );
           })}
           {step === 1 && (
-            <>
-              <path d="M19 59C42 58 44 74 46 91" stroke="#ffbd82" strokeWidth="2.6" />
-              <path d="M47 62L59 73M52 73H59V66" stroke="#bbd9e7" strokeWidth="1.5" />
-            </>
+            <path d="M19 59C42 58 44 74 46 91" stroke="#ffbd82" strokeWidth="2.6" />
           )}
         </g>
       )}
-      {pouring && (
-        <>
-          <path d="M24 110A51 14 0 0 0 126 110V186A51 14 0 0 1 24 186Z" fill="#86e1e9" fillOpacity="0.27" />
-          <path d="M24 110A51 14 0 0 0 126 110" fill="none" stroke="#a7eef2" strokeOpacity="0.8" strokeWidth="1.3" />
-          <path d="M24 88A51 14 0 0 0 126 88V186A51 14 0 0 1 24 186Z" fill="#7ba6bf" fillOpacity="0.16" stroke="#a5c8db" strokeWidth="1.25" />
-          <PourBottle />
-        </>
+      {hasMold && (
+        <path d="M24 88A51 14 0 0 0 126 88V186A51 14 0 0 1 24 186Z" fill="#7ba6bf" fillOpacity="0.16" stroke="#a5c8db" strokeWidth="1.25" />
       )}
     </svg>
   );
