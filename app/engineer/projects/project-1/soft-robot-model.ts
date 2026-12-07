@@ -14,7 +14,7 @@ export function introScanState(seconds: number) {
 type MotionKind = "left" | "extend" | "cw";
 type FiberSegment = { from: ArrowPoint; to: ArrowPoint; t: number };
 type CachedPose = { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[]; axis: ArrowPoint[]; fibers: FiberSegment[] };
-type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean; departure?: number; assembly?: { join: number; motion: number; slot: number } };
+type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean; departure?: number; blueprint?: boolean; assembly?: { join: number; motion: number; slot: number; spin?: number } };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
@@ -88,7 +88,7 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
   }));
 }
 
-export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0, assemblySeconds = 0, assemblyOptions: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean } = {}) {
+export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0, assemblySeconds = 0, assemblyOptions: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean; spin?: number } = {}) {
   ctx.clearRect(0, 0, width, height);
   const stage = progress * 4;
   const activation = ease(stage);
@@ -144,7 +144,7 @@ export function twistDepartureState(progress: number) {
     hardwareFade: ease((t - 0.28) / 0.27), others: 1 - ease(t / 0.4) };
 }
 
-function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number, options: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean }) {
+function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number, options: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean; spin?: number }) {
   const scene: Primitive[] = [];
   const hoses: (() => void)[] = [];
   const kinds: MotionKind[] = ["left", "cw", "extend"];
@@ -155,20 +155,21 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
     if (opacity > 0) drawActuator(ctx, width, height, 5, {
       kind: kinds[slot], activation: 1, x: [0.17, 0.5, 0.83][slot], y: 0.48,
       scale: width < 420 ? 0.36 : 0.43, opacity, opening: 0, inlet: options.showInlet !== false,
-      departure: slot === 1 ? departing : undefined, assembly: { join, motion, slot },
+      departure: slot === 1 ? departing : undefined, blueprint: options.blueprint,
+      assembly: { join, motion, slot, spin: options.spin },
     }, scene, hoses);
   }
   scene.sort((a, b) => a.depth - b.depth);
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (options.blueprint) {
     for (const primitive of scene) {
-      if (!primitive.blueprint || (primitive.opacity ?? 1) === 0) continue;
-      ctx.globalAlpha = (primitive.opacity ?? 1) * (primitive.overlay ? 0.7 : primitive.width ? 0.62 : 0.32);
+      if (!primitive.blueprint || primitive.overlay || (primitive.opacity ?? 1) === 0) continue;
+      ctx.globalAlpha = (primitive.opacity ?? 1) * (primitive.width ? 0.62 : 0.32);
       ctx.beginPath();
       primitive.points.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
       if (!primitive.width) ctx.closePath();
-      ctx.strokeStyle = primitive.overlay ? '#b9f2fa' : '#e0eff5';
-      ctx.lineWidth = primitive.overlay ? 3.5 : 3;
+      ctx.strokeStyle = '#e0eff5';
+      ctx.lineWidth = 3;
       ctx.stroke();
     }
     ctx.restore();
@@ -333,7 +334,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const highlightAt = (t: number, normal: number) => mix(normal,
     scan.opacity * Math.exp(-(((t - scan.position) / 0.17) ** 2)), opening);
   const pitch = mix(0.29, 0.42, join);
-  const yaw = mix(0.41, 0.25, pose.opening);
+  const yaw = mix(0.41, 0.25, pose.opening) + (pose.assembly?.spin ?? 0);
 
   function center(t: number): Point {
     if (Math.abs(bend) < 0.001) return { x: 0, y: length * t, z: 0 };
@@ -430,7 +431,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   // Two individual counter-wound threads. Shallow pitch resembles the prototype.
   const windings = pose.kind === "cw" ? [1] : [-1, 1];
   const turns = twistDirection ? mix(pose.mount === false ? 5 : 8, 5, departure.hardwareFade) : 15;
-  for (const direction of windings) {
+  for (const direction of pose.blueprint ? [] : windings) {
     const samples = pose.assembly ? 420 : 600;
     for (let i = 0; i < samples; i++) {
       const a = i / samples; const b = (i + 1) / samples;
@@ -448,7 +449,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     }
   }
   // Three parallel strands on the same, shorter side: this is not a central rod.
-  if (pose.kind === "left") for (const phi of [2.38, 2.54, 2.7]) {
+  if (!pose.blueprint && pose.kind === "left") for (const phi of [2.38, 2.54, 2.7]) {
     for (let i = 0; i < 110; i++) {
       const highlight = highlightAt((i + 0.5) / 110, 0.9);
       if (facesCamera((i + 0.5) / 110, phi)) add([fiberSurface(i / 110, phi, 1.4), fiberSurface((i + 1) / 110, phi, 1.4)], `rgba(246,184,132,${mix(0.35, 0.12, opening) + highlight * 0.65})`, 1.05 + highlight * 0.65, true);

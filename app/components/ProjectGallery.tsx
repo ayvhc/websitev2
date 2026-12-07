@@ -206,7 +206,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
               <path className="blueprint-folder-title-rule" d="M14 181H286" />
               <path className="blueprint-folder-detail" d="M31 26H65" />
             </svg>
-            {project.id === 1 && <ProjectFolderPreview />}
+            {project.id === 1 && <ProjectFolderPreview active={active} />}
             <span className={`blueprint-folder-title ${project.title === "Coming soon..." ? "blueprint-folder-title--soon" : ""}`}>{project.title}</span>
           </button>
         ))}

@@ -153,9 +153,9 @@
 .blueprint-folder-preview {
   position: absolute;
   left: 5%;
-  top: 18%;
+  top: 12%;
   width: 90%;
-  height: 63%;
+  height: 55%;
   opacity: 0.84;
   pointer-events: none;
 }
