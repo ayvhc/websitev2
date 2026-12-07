@@ -5,11 +5,11 @@ const mediaPath = "/images/soft-robot";
 const photos = [
   { file: "mold-shells", caption: "Resin-Printed Molds", alt: "Clear upright shells with ribbed walls", crop: "50% 52%" },
   { file: "fiber-winding-closeup", caption: "Conventional Fiber Winding System", alt: "Winding machine guiding string around a silicone tube on a support rod", crop: "50% 53%" },
-  { file: "silicone-demolding", caption: "Ecoflex 00-30 vs. 00-50", alt: "Hands peeling a clear sleeve off a silicone casting", crop: "50% 38%" },
-  { file: "fiber-on-rod", caption: "Fiber Reinforcement Process", alt: "A gloved hand holds a fiber-wrapped tube on a rod", crop: "50% 55%" },
-  { file: "molded-tube", caption: "Mold-Fabricated Silicone Actuator", alt: "A hand holds a pale ribbed silicone tube horizontally", crop: "50% 39%" },
+  { file: "silicone-demolding", caption: "Ecoflex 00-30 vs. 00-50", alt: "Hands peeling a clear sleeve off a silicone casting", crop: "50% 60%" },
+  { file: "fiber-on-rod", caption: "Fiber Reinforcement Process", alt: "A gloved hand holds a fiber-wrapped tube on a rod", crop: "50% 77%" },
+  { file: "molded-tube", caption: "Mold-Fabricated Silicone Actuator", alt: "A hand holds a pale ribbed silicone tube horizontally", crop: "50% 61%" },
   { file: "silicone-sample-pair", caption: "Molded vs. Wound Fiber Patterns", alt: "Clear and orange ribbed silicone samples laid side by side", crop: "50% 42%" },
-  { file: "actuators-with-fittings", caption: "Mold-Based vs. Conventional Actuators", alt: "Two actuators with fittings attached at both ends", crop: "50% 45%" },
+  { file: "actuators-with-fittings", caption: "Mold-Based vs. Conventional Actuators", alt: "Two actuators with fittings attached at both ends", crop: "50% 67%" },
   { file: "actuator-prototypes", caption: "Modular Soft Robotic Assemblies", alt: "Assorted actuator builds with different shapes and fiber patterns", crop: "50% 55%" },
 ];
 
