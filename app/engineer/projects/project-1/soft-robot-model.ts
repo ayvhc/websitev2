@@ -333,7 +333,8 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const highlightAt = (t: number, normal: number) => mix(normal,
     scan.opacity * Math.exp(-(((t - scan.position) / 0.17) ** 2)), opening);
   const pitch = mix(0.29, 0.42, join);
-  const yaw = mix(0.41, 0.25, pose.opening) + (pose.assembly?.spin ?? 0);
+  const yaw = mix(0.41, 0.25, pose.opening);
+  const horizontalTurn = pose.blueprint ? pose.assembly?.spin ?? 0 : 0;
 
   function center(t: number): Point {
     if (Math.abs(bend) < 0.001) return { x: 0, y: length * t, z: 0 };
@@ -355,10 +356,15 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     const localRadius = radius - rounding + extra;
     return framePoint(t, localRadius * Math.cos(phi), localRadius * Math.sin(phi));
   }
+  const turnCenter = pose.blueprint ? center(0.5) : { x: 0, y: 0, z: 0 };
   function project(p: Point): Point {
-    const x = p.x * Math.cos(yaw) + p.z * Math.sin(yaw);
-    const z = -p.x * Math.sin(yaw) + p.z * Math.cos(yaw);
-    return { x, y: -p.y * Math.cos(pitch) + z * Math.sin(pitch), z: p.y * Math.sin(pitch) + z * Math.cos(pitch) };
+    const relativeX = p.x - turnCenter.x;
+    const relativeY = p.y - turnCenter.y;
+    const turnedY = relativeY * Math.cos(horizontalTurn) - p.z * Math.sin(horizontalTurn);
+    const turnedZ = relativeY * Math.sin(horizontalTurn) + p.z * Math.cos(horizontalTurn);
+    const x = relativeX * Math.cos(yaw) + turnedZ * Math.sin(yaw);
+    const z = -relativeX * Math.sin(yaw) + turnedZ * Math.cos(yaw);
+    return { x, y: -turnedY * Math.cos(pitch) + z * Math.sin(pitch), z: turnedY * Math.sin(pitch) + z * Math.cos(pitch) };
   }
 
   const extent: Point[] = [];
@@ -376,8 +382,8 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const soloShiftY = pose.assembly
     ? height * 0.68 - project({ x: 0, y: -23, z: 0 }).y * scale
     : height * pose.y - (minY + maxY) / 2 * scale;
-  const shiftX = mix(mix(soloShiftX, width * 0.54, join), width * 0.5 - (minX + maxX) / 2 * scale, departure.travel);
-  const shiftY = mix(mix(soloShiftY, height * 0.72, join), height * 0.56 - (minY + maxY) / 2 * scale, departure.travel);
+  const shiftX = pose.blueprint ? width * 0.5 : mix(mix(soloShiftX, width * 0.54, join), width * 0.5 - (minX + maxX) / 2 * scale, departure.travel);
+  const shiftY = pose.blueprint ? height * 0.5 : mix(mix(soloShiftY, height * 0.72, join), height * 0.56 - (minY + maxY) / 2 * scale, departure.travel);
   const pivotX = shiftX + (minX + maxX) / 2 * scale;
   const pivotY = shiftY + (minY + maxY) / 2 * scale;
   const screen = (p: Point) => {
@@ -421,7 +427,8 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   if (pose.blueprint) {
     // The folder icon uses only the tube's two rims and its outside contours.
     for (const t of [0, 1]) add(Array.from({ length: 65 }, (_, j) => skinSurface(t, j / 64 * Math.PI * 2)), '#e0eff5', 2);
-    for (const phi of [yaw, yaw + Math.PI]) {
+    const silhouetteAngle = Math.atan2(Math.cos(horizontalTurn) * Math.sin(yaw), Math.cos(yaw));
+    for (const phi of [silhouetteAngle, silhouetteAngle + Math.PI]) {
       add(Array.from({ length: 49 }, (_, i) => skinSurface(i / 48, phi)), '#e0eff5', 2);
     }
   }
