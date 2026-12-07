@@ -3,8 +3,9 @@
 import { useLayoutEffect, useRef } from "react";
 import { drawSoftRobot } from "../engineer/projects/project-1/soft-robot-model";
 
-export function ProjectFolderPreview({ active }: { active: boolean }) {
+export function ProjectFolderPreview({ playing }: { playing: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const motionSeconds = useRef(3);
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
@@ -21,11 +22,12 @@ export function ProjectFolderPreview({ active }: { active: boolean }) {
     canvas.width = 300 * ratio;
     canvas.height = 154 * ratio;
     const start = performance.now();
+    const startingSeconds = motionSeconds.current;
     function draw() {
       if (!modelContext || !context || document.hidden) return;
-      const spin = active ? (performance.now() - start) / 18000 * Math.PI * 2 : 0;
-      drawSoftRobot(modelContext, 480, 480, 0.75, 0, 0, 3.75, {
-        showCaption: false, showInlet: false, blueprint: true, spin,
+      if (playing) motionSeconds.current = startingSeconds + (performance.now() - start) / 1000;
+      drawSoftRobot(modelContext, 480, 480, 0.75, 0, 0, motionSeconds.current, {
+        showCaption: false, showInlet: false, blueprint: true,
       });
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, 300, 154);
@@ -35,10 +37,10 @@ export function ProjectFolderPreview({ active }: { active: boolean }) {
       context.drawImage(model, 78, 63, 324, 390, -162, -195, 324, 390);
     }
     draw();
-    if (!active || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!playing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(draw, 50);
     return () => window.clearInterval(timer);
-  }, [active]);
+  }, [playing]);
 
   return <canvas ref={canvasRef} className="blueprint-folder-preview" aria-hidden="true" />;
 }

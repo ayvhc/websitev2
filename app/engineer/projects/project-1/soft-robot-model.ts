@@ -14,7 +14,7 @@ export function introScanState(seconds: number) {
 type MotionKind = "left" | "extend" | "cw";
 type FiberSegment = { from: ArrowPoint; to: ArrowPoint; t: number };
 type CachedPose = { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[]; axis: ArrowPoint[]; fibers: FiberSegment[] };
-type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean; departure?: number; blueprint?: boolean; assembly?: { join: number; motion: number; slot: number; spin?: number } };
+type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean; departure?: number; blueprint?: boolean; assembly?: { join: number; motion: number; slot: number } };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
@@ -88,7 +88,7 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
   }));
 }
 
-export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0, assemblySeconds = 0, assemblyOptions: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean; spin?: number } = {}) {
+export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0, assemblySeconds = 0, assemblyOptions: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean } = {}) {
   ctx.clearRect(0, 0, width, height);
   const stage = progress * 4;
   const activation = ease(stage);
@@ -144,7 +144,7 @@ export function twistDepartureState(progress: number) {
     hardwareFade: ease((t - 0.28) / 0.27), others: 1 - ease(t / 0.4) };
 }
 
-function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number, options: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean; spin?: number }) {
+function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number, options: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean }) {
   const scene: Primitive[] = [];
   const hoses: (() => void)[] = [];
   const kinds: MotionKind[] = ["left", "cw", "extend"];
@@ -156,7 +156,7 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
       kind: kinds[slot], activation: 1, x: [0.17, 0.5, 0.83][slot], y: 0.48,
       scale: width < 420 ? 0.36 : 0.43, opacity, opening: 0, inlet: options.showInlet !== false,
       departure: slot === 1 ? departing : undefined, blueprint: options.blueprint,
-      assembly: { join, motion, slot, spin: options.spin },
+      assembly: { join, motion, slot },
     }, scene, hoses);
   }
   scene.sort((a, b) => a.depth - b.depth);
@@ -334,7 +334,6 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     scan.opacity * Math.exp(-(((t - scan.position) / 0.17) ** 2)), opening);
   const pitch = mix(0.29, 0.42, join);
   const yaw = mix(0.41, 0.25, pose.opening);
-  const horizontalTurn = pose.blueprint ? pose.assembly?.spin ?? 0 : 0;
 
   function center(t: number): Point {
     if (Math.abs(bend) < 0.001) return { x: 0, y: length * t, z: 0 };
@@ -360,11 +359,9 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   function project(p: Point): Point {
     const relativeX = p.x - turnCenter.x;
     const relativeY = p.y - turnCenter.y;
-    const turnedY = relativeY * Math.cos(horizontalTurn) - p.z * Math.sin(horizontalTurn);
-    const turnedZ = relativeY * Math.sin(horizontalTurn) + p.z * Math.cos(horizontalTurn);
-    const x = relativeX * Math.cos(yaw) + turnedZ * Math.sin(yaw);
-    const z = -relativeX * Math.sin(yaw) + turnedZ * Math.cos(yaw);
-    return { x, y: -turnedY * Math.cos(pitch) + z * Math.sin(pitch), z: turnedY * Math.sin(pitch) + z * Math.cos(pitch) };
+    const x = relativeX * Math.cos(yaw) + p.z * Math.sin(yaw);
+    const z = -relativeX * Math.sin(yaw) + p.z * Math.cos(yaw);
+    return { x, y: -relativeY * Math.cos(pitch) + z * Math.sin(pitch), z: relativeY * Math.sin(pitch) + z * Math.cos(pitch) };
   }
 
   const extent: Point[] = [];
@@ -427,7 +424,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   if (pose.blueprint) {
     // The folder icon uses only the tube's two rims and its outside contours.
     for (const t of [0, 1]) add(Array.from({ length: 65 }, (_, j) => skinSurface(t, j / 64 * Math.PI * 2)), '#e0eff5', 2);
-    const silhouetteAngle = Math.atan2(Math.cos(horizontalTurn) * Math.sin(yaw), Math.cos(yaw));
+    const silhouetteAngle = yaw;
     for (const phi of [silhouetteAngle, silhouetteAngle + Math.PI]) {
       add(Array.from({ length: 49 }, (_, i) => skinSurface(i / 48, phi)), '#e0eff5', 2);
     }
