@@ -10,7 +10,7 @@ const photos = [
   { file: "molded-tube", caption: "Molded silicone tube", alt: "A hand holds a pale ribbed silicone tube horizontally", crop: "50% 50%" },
   { file: "silicone-samples", caption: "Two silicone samples", alt: "Pale and pink silicone samples laid side by side", crop: "50% 53%" },
   { file: "actuators-with-fittings", caption: "Actuators with end fittings", alt: "Two actuators with fittings attached at both ends", crop: "50% 56%" },
-  { file: "prototype-assortment", caption: "Prototype assortment", alt: "Assorted actuator builds with different shapes and fiber patterns", crop: "50% 55%" },
+  { file: "actuator-prototypes", caption: "Prototype assortment", alt: "Assorted actuator builds with different shapes and fiber patterns", crop: "50% 55%" },
 ];
 
 export function ProjectMediaGallery({ active }: { active: boolean }) {
