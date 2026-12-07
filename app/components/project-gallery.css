@@ -152,10 +152,10 @@
 .blueprint-folder-title-rule { stroke-width: 0.65; opacity: 0.28; }
 .blueprint-folder-preview {
   position: absolute;
-  left: 5%;
-  top: 16%;
-  width: 90%;
-  height: 55%;
+  left: 1%;
+  top: 18%;
+  width: 98%;
+  height: 60%;
   opacity: 0.84;
   pointer-events: none;
 }
