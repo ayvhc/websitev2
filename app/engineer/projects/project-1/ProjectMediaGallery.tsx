@@ -23,7 +23,7 @@ export function ProjectMediaGallery({ active }: { active: boolean }) {
   return (
     <section className="robot-chapter robot-gallery" aria-labelledby="robot-gallery-heading">
       <p className="robot-chapter-index"><span>07</span> / PROTOTYPING</p>
-      <h2 id="robot-gallery-heading">From Concept to Physical Prototype</h2>
+      <h2 id="robot-gallery-heading">Design to Reality</h2>
       <div className="robot-gallery-layout">
         <div className="robot-gallery-photos">
           {photos.map(({ file, caption, alt, crop }) => (

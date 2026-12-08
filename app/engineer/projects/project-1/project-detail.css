@@ -33,14 +33,24 @@
 .robot-stage-top { position: fixed; top: 12%; right: clamp(1.5rem, 7vw, 7rem); z-index: 4; color: #a4bbcf; font: 0.62rem var(--font-geist-mono), monospace; letter-spacing: 0.08em; }
 .robot-stage-grid { position: absolute; inset: 15% -5% 18%; z-index: -1; background-image: radial-gradient(circle, rgba(205,229,248,0.25) 0.65px, transparent 1px); background-size: 24px 24px; mask-image: radial-gradient(ellipse, #000 20%, transparent 72%); }
 .robot-canvas { opacity: var(--molding-canvas-opacity, 1); position: absolute; top: 17%; left: 0; width: 100%; height: 60%; }
-.robot-stage-caption { opacity: var(--molding-canvas-opacity, 1); position: absolute; bottom: 16%; left: 7%; right: 4%; }
+.robot-legend-overlay {
+  position: fixed;
+  z-index: 4;
+  bottom: 16%;
+  inset-inline: 0;
+  width: min(1600px, 100%);
+  margin-inline: auto;
+  padding-inline: clamp(1.5rem, 6vw, 6rem);
+  display: grid;
+  grid-template-columns: 44% 56%;
+  pointer-events: none;
+}
+.robot-legend-overlay .robot-legend { grid-column: 2; margin-inline: 7% 4%; }
 .robot-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem 1.1rem; font: 0.58rem var(--font-geist-mono), monospace; color: #acc1d1; }
 .robot-legend > span { display: flex; align-items: center; gap: 0.4rem; transition: color 250ms ease; }
 .robot-legend > span::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #bdcedb; }
 .robot-legend .robot-key-wrap::before { background: #8be5f0; }
 .robot-legend .robot-key-backbone::before { background: #f6b884; }
-.robot-legend .robot-key-rod::before { background: #8aa7bb; }
-.robot-legend .is-emphasized { color: #f0f5f8; }
 .robot-story-progress { position: absolute; right: -3%; top: 35%; height: 25%; width: 1px; background: #ffffff1a; }
 .robot-story-progress > span { display: block; height: 100%; width: 100%; background: #b6cedf; transform: scaleY(0); transform-origin: top; }
 .robot-stage-count { position: fixed; bottom: 9%; right: clamp(1.5rem, 7vw, 7rem); z-index: 4; color: #a3bcd1; font: 0.6rem var(--font-geist-mono), monospace; }
@@ -52,7 +62,8 @@
   .robot-stage-top { top: 17%; left: auto; right: 1.5rem; }
   .robot-canvas { top: 15%; height: 70%; }
   .robot-stage-grid { inset: 12% 0 8%; }
-  .robot-stage-caption { bottom: 4%; left: 1.5rem; right: 1.5rem; }
+  .robot-legend-overlay { display: block; bottom: auto; top: max(46.08svh, 307.2px); padding-inline: 1.5rem; transform: translateY(-100%); }
+  .robot-legend-overlay .robot-legend { margin-inline: 0; }
   .robot-legend { font-size: 0.5rem; gap: 0.7rem; }
   .robot-stage-count, .robot-story-progress { display: none; }
   .robot-chapter { min-height: 68svh; padding: 2.5rem 0 5.5rem; justify-content: center; }

@@ -10,8 +10,8 @@ const chapters = [
   { label: "THE MECHANISM", title: "Turning Air Pressure into Motion", text: "As air enters the silicone chamber, the body naturally expands. Embedded fibers restrict expansion in specific directions, forcing the structure to bend in a controlled manner.", visual: "Pressure becomes directional motion", detail: "Air enters through the small inlet at the base as the actuator bends toward its constrained side." },
   { label: "MOTION DESIGN", title: "Programming Motion Through Fiber Patterns", text: "By changing the orientation and arrangement of the reinforcing fibers, the same silicone structure can achieve three degrees of freedom: bending, twisting, and extension.", visual: "Three ways to turn air into motion", detail: "Three actuators sit side by side to show bending, twisting, and extension. Bright cyan arrows show the bending direction, rotation, and upward extension." },
   { label: "MODULAR SYSTEMS", title: "Combining Motions into Complex Systems", text: "Individual soft robotic modules can be connected, combining different types of motion to create flexible, multifunctional robotic systems.", visual: "Bend, twist, and extend together", detail: "The three actuators gather into a triangular honeycomb bundle. Hexagonal connectors join their tops and bases. The connected assembly bends, twists, and lengthens together." },
-  { label: "THE MANUFACTURING CHALLENGE", title: "The Limitations of Fiber Winding", text: "Conventional fabrication relies on mechanically winding fibers around a rubber tube and applying multiple layers of adhesive. The process takes days and makes complex reinforcement patterns difficult to reproduce consistently. Removing the structure from its metal support rod can further distort the fiber arrangement, resulting in irregular and misaligned reinforcement patterns.", visual: "Laying the fiber pattern", detail: "The front Twist module separates from the bundle while the other modules fade. That same tube moves to the center and turns horizontal. Its mount and air pipe disappear. Once the tube has settled, the supporting rod appears together with the winding head. A mechanical fiber guide travels above the tube as its string is highlighted from left to right. The guide and string fade out at the right end, then the guide fades in again on the left." },
-  { label: "MY CONTRIBUTION", title: "A New Approach to Soft Robot Manufacturing", text: "I developed a two-stage molding process using Ecoflex 00-50 silicone and custom-designed, resin-printed molds. Recessed grooves precisely define the fiber paths, allowing reinforcement patterns to be embedded directly into the silicone without conventional winding.", visual: "Two-stage molding", detail: "From left to right, two nested mold shells leave a gap for the first pour, string is seated in the cast grooves, and the wrapped tube sits inside a larger mold for the second pour." },
+  { label: "THE MANUFACTURING CHALLENGE", title: "The Limitations of Fiber Winding", text: "Conventional fiber winding requires multiple adhesive layers and days of fabrication. Removing the structure from its metal support rod often distorts the fiber patterns, reducing precision and repeatability.", visual: "Laying the fiber pattern", detail: "The front Twist module separates from the bundle while the other modules fade. That same tube moves to the center and turns horizontal. Its mount and air pipe disappear. Once the tube has settled, the supporting rod appears together with the winding head. A mechanical fiber guide travels above the tube as its string is highlighted from left to right. The guide and string fade out at the right end, then the guide fades in again on the left." },
+  { label: "MY CONTRIBUTION", title: "A New Approach to Soft Robot Manufacturing", text: "I developed a two-stage molding process using Ecoflex 00-50 and resin-printed molds with recessed grooves to precisely embed fiber patterns into silicone.", visual: "Two-stage molding", detail: "From left to right, two nested mold shells leave a gap for the first pour, string is seated in the cast grooves, and the wrapped tube sits inside a larger mold for the second pour." },
 ];
 // The gallery follows the illustrated chapters and has its own scroll snap.
 const finalChapter = chapters.length;
@@ -115,6 +115,13 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
   return (
     <div className="project-detail-scroll" ref={scroll}>
       {backLink}
+      <div className="robot-legend-overlay">
+        <div className="robot-legend" role="group" aria-label="Model colors">
+          <span className="robot-key-body">Silicone Body</span>
+          <span className="robot-key-wrap">Reinforcing Fibers</span>
+          <span className="robot-key-backbone">Backbone Fibers</span>
+        </div>
+      </div>
       <span className="robot-stage-top">GAZZOLA LAB · UIUC</span>
       <span className="robot-stage-count" aria-hidden="true">0{chapter + 1} / 0{finalChapter + 1}</span>
       <div className="soft-robot-story">
@@ -139,9 +146,6 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
           <div className="robot-stage-grid" aria-hidden="true" />
           <MoldingDiagram active={chapter === 5} />
           <canvas ref={canvas} aria-hidden={chapter >= 5} className="robot-canvas" role="img" aria-label={activeChapter && `Three-dimensional actuator illustration: ${activeChapter.visual}. ${activeChapter.detail}`} />
-          <div className="robot-stage-caption" aria-hidden={chapter >= 5}>
-            <div className="robot-legend" aria-label="Model colors"><span className="robot-key-body">Silicone</span><span className={`robot-key-wrap ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter === 0 ? "Fibers" : chapter >= 2 ? "Fiber pattern" : "Opposing wraps"}</span>{chapter !== 0 && <span className={`${chapter >= 3 ? "robot-key-rod" : "robot-key-backbone"} ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter === 4 ? "Supporting rod" : chapter === 3 ? "End plates" : "Backbone"}</span>}</div>
-          </div>
           <div className="robot-story-progress" aria-hidden="true"><span ref={progressFill} /></div>
         </aside>
       </div>
