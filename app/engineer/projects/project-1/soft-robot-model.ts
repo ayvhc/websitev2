@@ -14,13 +14,15 @@ export function introScanState(seconds: number) {
 type MotionKind = "left" | "extend" | "cw";
 type FiberSegment = { from: ArrowPoint; to: ArrowPoint; t: number };
 type FiberSampler = (t: number, angle: number) => { point: ArrowPoint; visible: boolean };
-type CachedPose = { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[]; axis: ArrowPoint[]; fibers: FiberSegment[]; sampleFiber: FiberSampler };
+type Airflow = { elapsed: number; opacity: number };
+type FlowRenderer = (ctx: CanvasRenderingContext2D, flow: Airflow) => void;
+type CachedPose = { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[]; axis: ArrowPoint[]; fibers: FiberSegment[]; sampleFiber: FiberSampler; drawFlow: FlowRenderer };
 type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean; departure?: number; blueprint?: boolean; assembly?: { join: number; motion: number; slot: number } };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
 const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<string, CachedPose> }>();
-function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1, options: { rotation?: number; arrows?: number; rod?: number; winding?: number; windingOpacity?: number; demolding?: { distortion: number; spin: number; stretch: number }; rodOnly?: boolean } = {}) {
+function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1, options: { rotation?: number; arrows?: number; rod?: number; winding?: number; windingOpacity?: number; demolding?: { distortion: number; spin: number; stretch: number }; rodOnly?: boolean; airflow?: Airflow } = {}) {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   let cache = poseCaches.get(ctx);
   if (!cache || cache.width !== width || cache.height !== height || cache.ratio !== ratio) {
@@ -35,7 +37,7 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
     const layer = image.getContext("2d")!;
     layer.scale(ratio, ratio); layer.translate(0, height * 0.2);
     const geometry = drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 });
-    cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow, axis: geometry.axis, fibers: geometry.fibers, sampleFiber: geometry.sampleFiber };
+    cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow, axis: geometry.axis, fibers: geometry.fibers, sampleFiber: geometry.sampleFiber, drawFlow: geometry.drawFlow };
     cache.images.set(key, cached);
   }
   ctx.save(); ctx.globalAlpha = pose.opacity;
@@ -97,6 +99,12 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
     }
     ctx.stroke(); ctx.restore();
   }
+  if (options.airflow) {
+    ctx.save();
+    ctx.translate(-width * 0.5, -height * 0.48);
+    cached.drawFlow(ctx, options.airflow);
+    ctx.restore();
+  }
   // Draw annotations separately so their stroke and arrowheads stay legible
   // even when the cached model shrinks into the three-specimen display.
   ctx.globalAlpha *= (pose.kind === "left" ? alignment : 1) * (options.arrows ?? 1);
@@ -118,7 +126,7 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
   }));
 }
 
-export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0, assemblySeconds = 0, assemblyOptions: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean } = {}) {
+export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0, assemblySeconds = 0, assemblyOptions: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean } = {}, airflow?: Airflow) {
   ctx.clearRect(0, 0, width, height);
   const stage = progress * 4;
   const activation = ease(stage);
@@ -133,7 +141,8 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     opening: 1 - activation, inlet: true,
   };
   if (stage <= 2 && original.opacity > 0) {
-    if (stage > 1) drawCachedPose(ctx, width, height, original, gallery);
+    if (stage > 1) drawCachedPose(ctx, width, height, original, gallery, { airflow });
+    else if (stage === 1 && airflow) drawSettledAirflow(ctx, width, height, original, airflow);
     else drawActuator(ctx, width, height, introSeconds, original, undefined, undefined, stage);
   }
   const appear = ease((gallery - 0.12) / 0.75);
@@ -400,6 +409,27 @@ function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height
   ctx.restore();
 }
 
+const settledAirflowFrames = new WeakMap<CanvasRenderingContext2D, {
+  width: number; height: number; ratio: number; image: HTMLCanvasElement; drawFlow: FlowRenderer;
+}>();
+
+function drawSettledAirflow(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, airflow: Airflow) {
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  let cached = settledAirflowFrames.get(ctx);
+  if (!cached || cached.width !== width || cached.height !== height || cached.ratio !== ratio) {
+    const image = document.createElement("canvas");
+    image.width = Math.ceil(width * ratio);
+    image.height = Math.ceil(height * ratio);
+    const layer = image.getContext("2d")!;
+    layer.scale(ratio, ratio);
+    const { drawFlow } = drawActuator(layer, width, height, 0, pose, undefined, undefined, 1);
+    cached = { width, height, ratio, image, drawFlow };
+    settledAirflowFrames.set(ctx, cached);
+  }
+  ctx.drawImage(cached.image, 0, 0, cached.image.width / ratio, cached.image.height / ratio);
+  cached.drawFlow(ctx, airflow);
+}
+
 function drawAirParticle(ctx: CanvasRenderingContext2D, point: ArrowPoint, radius: number, opacity: number) {
   if (opacity <= 0 || radius <= 0) return;
   ctx.fillStyle = `rgba(105,201,255,${opacity * 0.25})`;
@@ -658,15 +688,52 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       ctx.strokeStyle = primitive.color; ctx.lineWidth = 0.65; ctx.stroke();
     }
   }
+  const port = screen(project(framePoint(0, 0, 62.1, -12)));
+  const hosePoint = (x: number, y: number) => ({
+    x: port.x + (x * Math.cos(departure.rotation) - y * Math.sin(departure.rotation)) * scale,
+    y: port.y + (x * Math.sin(departure.rotation) + y * Math.cos(departure.rotation)) * scale,
+  });
+  const control1 = hosePoint(7, 6);
+  const control2 = hosePoint(21, 12);
+  const tip = hosePoint(23, 29);
+  function inletPoint(phase: number) {
+    const t = 1 - phase;
+    return {
+      x: phase ** 3 * port.x + 3 * phase * phase * t * control1.x + 3 * phase * t * t * control2.x + t ** 3 * tip.x,
+      y: phase ** 3 * port.y + 3 * phase * phase * t * control1.y + 3 * phase * t * t * control2.y + t ** 3 * tip.y,
+    };
+  }
+  function drawFlow(layer: CanvasRenderingContext2D, { elapsed, opacity }: Airflow) {
+    if (opacity <= 0) return;
+    layer.save();
+    layer.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const phase = (elapsed * (1.55 + i * 0.09) + i / 4) % 1;
+      const fade = ease(phase / 0.15) * ease((1 - phase) / 0.15);
+      drawAirParticle(layer, inletPoint(phase), scale * 0.75, opacity * fade * 0.72);
+    }
+    for (let i = 0; i < 19; i++) {
+      const phase = (elapsed * (0.56 + (i % 6) * 0.065) + i / 19) % 1;
+      const fade = ease(phase / 0.09) * (1 - ease((phase - 0.74) / 0.26));
+      const angle = i * 2.39996 + phase * (0.45 + (i % 3) * 0.2);
+      const radial = radius * (0.12 + (i % 7) * 0.052) * (1 + 0.28 * ease((phase - 0.6) / 0.4));
+      const chamberPoint = (p: number) => screen(project(framePoint(
+        0.04 + p * 0.89, Math.cos(angle) * radial, Math.sin(angle) * radial,
+      )));
+      const point = chamberPoint(phase);
+      const tail = chamberPoint(Math.max(0, phase - 0.03));
+      const alpha = opacity * fade;
+      layer.strokeStyle = `rgba(129,215,255,${alpha * 0.25})`;
+      layer.lineWidth = Math.min(1.3, scale * 1.5);
+      layer.beginPath();
+      layer.moveTo(tail.x, tail.y);
+      layer.lineTo(point.x, point.y);
+      layer.stroke();
+      drawAirParticle(layer, point, Math.min(1.6, scale * (1.2 + (i % 4) * 0.2)), alpha * 0.74);
+    }
+    layer.restore();
+  }
   if (inletOpacity > 0) {
-    const port = screen(project(framePoint(0, 0, 62.1, -12)));
-    const hosePoint = (x: number, y: number) => ({
-      x: port.x + (x * Math.cos(departure.rotation) - y * Math.sin(departure.rotation)) * scale,
-      y: port.y + (x * Math.sin(departure.rotation) + y * Math.cos(departure.rotation)) * scale,
-    });
-    const control1 = hosePoint(7, 6);
-    const control2 = hosePoint(21, 12);
-    const tip = hosePoint(23, 29);
     const drawHose = () => {
       ctx.save();
       ctx.globalAlpha = pose.opacity * inletOpacity;
@@ -683,12 +750,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       const stream = intake * (1 - ease((air - 0.9) / 0.1));
       if (stream > 0) for (let i = 0; i < 6; i++) {
         const phase = (air * 4.6 + i / 6) % 1;
-        const t = 1 - phase;
-        const u = phase;
-        const point = {
-          x: u ** 3 * port.x + 3 * u * u * t * control1.x + 3 * u * t * t * control2.x + t ** 3 * tip.x,
-          y: u ** 3 * port.y + 3 * u * u * t * control1.y + 3 * u * t * t * control2.y + t ** 3 * tip.y,
-        };
+        const point = inletPoint(phase);
         const alpha = stream * ease(phase / 0.15) * ease((1 - phase) / 0.15);
         drawAirParticle(ctx, point, scale * 0.8, alpha);
       }
@@ -707,7 +769,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
         : surface(0.62, mix(2.65, 0.2, t), 17);
     return screen(project(point));
   });
-  return { baseY: screen(project({ x: 0, y: -23, z: 0 })).y, arrow, fibers, sampleFiber: (t: number, angle: number) => ({
+  return { baseY: screen(project({ x: 0, y: -23, z: 0 })).y, arrow, fibers, drawFlow, sampleFiber: (t: number, angle: number) => ({
     point: screen(project(fiberSurface(t, angle, 0.7))),
     visible: facesCamera(t, angle),
   }), axis: [screen(project(framePoint(0, 0, 0))), screen(project(framePoint(1, 0, 0)))] };

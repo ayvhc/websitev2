@@ -34,6 +34,8 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
     let displayed = 0; let target = 0;
     let windingStarted: number | null = null;
     let assemblyElapsed = 0;
+    let airflowElapsed = 0;
+    let lastAirflowFrame: number | null = null;
     let lastAssemblyFrame: number | null = null;
     let introStarted: number | null = document.documentElement.classList.contains("project-folder-transition") ? null : performance.now();
     function render() {
@@ -48,6 +50,18 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       const stage = p * finalChapter;
       const atAssembly = stage > 2.995 && stage < 3.005;
       const now = performance.now();
+      const hasAirflow = stage >= 1 && stage < 1.36 && !reduceMotion.matches && !document.hidden;
+      if (hasAirflow) {
+        if (lastAirflowFrame !== null) airflowElapsed += Math.min(now - lastAirflowFrame, 50) / 1000;
+        lastAirflowFrame = now;
+      } else {
+        lastAirflowFrame = null;
+        airflowElapsed = 0;
+      }
+      const airflow = hasAirflow ? {
+        elapsed: airflowElapsed,
+        opacity: ease(airflowElapsed / 0.65) * (1 - ease((stage - 1) / 0.36)),
+      } : undefined;
       if (atAssembly) {
         if (lastAssemblyFrame !== null) assemblyElapsed += (now - lastAssemblyFrame) / 1000;
         lastAssemblyFrame = now;
@@ -58,7 +72,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       if (atWinding && windingStarted === null) windingStarted = performance.now();
       if (stage < 4) windingStarted = null;
       const windingTime = reduceMotion.matches && atWinding ? manufacturingComparisonTime : windingStarted === null ? 0 : (performance.now() - windingStarted) / 1000;
-      if (stage < 5) drawSoftRobot(context!, width, height, Math.min(stage, 4) / 4, introTime, windingTime, assemblyTime, { showCaption: false });
+      if (stage < 5) drawSoftRobot(context!, width, height, Math.min(stage, 4) / 4, introTime, windingTime, assemblyTime, { showCaption: false }, airflow);
       else context!.clearRect(0, 0, width, height);
       container!.parentElement?.style.setProperty("--molding-progress", String(ease((stage - 4.4) / 0.6) * (1 - ease(stage - 5))));
       container!.parentElement?.style.setProperty("--molding-canvas-opacity", String(1 - ease((stage - 4) / 0.4)));
@@ -69,7 +83,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       if (progressFill.current) progressFill.current.style.transform = `scaleY(${displayed})`;
       const next = Math.min(finalChapter, Math.round(displayed * finalChapter));
       if (currentChapter.current !== next) { currentChapter.current = next; setChapter(next); }
-      if (displayed !== target || ((stage < 0.24 || atAssembly || atWinding) && !reduceMotion.matches && !document.hidden)) frame = requestAnimationFrame(render);
+      if (displayed !== target || ((stage < 0.24 || hasAirflow || atAssembly || atWinding) && !reduceMotion.matches && !document.hidden)) frame = requestAnimationFrame(render);
     }
     function requestRender() { if (!frame) frame = requestAnimationFrame(render); }
     function onScroll() {
