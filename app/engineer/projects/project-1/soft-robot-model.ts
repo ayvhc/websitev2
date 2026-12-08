@@ -132,8 +132,8 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     opening: 1 - activation, inlet: true,
   };
   if (stage <= 2 && original.opacity > 0) {
-    if (stage >= 1) drawCachedPose(ctx, width, height, original, gallery);
-    else drawActuator(ctx, width, height, introSeconds, original);
+    if (stage > 1) drawCachedPose(ctx, width, height, original, gallery);
+    else drawActuator(ctx, width, height, introSeconds, original, undefined, undefined, stage);
   }
   const appear = ease((gallery - 0.12) / 0.75);
   if (stage > 2 && workshop < 1) drawAssembly(ctx, width, height, ease(stage - 2), assemblySeconds, workshop, assemblyOptions);
@@ -395,7 +395,19 @@ function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height
   ctx.restore();
 }
 
-function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose, scene?: Primitive[], hoses?: (() => void)[]) {
+function drawAirParticle(ctx: CanvasRenderingContext2D, point: ArrowPoint, radius: number, opacity: number) {
+  if (opacity <= 0 || radius <= 0) return;
+  ctx.fillStyle = `rgba(105,201,255,${opacity * 0.25})`;
+  ctx.beginPath();
+  ctx.arc(point.x, point.y, radius * 1.65, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = `rgba(199,239,255,${opacity * 0.92})`;
+  ctx.beginPath();
+  ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose, scene?: Primitive[], hoses?: (() => void)[], pneumaticProgress = 0) {
   ctx.save(); ctx.globalAlpha = pose.opacity;
   const pressure = pose.activation;
   const departure = twistDepartureState(pose.departure ?? 0);
@@ -495,7 +507,10 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     0.986, 0.991, 0.995, 0.998, 1];
   // Keep the skin opaque while rotating. Translucency is applied once to the
   // finished cached tube, rather than separately to overlapping mesh faces.
-  pieceOpacity = 1;
+  const air = clamp01(pneumaticProgress);
+  const intake = ease(air / 0.12);
+  const pressureGlow = ease((air - 0.12) / 0.5);
+  pieceOpacity = 1 - 0.48 * intake * (1 - 0.64 * ease((air - 0.82) / 0.18));
   for (let i = 0; !pose.blueprint && i < rings.length - 1; i++) {
     for (let j = 0; j < sides; j++) {
       const a = j / sides * Math.PI * 2;
@@ -514,6 +529,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       add(Array.from({ length: 49 }, (_, i) => skinSurface(i / 48, phi)), '#e0eff5', 2);
     }
   }
+  pieceOpacity = 1;
   const bottomCap = Array.from({ length: sides }, (_, j) => skinSurface(0, j / sides * Math.PI * 2));
   if (!pose.blueprint) add(bottomCap, '#587188');
   // A flat, solid elliptical end matches the original cylinder design.
@@ -598,7 +614,35 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     opacity: pose.opacity * (primitive.opacity ?? 1),
   })));
   else primitives.sort((a, b) => a.depth - b.depth);
+  if (pressureGlow > 0) {
+    ctx.save();
+    const spread = ease((air - 0.08) / 0.42);
+    for (let i = 0; i < 20; i++) {
+      const t = (i + 0.8) / 21;
+      const glow = screen(project(framePoint(t, 0, 0)));
+      const r = Math.min(radius * 0.78, length * Math.min(t, 1 - t) * 0.7) * scale;
+      const alpha = pressureGlow * ease((spread - t) / 0.18) * 0.21;
+      if (alpha <= 0) continue;
+      const light = ctx.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, r);
+      light.addColorStop(0, `rgba(108,202,255,${alpha})`);
+      light.addColorStop(1, 'rgba(108,202,255,0)');
+      ctx.fillStyle = light;
+      ctx.fillRect(glow.x - r, glow.y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 52; i++) {
+      const birth = 0.08 + i * 0.011;
+      const reach = ease((air - birth) / (0.17 + (i % 7) * 0.058));
+      const t = 0.025 + reach * (0.89 * ((i * 29) % 53) / 53);
+      const angle = i * 2.39996 + 0.8 * reach;
+      const offset = radius * (0.14 + (i % 9) * 0.059);
+      const point = screen(project(framePoint(t, Math.cos(angle) * offset, Math.sin(angle) * offset)));
+      const alpha = ease((air - birth) / 0.08) * (1 - 0.82 * ease((air - 0.9) / 0.1));
+      drawAirParticle(ctx, point, Math.min(1.8, scale * (1.25 + (i % 4) * 0.22)), alpha);
+    }
+    ctx.restore();
+  }
   for (const primitive of scene ? [] : primitives) {
+    if (air > 0) ctx.globalAlpha = pose.opacity * (primitive.opacity ?? 1);
     ctx.beginPath();
     primitive.points.forEach((p, i) => { const q = screen(p); if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); });
     if (primitive.width) {
@@ -631,6 +675,18 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       ctx.strokeStyle = '#a9d9e7';
       ctx.lineWidth = 2 * scale;
       ctx.stroke();
+      const stream = intake * (1 - ease((air - 0.9) / 0.1));
+      if (stream > 0) for (let i = 0; i < 6; i++) {
+        const phase = (air * 4.6 + i / 6) % 1;
+        const t = 1 - phase;
+        const u = phase;
+        const point = {
+          x: u ** 3 * port.x + 3 * u * u * t * control1.x + 3 * u * t * t * control2.x + t ** 3 * tip.x,
+          y: u ** 3 * port.y + 3 * u * u * t * control1.y + 3 * u * t * t * control2.y + t ** 3 * tip.y,
+        };
+        const alpha = stream * ease(phase / 0.15) * ease((1 - phase) / 0.15);
+        drawAirParticle(ctx, point, scale * 0.8, alpha);
+      }
       ctx.restore();
     };
     if (hoses) hoses.push(drawHose);
