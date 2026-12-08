@@ -304,9 +304,6 @@ function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height
   ctx.beginPath();
   ctx.moveTo(headX - 4 * unit, contactY - 6 * unit); ctx.lineTo(headX - 2 * unit, contactY + 2 * unit);
   ctx.moveTo(headX + 4 * unit, contactY - 6 * unit); ctx.lineTo(headX + 2 * unit, contactY + 2 * unit); ctx.stroke();
-  ctx.globalAlpha = state.supportOpacity;
-  ctx.font = `${width < 420 ? 8 : 10}px monospace`; ctx.fillStyle = '#c5dce8'; ctx.textAlign = 'center';
-  ctx.fillText('FIBER WINDING', width * 0.5, height * 0.82);
   ctx.restore();
 }
 

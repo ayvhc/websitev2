@@ -3,15 +3,15 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MoldingDiagram } from "./MoldingDiagram";
 import { ProjectMediaGallery } from "./ProjectMediaGallery";
-import { clamp01, drawSoftRobot, ease, windingState } from "./soft-robot-model";
+import { clamp01, drawSoftRobot, ease } from "./soft-robot-model";
 
 const chapters = [
-  { label: "THE STRUCTURE", title: "Fiber-Reinforced Soft Robotics", text: "Embedded fiber patterns transform air pressure into controlled motion.", note: "", visual: "A sealed silicone chamber", detail: "A short highlight band travels up and down the circular wraps and vertical backbone together." },
-  { label: "The pressure", title: "Add air.\nCreate an imbalance.", text: "Air pushes against the chamber walls and sealed ends. The reinforced side resists lengthening, while the opposite side extends more. That difference turns expansion into bending.", note: "One chamber / Unequal extension", visual: "Pressure becomes directional motion", detail: "Air enters through the small inlet at the base as the actuator bends toward its constrained side." },
-  { label: "The possibilities", title: "One body.\nThree motions.", text: "Changing the fiber pattern changes how the soft actuator responds to air. The same idea can produce bending, twisting, or extension.", note: "Bend / Twist / Extend", visual: "Three ways to turn air into motion", detail: "Three actuators sit side by side to show bending, twisting, and extension. Bright cyan arrows show the bending direction, rotation, and upward extension." },
-  { label: "The assembly", title: "Three modules.\nOne moving system.", text: "Bring the actuators together side by side. Interlocking hexagonal connections at both ends hold them as one assembly, combining bending, twisting, and extension in a single motion.", note: "Honeycomb connections / Combined motion", visual: "Bend, twist, and extend together", detail: "The three actuators gather into a triangular honeycomb bundle. Hexagonal connectors join their tops and bases. The connected assembly bends, twists, and lengthens together." },
-  { label: "The winding", title: "Place the fibers.\nGuide the motion.", text: "A supporting rod holds the silicone tube while a moving guide lays the string along its surface. Follow the winding head as the fiber path lights up from one end to the other.", note: "Supporting rod / Traveling fiber guide", visual: "Laying the fiber pattern", detail: "The front Twist module separates from the bundle while the other modules fade. That same tube moves to the center and turns horizontal. Its mount and air pipe disappear. Once the tube has settled, the supporting rod appears together with the winding head. A mechanical fiber guide travels above the tube as its string is highlighted from left to right. The guide and string fade out at the right end, then the guide fades in again on the left." },
-  { label: "The molding", title: "Two pours.\nOne embedded pattern.", text: "The first casting builds the fiber path into the silicone itself. String is placed into those grooves, then a second molding step encloses it in a fresh silicone layer.", note: "Mold the pattern → place the string → mold again", visual: "Two-stage molding", detail: "From left to right, two nested mold shells leave a gap for the first pour, string is seated in the cast grooves, and the wrapped tube sits inside a larger mold for the second pour." },
+  { label: "THE STRUCTURE", title: "An Air-Powered Soft Robot", text: "A hollow silicone cylinder reinforced with carefully arranged fibers. Unlike conventional rigid robots, this structure moves by deforming its own body when pressurized with air.", visual: "A sealed silicone chamber", detail: "A short highlight band travels up and down the circular wraps and vertical backbone together." },
+  { label: "THE MECHANISM", title: "Turning Air Pressure into Motion", text: "As air enters the silicone chamber, the body naturally expands. Embedded fibers restrict expansion in specific directions, forcing the structure to bend in a controlled manner.", visual: "Pressure becomes directional motion", detail: "Air enters through the small inlet at the base as the actuator bends toward its constrained side." },
+  { label: "MOTION DESIGN", title: "Programming Motion Through Fiber Patterns", text: "By changing the orientation and arrangement of the reinforcing fibers, the same silicone structure can achieve three degrees of freedom: bending, twisting, and extension.", visual: "Three ways to turn air into motion", detail: "Three actuators sit side by side to show bending, twisting, and extension. Bright cyan arrows show the bending direction, rotation, and upward extension." },
+  { label: "MODULAR SYSTEMS", title: "Combining Motions into Complex Systems", text: "Individual soft robotic modules can be connected, combining different types of motion to create flexible, multifunctional robotic systems.", visual: "Bend, twist, and extend together", detail: "The three actuators gather into a triangular honeycomb bundle. Hexagonal connectors join their tops and bases. The connected assembly bends, twists, and lengthens together." },
+  { label: "THE MANUFACTURING CHALLENGE", title: "The Limitations of Fiber Winding", text: "Conventional fabrication relies on mechanically winding fibers around a rubber tube and applying multiple layers of adhesive. The process takes days and makes complex reinforcement patterns difficult to reproduce consistently. Removing the structure from its metal support rod can further distort the fiber arrangement, resulting in irregular and misaligned reinforcement patterns.", visual: "Laying the fiber pattern", detail: "The front Twist module separates from the bundle while the other modules fade. That same tube moves to the center and turns horizontal. Its mount and air pipe disappear. Once the tube has settled, the supporting rod appears together with the winding head. A mechanical fiber guide travels above the tube as its string is highlighted from left to right. The guide and string fade out at the right end, then the guide fades in again on the left." },
+  { label: "MY CONTRIBUTION", title: "A New Approach to Soft Robot Manufacturing", text: "I developed a two-stage molding process using Ecoflex 00-50 silicone and custom-designed, resin-printed molds. Recessed grooves precisely define the fiber paths, allowing reinforcement patterns to be embedded directly into the silicone without conventional winding.", visual: "Two-stage molding", detail: "From left to right, two nested mold shells leave a gap for the first pour, string is seated in the cast grooves, and the wrapped tube sits inside a larger mold for the second pour." },
 ];
 // The gallery follows the illustrated chapters and has its own scroll snap.
 const finalChapter = chapters.length;
@@ -19,7 +19,6 @@ const finalChapter = chapters.length;
 export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
   const scroll = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const pressureFill = useRef<HTMLSpanElement>(null);
   const progressFill = useRef<HTMLSpanElement>(null);
   const [chapter, setChapter] = useState(0);
   const currentChapter = useRef(0);
@@ -59,7 +58,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       if (atWinding && windingStarted === null) windingStarted = performance.now();
       if (stage < 3.9) windingStarted = null;
       const windingTime = reduceMotion.matches && atWinding ? 4 : windingStarted === null ? 0 : (performance.now() - windingStarted) / 1000;
-      if (stage < 5) drawSoftRobot(context!, width, height, Math.min(stage, 4) / 4, introTime, windingTime, assemblyTime);
+      if (stage < 5) drawSoftRobot(context!, width, height, Math.min(stage, 4) / 4, introTime, windingTime, assemblyTime, { showCaption: false });
       else context!.clearRect(0, 0, width, height);
       container!.parentElement?.style.setProperty("--molding-progress", String(ease((stage - 4.4) / 0.6) * (1 - ease(stage - 5))));
       container!.parentElement?.style.setProperty("--molding-canvas-opacity", String(1 - ease((stage - 4) / 0.4)));
@@ -67,7 +66,6 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       // Hold the middle view until the scroll into the final section.
       const backgroundView = 0.5 * ease(stage) + 0.5 * ease(stage - (finalChapter - 1));
       container!.parentElement?.style.setProperty("--robot-background-y", `${-backgroundView * container!.clientHeight}px`);
-      if (pressureFill.current) pressureFill.current.style.transform = `scaleX(${atWinding ? windingState(windingTime).wound : stage > 3 ? 1 - ease(stage - 3) : ease(stage)})`;
       if (progressFill.current) progressFill.current.style.transform = `scaleY(${displayed})`;
       const next = Math.min(finalChapter, Math.round(displayed * finalChapter));
       if (currentChapter.current !== next) { currentChapter.current = next; setChapter(next); }
@@ -102,7 +100,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       drawing.width = Math.round(width * ratio); drawing.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       // Paint synchronously so the folder transition captures the model too.
-      drawSoftRobot(context!, width, height, Math.min(displayed * finalChapter, 4) / 4, introStarted === null ? 0 : (performance.now() - introStarted) / 1000);
+      drawSoftRobot(context!, width, height, Math.min(displayed * finalChapter, 4) / 4, introStarted === null ? 0 : (performance.now() - introStarted) / 1000, 0, 0, { showCaption: false });
       onScroll();
     };
     const resize = new ResizeObserver(resizeDrawing);
@@ -117,6 +115,8 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
   return (
     <div className="project-detail-scroll" ref={scroll}>
       {backLink}
+      <span className="robot-stage-top">GAZZOLA LAB · UIUC</span>
+      <span className="robot-stage-count" aria-hidden="true">0{chapter + 1} / 0{finalChapter + 1}</span>
       <div className="soft-robot-story">
         <div className="robot-story-text">
           {chapters.map((item, index) => (
@@ -124,24 +124,25 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
               <p className="robot-chapter-index"><span>0{index + 1}</span> / {item.label}</p>
               {index === 0 ? <h1 id={`robot-chapter-${index}`}>{item.title}</h1> : <h2 id={`robot-chapter-${index}`}>{item.title}</h2>}
               <p className="robot-chapter-body">{item.text}</p>
-              {item.note && <p className="robot-chapter-note">{item.note}</p>}
               {index === 0 && <p className="robot-scroll-cue"><span aria-hidden="true">↓</span> Scroll to explore</p>}
-              {index === 4 && <p className="robot-model-note">Illustrative motion. Thread spacing and deformation are simplified to explain the mechanism.</p>}
+              {index === 5 && (
+                <dl className="robot-contribution-highlights">
+                  <div><dt>Faster</dt><dd>Reduced fabrication time</dd></div>
+                  <div><dt>More Precise</dt><dd>CAD-defined fiber placement</dd></div>
+                  <div><dt>More Flexible</dt><dd>Custom reinforcement geometries</dd></div>
+                </dl>
+              )}
             </section>
           ))}
         </div>
-        <aside className="robot-visual-stage" data-intro={chapter === 0} data-gallery={!activeChapter} aria-hidden={!activeChapter} aria-label="Scroll-driven actuator illustration">
-          <div className="robot-stage-top">{chapter !== 0 && <span>PROJECT 01</span>}<span>{chapter === 0 ? "GAZZOLA LAB · UIUC" : "SOFT ROBOTICS"}</span></div>
+        <aside className="robot-visual-stage" data-gallery={!activeChapter} aria-hidden={!activeChapter} aria-label="Scroll-driven actuator illustration">
           <div className="robot-stage-grid" aria-hidden="true" />
           <MoldingDiagram active={chapter === 5} />
           <canvas ref={canvas} aria-hidden={chapter >= 5} className="robot-canvas" role="img" aria-label={activeChapter && `Three-dimensional actuator illustration: ${activeChapter.visual}. ${activeChapter.detail}`} />
           <div className="robot-stage-caption" aria-hidden={chapter >= 5}>
-            {chapter !== 0 && <p className="robot-visual-caption">{activeChapter?.visual}</p>}
             <div className="robot-legend" aria-label="Model colors"><span className="robot-key-body">Silicone</span><span className={`robot-key-wrap ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter === 0 ? "Fibers" : chapter >= 2 ? "Fiber pattern" : "Opposing wraps"}</span>{chapter !== 0 && <span className={`${chapter >= 3 ? "robot-key-rod" : "robot-key-backbone"} ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter === 4 ? "Supporting rod" : chapter === 3 ? "End plates" : "Backbone"}</span>}</div>
-            {chapter !== 0 && <div className="robot-pressure"><span>{chapter === 4 ? "Fabrication" : "Air pressure"}</span><div className="robot-pressure-track"><span ref={pressureFill} /></div><span>{chapter === 4 ? "WINDING" : chapter === 3 ? "COMBINED MOTION" : chapter === 2 ? "MOTION STUDY" : "PRESSURIZED"}</span></div>}
           </div>
           <div className="robot-story-progress" aria-hidden="true"><span ref={progressFill} /></div>
-          <span className="robot-stage-count" aria-hidden="true">0{chapter + 1} / 0{finalChapter + 1}</span>
         </aside>
       </div>
       <ProjectMediaGallery active={chapter === finalChapter} />
