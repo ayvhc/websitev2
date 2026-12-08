@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MoldingDiagram } from "./MoldingDiagram";
 import { ProjectMediaGallery } from "./ProjectMediaGallery";
-import { clamp01, drawSoftRobot, ease, manufacturingComparisonTime } from "./soft-robot-model";
+import { clamp01, drawSoftRobot, ease, manufacturingEndTime } from "./soft-robot-model";
 
 const chapters = [
   { label: "THE STRUCTURE", title: "An Air-Powered Soft Robot", text: "A hollow silicone cylinder reinforced with carefully arranged fibers. Unlike conventional rigid robots, this structure moves by deforming its own body when pressurized with air.", visual: "A sealed silicone chamber", detail: "A short highlight band travels up and down the circular wraps and vertical backbone together." },
@@ -32,7 +32,8 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let width = 0; let height = 0; let frame = 0;
     let displayed = 0; let target = 0;
-    let windingStarted: number | null = null;
+    let windingTime = 0;
+    let lastWindingFrame: number | null = null;
     let assemblyElapsed = 0;
     let airflowElapsed = 0;
     let lastAirflowFrame: number | null = null;
@@ -68,11 +69,16 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       } else lastAssemblyFrame = null;
       if (stage < 2.9) assemblyElapsed = 0;
       const assemblyTime = reduceMotion.matches ? 3.75 : assemblyElapsed;
-      const atWinding = stage >= 4 && stage < 4.005;
-      if (atWinding && windingStarted === null) windingStarted = performance.now();
-      if (stage < 4) windingStarted = null;
-      const windingTime = reduceMotion.matches && atWinding ? manufacturingComparisonTime : windingStarted === null ? 0 : (performance.now() - windingStarted) / 1000;
-      if (stage < 5) drawSoftRobot(context!, width, height, Math.min(stage, 4) / 4, introTime, windingTime, assemblyTime, { showCaption: false }, airflow);
+      const atWinding = stage >= 4 && stage < 4.5;
+      // Clear the completed run only after returning well into section 04.
+      if (stage <= 3.25 && target * finalChapter <= 3.25) windingTime = 0;
+      const playingWinding = atWinding && !reduceMotion.matches && !document.hidden && windingTime < manufacturingEndTime;
+      if (playingWinding && lastWindingFrame !== null) {
+        windingTime = Math.min(manufacturingEndTime, windingTime + (now - lastWindingFrame) / 1000);
+      }
+      lastWindingFrame = playingWinding ? now : null;
+      const windingFrame = reduceMotion.matches && atWinding ? manufacturingEndTime : windingTime;
+      if (stage < 5) drawSoftRobot(context!, width, height, Math.min(stage, 4) / 4, introTime, windingFrame, assemblyTime, { showCaption: false }, airflow);
       else context!.clearRect(0, 0, width, height);
       container!.parentElement?.style.setProperty("--molding-progress", String(ease((stage - 4.4) / 0.6) * (1 - ease(stage - 5))));
       container!.parentElement?.style.setProperty("--molding-canvas-opacity", String(1 - ease((stage - 4) / 0.4)));
@@ -83,7 +89,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       if (progressFill.current) progressFill.current.style.transform = `scaleY(${displayed})`;
       const next = Math.min(finalChapter, Math.round(displayed * finalChapter));
       if (currentChapter.current !== next) { currentChapter.current = next; setChapter(next); }
-      if (displayed !== target || ((stage < 0.24 || hasAirflow || atAssembly || atWinding) && !reduceMotion.matches && !document.hidden)) frame = requestAnimationFrame(render);
+      if (displayed !== target || ((stage < 0.24 || hasAirflow || atAssembly || (playingWinding && windingTime < manufacturingEndTime)) && !reduceMotion.matches && !document.hidden)) frame = requestAnimationFrame(render);
     }
     function requestRender() { if (!frame) frame = requestAnimationFrame(render); }
     function onScroll() {
@@ -114,7 +120,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       drawing.width = Math.round(width * ratio); drawing.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       // Paint synchronously so the folder transition captures the model too.
-      drawSoftRobot(context!, width, height, Math.min(displayed * finalChapter, 4) / 4, introStarted === null ? 0 : (performance.now() - introStarted) / 1000, 0, 0, { showCaption: false });
+      drawSoftRobot(context!, width, height, Math.min(displayed * finalChapter, 4) / 4, introStarted === null ? 0 : (performance.now() - introStarted) / 1000, windingTime, 0, { showCaption: false });
       onScroll();
     };
     const resize = new ResizeObserver(resizeDrawing);

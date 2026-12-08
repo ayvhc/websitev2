@@ -181,7 +181,7 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     ctx.restore();
   }
   if (windingEntrance > 0) {
-    const cycle = stage >= 4 ? windingSeconds % manufacturingCycle : 0;
+    const cycle = stage >= 4 ? Math.min(windingSeconds, manufacturingEndTime) : 0;
     if (cycle >= windingFinish) {
       drawDemolding(ctx, width, height, cycle - windingFinish);
       return;
@@ -328,24 +328,21 @@ const windingFadeIn = 0.18;
 const windingTravel = 6.35 / 1.25;
 const windingHold = windingFadeIn + windingTravel + 0.2;
 const windingFinish = windingHold + 0.45;
-const manufacturingCycle = 13.6;
-export const manufacturingComparisonTime = windingFinish + 5;
+export const manufacturingEndTime = windingFinish + 6.9;
 
 // The wound tube stays anchored while the rod travels along its original axis.
 function drawDemolding(ctx: CanvasRenderingContext2D, width: number, height: number, seconds: number) {
   const pullDuration = 2.75;
   const pull = ease(seconds / pullDuration);
   const compare = ease((seconds - pullDuration) / 0.85);
-  const resetStart = 6.9;
-  const finish = 1 - ease((seconds - resetStart) / (manufacturingCycle - windingFinish - resetStart));
   const pose: Pose = {
     kind: "cw", activation: 1, x: 0.5, y: 0.56, scale: 1.1,
-    opacity: 0.8 * finish, opening: 0, inlet: false, mount: false,
+    opacity: 0.8, opening: 0, inlet: false, mount: false,
   };
   const rotation = Math.PI / 2;
   const unit = Math.min(width / 445, height / 405);
   const tubeRadius = 39 * unit * pose.scale;
-  const rowSpacing = 2 * tubeRadius + Math.max(10, height * 0.035);
+  const rowSpacing = 2 * tubeRadius + 1.18 * Math.max(10, height * 0.035);
   if (pull < 1) {
     drawCachedPose(ctx, width, height, { ...pose, x: pose.x + 1.05 * pull }, 0,
       { rotation, arrows: 0, rod: 1, rodOnly: true });
@@ -364,7 +361,7 @@ function drawDemolding(ctx: CanvasRenderingContext2D, width: number, height: num
     rotation, arrows: 0, demolding: { distortion: 0, bodyOpacity: 1, backboneOpacity: 1 },
   });
   ctx.save();
-  ctx.globalAlpha = compare * finish;
+  ctx.globalAlpha = compare;
   ctx.fillStyle = '#c5dce8';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
