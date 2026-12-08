@@ -12,8 +12,115 @@ type Navigation = {
   mapPosition: MutableRefObject<{ x: number; y: number } | null>;
 };
 const ProjectNavigation = createContext<Navigation | null>(null);
-const duration = 1350;
-const easing = "cubic-bezier(0.4, 0, 0.16, 1)";
+const projectPath = "/engineer/projects/project-1";
+const duration = 790;
+const easing = "cubic-bezier(0.38, 0, 0.22, 1)";
+
+function stageFolder(bounds: FolderBounds, folder: Element) {
+  const drawing = folder.querySelector<SVGElement>("svg");
+  if (!drawing) return;
+
+  const svgTemplate = drawing;
+  function layer(name: string) {
+    const element = document.createElement("div");
+    element.className = `project-flight-frame is-active ${name}`;
+    element.setAttribute("aria-hidden", "true");
+    Object.assign(element.style, {
+      left: `${bounds.left}px`, top: `${bounds.top}px`,
+      width: `${bounds.width}px`, height: `${bounds.height}px`,
+    });
+    const svg = svgTemplate.cloneNode(true) as SVGElement;
+    element.append(svg);
+    document.body.append(element);
+    return { element, svg };
+  }
+
+  const back = layer("project-flight-back");
+  back.svg.querySelectorAll(".blueprint-folder-face, .blueprint-folder-title-rule").forEach(node => node.remove());
+  const front = layer("project-flight-front");
+  front.svg.querySelectorAll(".blueprint-folder-back, .blueprint-folder-detail").forEach(node => node.remove());
+  const title = folder.querySelector(".blueprint-folder-title");
+  if (title) front.element.append(title.cloneNode(true));
+  const cover = layer("project-flight-cover");
+  cover.svg.remove();
+  const preview = folder.querySelector("canvas");
+  if (preview) {
+    const copy = preview.cloneNode() as HTMLCanvasElement;
+    copy.getContext("2d")?.drawImage(preview, 0, 0);
+    cover.element.append(copy);
+  }
+  folder.classList.add("project-flight-source");
+  return () => {
+    folder.classList.remove("project-flight-source");
+    back.element.remove();
+    front.element.remove();
+    cover.element.remove();
+  };
+}
+
+function animateFolder(root: HTMLElement, rect: FolderBounds, reverse: boolean) {
+  const vw = innerWidth, vh = innerHeight;
+  const left = rect.left + rect.width * (14 / 300);
+  const right = rect.left + rect.width * (286 / 300);
+  const top = rect.top + rect.height * (46 / 240);
+  const bottom = rect.top + rect.height * (222 / 240);
+  const centerX = (left + right) / 2, centerY = (top + bottom) / 2;
+  const scale = Math.min((right - left) / vw, (bottom - top) / vh);
+  const clipped = `inset(${top}px ${vw - right}px ${vh - bottom}px ${left}px)`;
+  const full = "inset(0px 0px 0px 0px)";
+  const start = `translate(${centerX - vw / 2}px, ${centerY - vh / 2}px) scale(${scale})`;
+  const end = "translate(0px, 0px) scale(1)";
+  const origin = `translate(${rect.left}px, ${rect.top}px)`;
+  const animate = (pseudoElement: string, keyframes: Keyframe[]) => root.animate(
+    keyframes.map(frame => ({ easing, ...frame })),
+    { duration, fill: "both", direction: reverse ? "reverse" : "normal", pseudoElement },
+  );
+  const page = reverse ? "old" : "new";
+  const map = reverse ? "new" : "old";
+
+  return [
+    animate(`::view-transition-${page}(root)`, [{ opacity: 0 }, { opacity: 0 }]),
+    animate(`::view-transition-${map}(root)`, [
+      { opacity: 1, offset: 0 },
+      { opacity: 0.72, offset: 0.28 },
+      { opacity: 0.72, offset: 0.82 },
+      { opacity: 0.72, offset: 1 },
+    ]),
+    animate("::view-transition-group(project-page)", [
+      { clipPath: clipped, offset: 0 },
+      { clipPath: clipped, offset: 0.37 },
+      { clipPath: full, offset: 0.84 },
+      { clipPath: full, offset: 1 },
+    ]),
+    animate(`::view-transition-${page}(project-page)`, [
+      { transform: start, opacity: 0, offset: 0 },
+      { transform: start, opacity: 0, offset: 0.15 },
+      { transform: start, opacity: 1, offset: 0.37 },
+      { transform: end, opacity: 1, offset: 0.84 },
+      { transform: end, opacity: 1, offset: 1 },
+    ]),
+    animate("::view-transition-group(project-folder-back)", [
+      { transform: origin, opacity: 1, offset: 0 },
+      { transform: `${origin} translateY(-3px) scale(1.035)`, opacity: 1, offset: 0.15 },
+      { transform: origin, opacity: 0.75, offset: 0.37 },
+      { transform: `${origin} scale(1.15)`, opacity: 0, offset: 0.8 },
+      { transform: `${origin} scale(1.15)`, opacity: 0, offset: 1 },
+    ]),
+    animate("::view-transition-group(project-folder-cover)", [
+      { transform: origin, opacity: 1, offset: 0 },
+      { transform: `${origin} translateY(-3px) scale(1.035)`, opacity: 1, offset: 0.07 },
+      { transform: `${origin} translateY(-3px) scale(1.035)`, opacity: 0, offset: 0.15 },
+      { opacity: 0, offset: 1 },
+    ]),
+    animate("::view-transition-group(project-folder-front)", [
+      { transform: origin, opacity: 1, offset: 0 },
+      { transform: `${origin} translateY(-3px) scale(1.035)`, opacity: 1, offset: 0.15 },
+      { transform: `${origin} translateY(8px) perspective(850px) rotateX(-64deg)`, opacity: 0.85, offset: 0.37 },
+      { transform: `${origin} translateY(25px) perspective(850px) rotateX(-78deg)`, opacity: 0, offset: 0.83 },
+      { opacity: 0, offset: 1 },
+    ]),
+  ];
+}
 
 export function ProjectTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -32,85 +139,55 @@ export function ProjectTransition({ children }: { children: ReactNode }) {
 
   async function navigate(href: string, reverse: boolean, sourceBounds?: FolderBounds) {
     if (busy.current) return;
-    if (reducedMotion || typeof document.startViewTransition !== "function") {
+    if (reducedMotion || typeof document.startViewTransition !== "function" || (!reverse && href !== projectPath)) {
       router.push(href, { scroll: false });
       return;
     }
     busy.current = true;
     const root = document.documentElement;
     let bounds = sourceBounds;
-    let frame: HTMLDivElement | undefined;
-    let cancelled = false;
+    let releaseFolder: (() => void) | undefined;
+    let animations: Animation[] = [];
     let timeout: ReturnType<typeof setTimeout> | undefined;
+    let navigationStarted = false;
     root.classList.add("project-folder-transition");
     try {
+      if (!reverse && bounds) {
+        const folder = document.querySelector(".blueprint-folder-1");
+        if (folder) releaseFolder = stageFolder(bounds, folder);
+      }
+
       const transition = document.startViewTransition(async () => {
         await new Promise<void>((resolve) => {
           pending.current = { href: href.split("#")[0], complete: resolve };
           timeout = setTimeout(resolve, 4000);
           router.push(href, { scroll: false });
+          navigationStarted = true;
         });
-        // Let the returned map restore its scroll position and camera before measuring.
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
-        if (cancelled) return;
-        // Entry zooms the original map snapshot, which already contains the folder.
-        // Only the return needs a separate frame over the outgoing detail page.
         if (!reverse) return;
+
+        // Capture the map after its scroll lock and saved camera are restored.
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
         const folder = document.querySelector(".blueprint-folder-1");
-        bounds = folder?.getBoundingClientRect();
-        const drawing = folder?.querySelector("svg")?.cloneNode(true);
-        if (!bounds || !drawing) return;
-        frame = document.createElement("div");
-        frame.className = "project-flight-frame is-active";
-        frame.setAttribute("aria-hidden", "true");
-        Object.assign(frame.style, { left: `${bounds.left}px`, top: `${bounds.top}px`, width: `${bounds.width}px`, height: `${bounds.height}px` });
-        frame.append(drawing);
-        document.body.append(frame);
+        if (folder) {
+          bounds = folder.getBoundingClientRect();
+          releaseFolder = stageFolder(bounds, folder);
+        }
       });
       await transition.ready;
-      const rect = bounds;
-      if (!rect || (reverse && !frame)) {
+      if (bounds && releaseFolder) {
+        animations = animateFolder(root, bounds, reverse);
+      } else {
         transition.skipTransition();
-        await transition.finished;
-        return;
       }
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      // Carry the folder's inner frame beyond every edge, as if passing through it.
-      const zoom = Math.max(innerWidth / (rect.width * 0.78), innerHeight / (rect.height * 0.65)) * 1.18;
-      const mapFar = `translate(${innerWidth / 2 - cx}px, ${innerHeight / 2 - cy}px) scale(${zoom})`;
-      const frameNear = `translate(${rect.left}px, ${rect.top}px) scale(1)`;
-      const frameFar = `translate(${innerWidth / 2 - rect.width * zoom / 2}px, ${innerHeight / 2 - rect.height * zoom / 2}px) scale(${zoom})`;
-      const animate = (pseudoElement: string, keyframes: Keyframe[]) => root.animate(keyframes, {
-        duration, easing, fill: "forwards", pseudoElement,
-      });
-      if (reverse) animate("::view-transition-group(project-frame)", [
-        { transform: frameFar, opacity: 0, offset: 0 },
-        { opacity: 1, offset: 0.12 },
-        { opacity: 1, offset: 0.9 },
-        { transform: frameNear, opacity: 0, offset: 1 },
-      ]);
-      const mapFrames: Keyframe[] = [
-        { transform: "translate(0px, 0px) scale(1)", transformOrigin: `${cx}px ${cy}px`, opacity: 1, offset: 0 },
-        { opacity: 1, offset: 0.52 },
-        { transform: mapFar, transformOrigin: `${cx}px ${cy}px`, opacity: 0, offset: 1 },
-      ];
-      const pageFrames: Keyframe[] = [
-        { opacity: 0, transform: "scale(1.04)", offset: 0 },
-        { opacity: 0, offset: 0.42 },
-        { opacity: 1, transform: "scale(1)", offset: 1 },
-      ];
-      const reversed = (frames: Keyframe[]) => frames.map((key) => ({ ...key, offset: 1 - (key.offset ?? 0) })).reverse();
-      animate(`::view-transition-${reverse ? "new" : "old"}(root)`, reverse ? reversed(mapFrames) : mapFrames);
-      animate(`::view-transition-${reverse ? "old" : "new"}(root)`, reverse ? reversed(pageFrames) : pageFrames);
       await transition.finished;
     } catch (error) {
       console.warn("Project transition could not finish", error);
-      router.push(href, { scroll: false });
+      if (!navigationStarted) router.push(href, { scroll: false });
     } finally {
-      cancelled = true;
       clearTimeout(timeout);
-      frame?.remove();
+      releaseFolder?.();
+      animations.forEach(animation => animation.cancel());
       pending.current = null;
       busy.current = false;
       root.classList.remove("project-folder-transition");

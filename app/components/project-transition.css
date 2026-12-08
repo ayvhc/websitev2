@@ -1,28 +1,36 @@
-html.project-folder-transition::view-transition-old(root),
-html.project-folder-transition::view-transition-new(root),
-html.project-folder-transition::view-transition-new(project-frame) {
+.project-folder-transition .project-detail-shell { view-transition-name: project-page; }
+.project-folder-transition .project-flight-source { visibility: hidden; }
+
+html.project-folder-transition::view-transition-group(*),
+html.project-folder-transition::view-transition-old(*),
+html.project-folder-transition::view-transition-new(*) {
   animation: none;
   mix-blend-mode: normal;
 }
-html.project-folder-transition::view-transition-old(root) { z-index: 0; }
-html.project-folder-transition::view-transition-new(root) { z-index: 1; }
-html.project-folder-transition::view-transition-group(root) { animation-duration: 1350ms; }
-html.project-folder-transition::view-transition-group(project-frame) {
-  z-index: 2;
-  animation: none;
-  transform-origin: 0 0;
+
+html.project-folder-transition::view-transition { background: #151f2e; }
+html.project-folder-transition::view-transition-group(root) { z-index: 0; }
+html.project-folder-transition::view-transition-group(project-page) { z-index: 1; }
+html.project-folder-transition::view-transition-group(project-folder-back) { z-index: 2; }
+html.project-folder-transition::view-transition-group(project-folder-front) {
+  z-index: 3;
+  transform-origin: 50% 92.5%;
 }
+
 .project-flight-frame {
   position: fixed;
   pointer-events: none;
   z-index: 1000;
   color: #f0f2ef;
-  view-transition-name: project-frame;
 }
+.project-flight-back { view-transition-name: project-folder-back; }
+.project-flight-front { view-transition-name: project-folder-front; }
+.project-flight-cover { view-transition-name: project-folder-cover; }
+html.project-folder-transition::view-transition-group(project-folder-cover) { z-index: 4; }
 .project-flight-frame svg { width: 100%; height: 100%; overflow: visible; }
-.project-flight-frame .blueprint-folder-face { fill: none; stroke-width: 1.2; }
+.project-flight-front .blueprint-folder-face { fill: rgba(240, 244, 249, 0.08); }
 
-/* A returning map is captured fully drawn rather than replaying its entrance. */
+/* Capture the returning map fully drawn. */
 .project-folder-transition .is-active .blueprint-folder,
 .project-folder-transition .is-active .blueprint-grid,
 .project-folder-transition .is-active .blueprint-origin,
