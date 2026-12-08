@@ -45,6 +45,8 @@
   grid-template-columns: 44% 56%;
   pointer-events: none;
 }
+.robot-legend-overlay[data-hidden="true"] { opacity: 0; }
+.robot-legend-overlay { transition: opacity 200ms ease; }
 .robot-legend-overlay .robot-legend { grid-column: 2; margin-inline: 7% 4%; }
 .robot-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem 1.1rem; font: 0.58rem var(--font-geist-mono), monospace; color: #acc1d1; }
 .robot-legend > span { display: flex; align-items: center; gap: 0.4rem; transition: color 250ms ease; }
@@ -72,7 +74,7 @@
   .robot-chapter-body { font-size: 1rem; }
   .robot-scroll-cue { margin-top: 1.5rem; }
 }
-@media (prefers-reduced-motion: reduce) { .project-detail-scroll { scroll-behavior: auto; } .project-detail-back, .robot-legend > span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .project-detail-scroll { scroll-behavior: auto; } .project-detail-back, .robot-legend-overlay, .robot-legend > span { transition: none; } }
 
 .robot-molding-diagram {
   position: absolute;

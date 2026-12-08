@@ -112,10 +112,12 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
     return () => { resize.disconnect(); container.removeEventListener("scroll", onScroll); reduceMotion.removeEventListener("change", requestRender); document.removeEventListener("visibilitychange", requestRender); cancelAnimationFrame(frame); };
   }, []);
 
+  const hideLegend = chapter === 4 || chapter === 5;
+
   return (
     <div className="project-detail-scroll" ref={scroll}>
       {backLink}
-      <div className="robot-legend-overlay">
+      <div className="robot-legend-overlay" data-hidden={hideLegend} aria-hidden={hideLegend}>
         <div className="robot-legend" role="group" aria-label="Model colors">
           <span className="robot-key-body">Silicone Body</span>
           <span className="robot-key-wrap">Reinforcing Fibers</span>
