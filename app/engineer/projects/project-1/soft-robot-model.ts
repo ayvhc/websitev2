@@ -22,7 +22,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
 const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<string, CachedPose> }>();
-function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1, options: { rotation?: number; arrows?: number; rod?: number; winding?: number; windingOpacity?: number; demolding?: { distortion: number; spin: number; stretch: number }; rodOnly?: boolean; airflow?: Airflow } = {}) {
+function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1, options: { rotation?: number; arrows?: number; rod?: number; winding?: number; windingOpacity?: number; demolding?: { distortion: number; bodyOpacity: number; backboneOpacity: number }; rodOnly?: boolean; airflow?: Airflow } = {}) {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   let cache = poseCaches.get(ctx);
   if (!cache || cache.width !== width || cache.height !== height || cache.ratio !== ratio) {
@@ -58,36 +58,52 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
     ctx.strokeStyle = metal; ctx.lineWidth = rodRadius * 2; ctx.lineCap = 'round'; ctx.stroke();
     ctx.restore();
   }
-  if (options.demolding) {
-    ctx.scale(1 - options.demolding.stretch * 0.35, 1 + options.demolding.stretch);
-  }
   const image = cached.image;
   if (!options.rodOnly) {
+    ctx.save();
+    ctx.globalAlpha *= options.demolding?.bodyOpacity ?? 1;
     ctx.drawImage(image, -width * 0.5, -height * 0.68, image.width / ratio, image.height / ratio);
+    ctx.restore();
   }
   if (options.demolding) {
-    const { distortion, spin } = options.demolding;
-    ctx.strokeStyle = '#a6f3ff';
-    ctx.lineWidth = 1.8 / pose.scale;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    let previous: ArrowPoint | undefined;
-    for (let i = 0; i <= 600; i++) {
-      const t = i / 600;
-      const slip = Math.sin(t * Math.PI) * (
-        0.027 * Math.sin(t * 19) + 0.011 * Math.sin(t * 64) +
-        0.012 * Math.exp(-(((t - 0.63) / 0.11) ** 2)) * Math.sin(t * 112)
-      );
-      const angle = t * Math.PI * 10 + 0.3 + spin;
-      const sample = cached.sampleFiber(clamp01(t + distortion * slip), angle);
-      const point = local(sample.point);
-      if (sample.visible && previous) {
-        ctx.moveTo(previous.x, previous.y);
-        ctx.lineTo(point.x, point.y);
+    const { distortion, backboneOpacity } = options.demolding;
+    function traceFiber(samples: number, angleAt: (t: number) => number, axialSlip: boolean) {
+      ctx.beginPath();
+      let connected = false;
+      for (let i = 0; i <= samples; i++) {
+        const t = i / samples;
+        const envelope = Math.sin(t * Math.PI);
+        const localSlip = Math.exp(-(((t - 0.63) / 0.11) ** 2));
+        const slip = envelope * (
+          0.027 * Math.sin(t * 19) + 0.011 * Math.sin(t * 64) +
+          0.012 * localSlip * Math.sin(t * 112)
+        );
+        const waviness = envelope * (0.065 * Math.sin(t * 47) + 0.13 * localSlip * Math.sin(t * 72));
+        const sample = cached!.sampleFiber(
+          axialSlip ? clamp01(t + distortion * slip) : t,
+          angleAt(t) + distortion * waviness,
+        );
+        if (sample.visible) {
+          const point = local(sample.point);
+          if (connected) ctx.lineTo(point.x, point.y);
+          else ctx.moveTo(point.x, point.y);
+        }
+        connected = sample.visible;
       }
-      previous = sample.visible ? point : undefined;
+      ctx.stroke();
     }
-    ctx.stroke();
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#a6f3ff';
+    ctx.lineWidth = 2 / pose.scale;
+    traceFiber(600, t => t * Math.PI * 10 + 0.3, true);
+    ctx.globalAlpha *= backboneOpacity;
+    ctx.strokeStyle = '#f6b884';
+    ctx.lineWidth = 1.15 / pose.scale;
+    for (const angle of [1.8, 1.97, 2.14]) {
+      traceFiber(100, t => angle - 2.1 * t + distortion * 0.06 * Math.sin(t * 21 + angle * 8), false);
+    }
+    ctx.restore();
   }
   if (options.winding !== undefined) {
     ctx.save(); ctx.globalAlpha = options.windingOpacity ?? 1;
@@ -307,56 +323,49 @@ const windingFadeIn = 0.18;
 const windingTravel = 6.35 / 1.25;
 const windingHold = windingFadeIn + windingTravel + 0.2;
 const windingFinish = windingHold + 0.45;
-const manufacturingCycle = 16.25;
-export const manufacturingComparisonTime = windingFinish + 8.15;
+const manufacturingCycle = 13.6;
+export const manufacturingComparisonTime = windingFinish + 5;
 
-// Reuse the winding tube and its projected surface for the pull and comparison.
+// The wound tube stays anchored while the rod travels along its original axis.
 function drawDemolding(ctx: CanvasRenderingContext2D, width: number, height: number, seconds: number) {
-  const setup = ease((seconds - 0.4) / 1.3);
-  const pull = ease((seconds - 1.7) / 2.2);
-  const relax = ease((seconds - 3.9) / 0.65);
-  const turn = ease((seconds - 4.25) / 1.8);
-  const compare = ease((seconds - 5.1) / 1.3);
-  const resetStart = 9.6;
+  const pullDuration = 2.75;
+  const pull = ease(seconds / pullDuration);
+  const compare = ease((seconds - pullDuration) / 0.85);
+  const resetStart = 6.9;
   const finish = 1 - ease((seconds - resetStart) / (manufacturingCycle - windingFinish - resetStart));
-  const scale = mix(1.1, 0.58, setup);
-  const angle = mix(Math.PI / 2, Math.PI / 5, setup);
-  const rodX = mix(0.5, 0.34, setup);
-  const rodY = mix(0.56, 0.68, setup);
-  const unit = Math.min(width / 445, height / 405);
-  const slide = pull * (300 * Math.cos(0.29) * unit * scale * 1.28);
-  const x = rodX + Math.sin(angle) * slide / width;
-  const y = rodY - Math.cos(angle) * slide / height;
-  const stretch = (0.055 * Math.sin(Math.PI * pull) + 0.025 * pull) * (1 - relax);
   const pose: Pose = {
-    kind: "cw", activation: 1, x: rodX, y: rodY, scale,
-    opacity: 0.8, opening: 0, inlet: false, mount: false,
+    kind: "cw", activation: 1, x: 0.5, y: 0.56, scale: 1.1,
+    opacity: 0.8 * finish, opening: 0, inlet: false, mount: false,
   };
-  drawCachedPose(ctx, width, height, { ...pose, opacity: 0.8 * (1 - compare) }, 0,
-    { rotation: angle, arrows: 0, rod: 1, rodOnly: true });
-  const comparisonScale = 0.83;
-  const tubeWidth = 78 * unit * comparisonScale / width;
-  const halfSpacing = (tubeWidth + (0.46 - tubeWidth) * 0.625) / 2;
-  const beforeX = 0.5 - halfSpacing;
-  const afterX = 0.5 + halfSpacing;
-  drawCachedPose(ctx, width, height, {
-    ...pose, x: mix(x, afterX, compare), y: mix(y, 0.48, compare),
-    scale: mix(scale, comparisonScale, compare), opacity: 0.8 * finish,
-  }, 0, {
-    rotation: mix(angle, 0, compare), arrows: 0,
-    demolding: { distortion: pull, spin: turn * Math.PI * 2, stretch },
+  const rotation = Math.PI / 2;
+  const unit = Math.min(width / 445, height / 405);
+  const tubeRadius = 39 * unit * pose.scale;
+  const rowSpacing = 2 * tubeRadius + Math.max(10, height * 0.035);
+  if (pull < 1) {
+    drawCachedPose(ctx, width, height, { ...pose, x: pose.x + 1.05 * pull }, 0,
+      { rotation, arrows: 0, rod: 1, rodOnly: true });
+  }
+  drawCachedPose(ctx, width, height, pose, 0, {
+    rotation, arrows: 0,
+    demolding: {
+      distortion: pull,
+      bodyOpacity: 1 - 0.76 * ease(pull / 0.38) * (1 - compare),
+      backboneOpacity: ease(pull / 0.2),
+    },
   });
   if (compare === 0) return;
-  drawCachedPose(ctx, width, height, {
-    ...pose, x: beforeX, y: 0.48, scale: comparisonScale, opacity: 0.8 * compare * finish,
-  }, 0, { arrows: 0, demolding: { distortion: 0, spin: 0, stretch: 0 } });
+  const intendedY = pose.y + rowSpacing / height;
+  drawCachedPose(ctx, width, height, { ...pose, y: intendedY, opacity: pose.opacity * compare }, 0, {
+    rotation, arrows: 0, demolding: { distortion: 0, bodyOpacity: 1, backboneOpacity: 1 },
+  });
   ctx.save();
   ctx.globalAlpha = compare * finish;
   ctx.fillStyle = '#c5dce8';
   ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
   ctx.font = `${width < 420 ? 9 : 11}px monospace`;
-  ctx.fillText('Before Removal', width * beforeX, height * 0.87);
-  ctx.fillText('After Removal', width * afterX, height * 0.87);
+  ctx.fillText('After Removal', width * pose.x, height * pose.y - tubeRadius - 12);
+  ctx.fillText('Intended Pattern', width * pose.x, height * intendedY + tubeRadius + 12);
   ctx.restore();
 }
 export function windingState(seconds: number) {
