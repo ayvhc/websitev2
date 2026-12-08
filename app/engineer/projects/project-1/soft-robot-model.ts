@@ -13,13 +13,14 @@ export function introScanState(seconds: number) {
 
 type MotionKind = "left" | "extend" | "cw";
 type FiberSegment = { from: ArrowPoint; to: ArrowPoint; t: number };
-type CachedPose = { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[]; axis: ArrowPoint[]; fibers: FiberSegment[] };
+type FiberSampler = (t: number, angle: number) => { point: ArrowPoint; visible: boolean };
+type CachedPose = { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[]; axis: ArrowPoint[]; fibers: FiberSegment[]; sampleFiber: FiberSampler };
 type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean; departure?: number; blueprint?: boolean; assembly?: { join: number; motion: number; slot: number } };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
 const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<string, CachedPose> }>();
-function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1, options: { rotation?: number; arrows?: number; rod?: number; winding?: number; windingOpacity?: number } = {}) {
+function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1, options: { rotation?: number; arrows?: number; rod?: number; winding?: number; windingOpacity?: number; demolding?: { distortion: number; spin: number; stretch: number }; rodOnly?: boolean } = {}) {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   let cache = poseCaches.get(ctx);
   if (!cache || cache.width !== width || cache.height !== height || cache.ratio !== ratio) {
@@ -34,7 +35,7 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
     const layer = image.getContext("2d")!;
     layer.scale(ratio, ratio); layer.translate(0, height * 0.2);
     const geometry = drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 });
-    cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow, axis: geometry.axis, fibers: geometry.fibers };
+    cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow, axis: geometry.axis, fibers: geometry.fibers, sampleFiber: geometry.sampleFiber };
     cache.images.set(key, cached);
   }
   ctx.save(); ctx.globalAlpha = pose.opacity;
@@ -55,8 +56,37 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
     ctx.strokeStyle = metal; ctx.lineWidth = rodRadius * 2; ctx.lineCap = 'round'; ctx.stroke();
     ctx.restore();
   }
+  if (options.demolding) {
+    ctx.scale(1 - options.demolding.stretch * 0.35, 1 + options.demolding.stretch);
+  }
   const image = cached.image;
-  ctx.drawImage(image, -width * 0.5, -height * 0.68, image.width / ratio, image.height / ratio);
+  if (!options.rodOnly) {
+    ctx.drawImage(image, -width * 0.5, -height * 0.68, image.width / ratio, image.height / ratio);
+  }
+  if (options.demolding) {
+    const { distortion, spin } = options.demolding;
+    ctx.strokeStyle = '#a6f3ff';
+    ctx.lineWidth = 1.8 / pose.scale;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    let previous: ArrowPoint | undefined;
+    for (let i = 0; i <= 600; i++) {
+      const t = i / 600;
+      const slip = Math.sin(t * Math.PI) * (
+        0.027 * Math.sin(t * 19) + 0.011 * Math.sin(t * 64) +
+        0.012 * Math.exp(-(((t - 0.63) / 0.11) ** 2)) * Math.sin(t * 112)
+      );
+      const angle = t * Math.PI * 10 + 0.3 + spin;
+      const sample = cached.sampleFiber(clamp01(t + distortion * slip), angle);
+      const point = local(sample.point);
+      if (sample.visible && previous) {
+        ctx.moveTo(previous.x, previous.y);
+        ctx.lineTo(point.x, point.y);
+      }
+      previous = sample.visible ? point : undefined;
+    }
+    ctx.stroke();
+  }
   if (options.winding !== undefined) {
     ctx.save(); ctx.globalAlpha = options.windingOpacity ?? 1;
     ctx.strokeStyle = '#a6f3ff'; ctx.lineWidth = 2 / pose.scale; ctx.lineCap = 'round';
@@ -120,13 +150,23 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     ctx.restore();
   }
   if (workshop === 1) {
-    const machine = windingState(windingSeconds);
+    const cycle = windingSeconds % manufacturingCycle;
+    if (cycle >= windingFinish) {
+      drawDemolding(ctx, width, height, cycle - windingFinish);
+      return;
+    }
+    const machine = windingState(cycle);
     const axis = drawCachedPose(ctx, width, height, {
       kind: "cw", x: 0.5, y: 0.56, activation: 1, scale: 1.1, opacity: mix(1, 0.8, ease(windingSeconds / 0.45)),
       opening: 0, inlet: false, mount: false,
     }, 0, { rotation: Math.PI / 2, arrows: 0, rod: machine.supportOpacity,
-      winding: windingSeconds > 0 ? machine.wound : undefined, windingOpacity: machine.opacity });
-    if (windingSeconds > 0) drawWindingMachine(ctx, width, height, axis, machine, windingSeconds);
+      winding: cycle > 0 ? machine.wound : undefined, windingOpacity: cycle >= windingHold ? 1 : machine.opacity });
+    if (cycle > 0) {
+      drawWindingMachine(ctx, width, height, axis, {
+        ...machine,
+        supportOpacity: machine.supportOpacity * (1 - ease((cycle - windingHold) / (windingFinish - windingHold))),
+      }, cycle);
+    }
   }
 }
 
@@ -253,7 +293,55 @@ function triangleDepth(a: Point, b: Point, c: Point, sample: Point): number | nu
   return u >= -0.00001 && v >= -0.00001 && w >= -0.00001 ? u * a.z + v * b.z + w * c.z : null;
 }
 
-// Finish at the right, fade the head and fibers together, then reset invisibly.
+const windingHold = 0.18 + 6.35 + 0.4;
+const windingFinish = windingHold + 0.65;
+const manufacturingCycle = 21;
+export const manufacturingComparisonTime = windingFinish + 10.25;
+
+// Reuse the winding tube and its projected surface for the pull and comparison.
+function drawDemolding(ctx: CanvasRenderingContext2D, width: number, height: number, seconds: number) {
+  const setup = ease((seconds - 0.8) / 1.55);
+  const pull = ease((seconds - 2.35) / 2.55);
+  const relax = ease((seconds - 4.9) / 0.85);
+  const turn = ease((seconds - 5.75) / 2.6);
+  const compare = ease((seconds - 8.35) / 1.3);
+  const finish = 1 - ease((seconds - 12.45) / (manufacturingCycle - windingFinish - 12.45));
+  const scale = mix(1.1, 0.58, setup);
+  const angle = mix(Math.PI / 2, Math.PI / 5, setup);
+  const rodX = mix(0.5, 0.34, setup);
+  const rodY = mix(0.56, 0.68, setup);
+  const unit = Math.min(width / 445, height / 405);
+  const slide = pull * (300 * Math.cos(0.29) * unit * scale * 1.28);
+  const x = rodX + Math.sin(angle) * slide / width;
+  const y = rodY - Math.cos(angle) * slide / height;
+  const stretch = (0.055 * Math.sin(Math.PI * pull) + 0.025 * pull) * (1 - relax);
+  const pose: Pose = {
+    kind: "cw", activation: 1, x: rodX, y: rodY, scale,
+    opacity: 0.8, opening: 0, inlet: false, mount: false,
+  };
+  drawCachedPose(ctx, width, height, { ...pose, opacity: 0.8 * (1 - compare) }, 0,
+    { rotation: angle, arrows: 0, rod: 1, rodOnly: true });
+  const comparisonScale = 0.83;
+  drawCachedPose(ctx, width, height, {
+    ...pose, x: mix(x, 0.73, compare), y: mix(y, 0.48, compare),
+    scale: mix(scale, comparisonScale, compare), opacity: 0.8 * finish,
+  }, 0, {
+    rotation: mix(angle, 0, compare), arrows: 0,
+    demolding: { distortion: pull, spin: turn * Math.PI * 2, stretch },
+  });
+  if (compare === 0) return;
+  drawCachedPose(ctx, width, height, {
+    ...pose, x: 0.27, y: 0.48, scale: comparisonScale, opacity: 0.8 * compare * finish,
+  }, 0, { arrows: 0, demolding: { distortion: 0, spin: 0, stretch: 0 } });
+  ctx.save();
+  ctx.globalAlpha = compare * finish;
+  ctx.fillStyle = '#c5dce8';
+  ctx.textAlign = 'center';
+  ctx.font = `${width < 420 ? 9 : 11}px monospace`;
+  ctx.fillText('Before Removal', width * 0.27, height * 0.87);
+  ctx.fillText('After Removal', width * 0.73, height * 0.87);
+  ctx.restore();
+}
 export function windingState(seconds: number) {
   const fadeIn = 0.18, travel = 6.35, hold = 0.4, fadeOut = 0.65, hidden = 0.4;
   const fadeStart = fadeIn + travel + hold;
@@ -558,5 +646,8 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
         : surface(0.62, mix(2.65, 0.2, t), 17);
     return screen(project(point));
   });
-  return { baseY: screen(project({ x: 0, y: -23, z: 0 })).y, arrow, fibers, axis: [screen(project(framePoint(0, 0, 0))), screen(project(framePoint(1, 0, 0)))] };
+  return { baseY: screen(project({ x: 0, y: -23, z: 0 })).y, arrow, fibers, sampleFiber: (t: number, angle: number) => ({
+    point: screen(project(fiberSurface(t, angle, 0.7))),
+    visible: facesCamera(t, angle),
+  }), axis: [screen(project(framePoint(0, 0, 0))), screen(project(framePoint(1, 0, 0)))] };
 }

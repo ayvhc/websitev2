@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MoldingDiagram } from "./MoldingDiagram";
 import { ProjectMediaGallery } from "./ProjectMediaGallery";
-import { clamp01, drawSoftRobot, ease } from "./soft-robot-model";
+import { clamp01, drawSoftRobot, ease, manufacturingComparisonTime } from "./soft-robot-model";
 
 const chapters = [
   { label: "THE STRUCTURE", title: "An Air-Powered Soft Robot", text: "A hollow silicone cylinder reinforced with carefully arranged fibers. Unlike conventional rigid robots, this structure moves by deforming its own body when pressurized with air.", visual: "A sealed silicone chamber", detail: "A short highlight band travels up and down the circular wraps and vertical backbone together." },
@@ -57,7 +57,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       const atWinding = stage >= 4 && stage < 4.005;
       if (atWinding && windingStarted === null) windingStarted = performance.now();
       if (stage < 3.9) windingStarted = null;
-      const windingTime = reduceMotion.matches && atWinding ? 4 : windingStarted === null ? 0 : (performance.now() - windingStarted) / 1000;
+      const windingTime = reduceMotion.matches && atWinding ? manufacturingComparisonTime : windingStarted === null ? 0 : (performance.now() - windingStarted) / 1000;
       if (stage < 5) drawSoftRobot(context!, width, height, Math.min(stage, 4) / 4, introTime, windingTime, assemblyTime, { showCaption: false });
       else context!.clearRect(0, 0, width, height);
       container!.parentElement?.style.setProperty("--molding-progress", String(ease((stage - 4.4) / 0.6) * (1 - ease(stage - 5))));
