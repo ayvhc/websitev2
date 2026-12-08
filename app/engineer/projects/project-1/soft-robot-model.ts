@@ -264,10 +264,13 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
   // Once detached, render the same cached silicone body used for winding.
   // Its opacity is applied to the whole surface instead of each mesh face.
   if (!options.blueprint && departing >= 0.55) {
+    const scale = mix(assemblyScale, 1.1, departure.travel);
+    const projectedHalfLength = 150 * Math.cos(0.29) * Math.min(width / 445, height / 405) * scale;
+    const anchorY = 0.72 - projectedHalfLength / height;
     return drawCachedPose(ctx, width, height, {
       kind: "cw", activation: 1, x: mix(0.54, 0.5, departure.travel),
-      y: mix(0.72, windingBodyY(width, height), departure.travel),
-      scale: mix(assemblyScale, 1.1, departure.travel),
+      y: mix(anchorY, windingBodyY(width, height), departure.travel),
+      scale,
       opacity: mix(1, 0.8, ease((departing - 0.55) / 0.17)),
       opening: 0, mount: false, inlet: false,
     }, 0, {
