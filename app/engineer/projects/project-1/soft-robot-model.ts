@@ -211,7 +211,7 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     }
     const machine = windingState(cycle);
     const axis = drawCachedPose(ctx, width, height, {
-      kind: "cw", x: 0.5, y: 0.56, activation: 1, scale: 1.1, opacity: 0.8 * windingEntrance,
+      kind: "cw", x: 0.5, y: windingBodyY(width, height), activation: 1, scale: 1.1, opacity: 0.8 * windingEntrance,
       opening: 0, inlet: false, mount: false,
     }, 0, { rotation: Math.PI / 2, arrows: 0, rod: 1,
       winding: cycle > 0 ? machine.wound : undefined, windingOpacity: cycle >= windingHold ? 1 : machine.opacity });
@@ -347,6 +347,18 @@ function triangleDepth(a: Point, b: Point, c: Point, sample: Point): number | nu
   return u >= -0.00001 && v >= -0.00001 && w >= -0.00001 ? u * a.z + v * b.z + w * c.z : null;
 }
 
+const windingRailClearance = 0.23;
+
+function windingBodyLift(width: number, height: number) {
+  const toolScale = width < 420 ? 0.7 : 1;
+  // Shorten the distance between the carriage joint and nozzle by 35%.
+  return 0.35 * Math.max(0, height * windingRailClearance - 21 * toolScale);
+}
+
+function windingBodyY(width: number, height: number) {
+  return 0.56 - windingBodyLift(width, height) / height;
+}
+
 const windingFadeIn = 0.18;
 const windingTravel = 6.35 / 1.25;
 const windingHold = windingFadeIn + windingTravel + 0.2;
@@ -359,13 +371,13 @@ function drawDemolding(ctx: CanvasRenderingContext2D, width: number, height: num
   const pull = ease(seconds / pullDuration);
   const compare = ease((seconds - pullDuration) / 0.85);
   const pose: Pose = {
-    kind: "cw", activation: 1, x: 0.5, y: 0.56, scale: 1.1,
+    kind: "cw", activation: 1, x: 0.5, y: windingBodyY(width, height), scale: 1.1,
     opacity: 0.8, opening: 0, inlet: false, mount: false,
   };
   const rotation = Math.PI / 2;
   const unit = Math.min(width / 445, height / 405);
   const tubeRadius = 39 * unit * pose.scale;
-  const rowSpacing = 2 * tubeRadius + 1.18 * Math.max(10, height * 0.035);
+  const rowSpacing = 2 * tubeRadius + 1.18 * Math.max(10, height * 0.035) + windingBodyLift(width, height);
   if (pull < 1) {
     drawCachedPose(ctx, width, height, { ...pose, x: pose.x + 1.05 * pull }, 0,
       { rotation, arrows: 0, rod: 1, rodOnly: true });
@@ -405,7 +417,7 @@ function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height
   const modelScale = Math.min(width / 445, height / 405) * 1.1;
   const tubeRadius = 39 * modelScale;
   const headX = mix(left.x, right.x, mix(0.02, 0.98, state.head));
-  const railY = left.y - tubeRadius - height * 0.23;
+  const railY = left.y + windingBodyLift(width, height) - tubeRadius - height * windingRailClearance;
   const contactY = left.y - tubeRadius + Math.sin(seconds * 7) * 2;
   const unit = width < 420 ? 0.7 : 1;
   ctx.save(); ctx.globalAlpha = state.supportOpacity;
@@ -421,7 +433,7 @@ function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height
   ctx.fillStyle = '#a6f3ff'; ctx.beginPath(); ctx.arc(headX + 10 * unit, railY - 5 * unit, 2 * unit, 0, Math.PI * 2); ctx.fill();
   // Two articulated links lead to a narrow fiber guide above the silicone.
   const elbowX = headX + (10 + 4 * Math.sin(seconds * 2)) * unit;
-  const elbowY = mix(railY, contactY, 0.52);
+  const elbowY = mix(railY + 13 * unit, contactY - 8 * unit, 0.5);
   const nozzleY = contactY - 8 * unit;
   ctx.beginPath(); ctx.moveTo(headX, railY + 13 * unit); ctx.lineTo(elbowX, elbowY); ctx.lineTo(headX, nozzleY);
   ctx.strokeStyle = '#35566d'; ctx.lineWidth = 11 * unit; ctx.stroke();
