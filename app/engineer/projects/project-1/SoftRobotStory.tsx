@@ -132,7 +132,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
     return () => { resize.disconnect(); container.removeEventListener("scroll", onScroll); reduceMotion.removeEventListener("change", requestRender); document.removeEventListener("visibilitychange", requestRender); cancelAnimationFrame(frame); };
   }, []);
 
-  const hideLegend = chapter === 4 || chapter === 5;
+  const hideLegend = chapter >= 4;
 
   return (
     <div className="project-detail-scroll" ref={scroll}>
