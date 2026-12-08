@@ -54,15 +54,7 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
   const local = (p: ArrowPoint) => ({ x: p.x - width * 0.5, y: p.y - height * 0.48 });
   const axis = cached.axis.map(local);
   if (options.rod) {
-    ctx.save(); ctx.globalAlpha *= options.rod;
-    const start = { x: axis[0].x, y: mix(axis[0].y, axis[1].y, -0.22) };
-    const end = { x: axis[1].x, y: mix(axis[0].y, axis[1].y, 1.22) };
-    const rodRadius = Math.min(width / 445, height / 405) * 6;
-    const metal = ctx.createLinearGradient(start.x - rodRadius, 0, start.x + rodRadius, 0);
-    metal.addColorStop(0, '#465e73'); metal.addColorStop(0.35, '#c4d5df'); metal.addColorStop(1, '#668498');
-    ctx.beginPath(); ctx.moveTo(start.x, start.y); ctx.lineTo(end.x, end.y);
-    ctx.strokeStyle = metal; ctx.lineWidth = rodRadius * 2; ctx.lineCap = 'round'; ctx.stroke();
-    ctx.restore();
+    drawSupportRod(ctx, axis, Math.min(width / 445, height / 405) * 6, pose.opacity * options.rod);
   }
   let image = cached.image;
   if (frost > 0 && frost < 1) {
@@ -165,13 +157,35 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
   }));
 }
 
+function drawSupportRod(ctx: CanvasRenderingContext2D, axis: ArrowPoint[], radius: number, opacity: number) {
+  const [base, tip] = axis;
+  const dx = tip.x - base.x, dy = tip.y - base.y;
+  const length = Math.hypot(dx, dy);
+  if (length === 0) return;
+  const nx = -dy / length * radius, ny = dx / length * radius;
+  const metal = ctx.createLinearGradient(base.x - nx, base.y - ny, base.x + nx, base.y + ny);
+  metal.addColorStop(0, '#465e73');
+  metal.addColorStop(0.35, '#c4d5df');
+  metal.addColorStop(1, '#668498');
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.beginPath();
+  ctx.moveTo(base.x - dx * 0.22, base.y - dy * 0.22);
+  ctx.lineTo(tip.x + dx * 0.22, tip.y + dy * 0.22);
+  ctx.strokeStyle = metal;
+  ctx.lineWidth = radius * 2;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, height: number, progress: number, introSeconds = 0, windingSeconds = 0, assemblySeconds = 0, assemblyOptions: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean } = {}, airflow?: Airflow) {
   ctx.clearRect(0, 0, width, height);
   const stage = progress * 4;
   const activation = ease(stage);
   const gallery = ease(stage - 1);
   const workshop = ease(stage - 3);
-  const windingEntrance = ease((stage - 3.5) / 0.5);
+
   const size = width < 420 ? 0.36 : 0.43;
   const original: Pose = {
     kind: "left", activation,
@@ -190,7 +204,15 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     }
   }
   const appear = ease((gallery - 0.12) / 0.75);
-  if (stage > 2 && workshop < 1) drawAssembly(ctx, width, height, ease(stage - 2), assemblySeconds, workshop, assemblyOptions);
+  if (stage > 2 && workshop < 1) {
+    const axis = drawAssembly(ctx, width, height, ease(stage - 2), assemblySeconds, workshop, assemblyOptions);
+    const machineEntrance = ease((workshop - 0.78) / 0.22);
+    if (axis && machineEntrance > 0) {
+      drawWindingMachine(ctx, width, height, axis, {
+        head: 0, wound: 0, opacity: machineEntrance, supportOpacity: machineEntrance,
+      }, 0);
+    }
+  }
   if (stage <= 2 && appear > 0) {
     for (const specimen of [{ kind: "cw" as const, x: 0.5 }, { kind: "extend" as const, x: 0.83 }]) drawCachedPose(ctx, width, height, {
       ...specimen, y: 0.48, activation: 1, scale: size * mix(0.9, 1, appear),
@@ -203,24 +225,22 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     ctx.fillText("Extend", width * 0.83, height * 0.78);
     ctx.restore();
   }
-  if (windingEntrance > 0) {
-    const cycle = stage >= 4 ? Math.min(windingSeconds, manufacturingEndTime) : 0;
+  if (stage >= 4) {
+    const cycle = Math.min(windingSeconds, manufacturingEndTime);
     if (cycle >= windingFinish) {
       drawDemolding(ctx, width, height, cycle - windingFinish);
       return;
     }
     const machine = windingState(cycle);
     const axis = drawCachedPose(ctx, width, height, {
-      kind: "cw", x: 0.5, y: windingBodyY(width, height), activation: 1, scale: 1.1, opacity: 0.8 * windingEntrance,
+      kind: "cw", x: 0.5, y: windingBodyY(width, height), activation: 1, scale: 1.1, opacity: 0.8,
       opening: 0, inlet: false, mount: false,
     }, 0, { rotation: Math.PI / 2, arrows: 0, rod: 1,
       winding: cycle > 0 ? machine.wound : undefined, windingOpacity: cycle >= windingHold ? 1 : machine.opacity });
-    if (cycle > 0) {
-      drawWindingMachine(ctx, width, height, axis, {
-        ...machine,
-        supportOpacity: machine.supportOpacity * (1 - ease((cycle - windingHold) / (windingFinish - windingHold))),
-      }, cycle);
-    }
+    const machineFade = 1 - ease((cycle - windingHold) / (windingFinish - windingHold));
+    drawWindingMachine(ctx, width, height, axis, {
+      ...machine, opacity: machineFade, supportOpacity: machineFade,
+    }, cycle);
   }
 }
 
@@ -244,14 +264,17 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
   const kinds: MotionKind[] = ["left", "cw", "extend"];
   const motion = assemblyState(seconds).motion;
   const departure = twistDepartureState(departing);
+  let windingAxis: ArrowPoint[] | undefined;
   for (let slot = 0; slot < kinds.length; slot++) {
-    const opacity = slot === 1 ? 1 - ease((departing - ease(0.5)) / (1 - ease(0.5))) : departure.others;
-    if (opacity > 0) drawActuator(ctx, width, height, 5, {
+    const opacity = slot === 1 ? mix(1, 0.8, departure.travel) : departure.others;
+    if (opacity <= 0) continue;
+    const geometry = drawActuator(ctx, width, height, 5, {
       kind: kinds[slot], activation: 1, x: [0.17, 0.5, 0.83][slot], y: 0.48,
       scale: width < 420 ? 0.36 : 0.43, opacity, opening: 0, inlet: options.showInlet !== false,
       departure: slot === 1 ? departing : undefined, blueprint: options.blueprint,
       assembly: { join, motion, slot },
     }, scene, hoses);
+    if (slot === 1 && departing > 0) windingAxis = geometry.axis;
   }
   scene.sort((a, b) => a.depth - b.depth);
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -267,6 +290,10 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
     }
     ctx.restore();
     return;
+  }
+  if (windingAxis && departing > 0.72) {
+    const scale = Math.min(width / 445, height / 405) * mix(width < 420 ? 0.56 : 0.62, 1.1, departure.travel);
+    drawSupportRod(ctx, windingAxis, scale * 6, 0.8 * ease((departing - 0.72) / 0.28));
   }
   for (const primitive of scene) {
     if (primitive.overlay) continue;
@@ -289,6 +316,7 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
     ctx.fillText(departing > 0 ? 'TWIST MODULE' : 'BEND + TWIST + EXTEND', width * 0.5, height * 0.85);
   }
   ctx.restore();
+  return windingAxis;
 }
 
 // Surface polygons span much more length than each fiber segment. Sorting both
@@ -356,7 +384,8 @@ function windingBodyLift(width: number, height: number) {
 }
 
 function windingBodyY(width: number, height: number) {
-  return 0.56 - windingBodyLift(width, height) / height;
+  const sceneLift = Math.min(45, height * 0.1);
+  return 0.56 - (windingBodyLift(width, height) + sceneLift) / height;
 }
 
 const windingFadeIn = 0.18;
@@ -558,7 +587,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     ? height * 0.68 - project({ x: 0, y: -23, z: 0 }).y * scale
     : height * pose.y - (minY + maxY) / 2 * scale;
   const shiftX = pose.blueprint ? width * 0.5 : mix(mix(soloShiftX, width * 0.54, join), width * 0.5 - (minX + maxX) / 2 * scale, departure.travel);
-  const shiftY = pose.blueprint ? height * 0.5 : mix(mix(soloShiftY, height * 0.72, join), height * 0.56 - (minY + maxY) / 2 * scale, departure.travel);
+  const shiftY = pose.blueprint ? height * 0.5 : mix(mix(soloShiftY, height * 0.72, join), height * windingBodyY(width, height) - (minY + maxY) / 2 * scale, departure.travel);
   const pivotX = shiftX + (minX + maxX) / 2 * scale;
   const pivotY = shiftY + (minY + maxY) / 2 * scale;
   const screen = (p: Point) => {
