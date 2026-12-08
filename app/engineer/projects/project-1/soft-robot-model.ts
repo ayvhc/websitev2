@@ -21,25 +21,31 @@ type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale:
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
-const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<string, CachedPose> }>();
-function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1, options: { rotation?: number; arrows?: number; rod?: number; winding?: number; windingOpacity?: number; demolding?: { distortion: number; bodyOpacity: number; backboneOpacity: number }; rodOnly?: boolean; airflow?: Airflow } = {}) {
+const poseCaches = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; images: Map<string, CachedPose>; blend?: HTMLCanvasElement }>();
+function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: number, pose: Pose, alignment = 1, options: { rotation?: number; arrows?: number; rod?: number; winding?: number; windingOpacity?: number; demolding?: { distortion: number; bodyOpacity: number; backboneOpacity: number }; rodOnly?: boolean; airflow?: Airflow; frost?: number } = {}) {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   let cache = poseCaches.get(ctx);
   if (!cache || cache.width !== width || cache.height !== height || cache.ratio !== ratio) {
     cache = { width, height, ratio, images: new Map() };
     poseCaches.set(ctx, cache);
   }
-  const key = `${pose.kind}-${pose.mount !== false}`;
-  let cached = cache.images.get(key);
-  if (!cached) {
-    const image = document.createElement("canvas");
-    image.width = Math.ceil(width * ratio); image.height = Math.ceil(height * 1.4 * ratio);
-    const layer = image.getContext("2d")!;
-    layer.scale(ratio, ratio); layer.translate(0, height * 0.2);
-    const geometry = drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 });
-    cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow, axis: geometry.axis, fibers: geometry.fibers, sampleFiber: geometry.sampleFiber, drawFlow: geometry.drawFlow };
-    cache.images.set(key, cached);
+  const poseCache = cache;
+  function getPose(frosted: boolean) {
+    const key = `${pose.kind}-${pose.mount !== false}-${frosted}`;
+    let cached = poseCache.images.get(key);
+    if (!cached) {
+      const image = document.createElement("canvas");
+      image.width = Math.ceil(width * ratio); image.height = Math.ceil(height * 1.4 * ratio);
+      const layer = image.getContext("2d")!;
+      layer.scale(ratio, ratio); layer.translate(0, height * 0.2);
+      const geometry = drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 }, undefined, undefined, 0, 1, frosted ? 1 : 0);
+      cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow, axis: geometry.axis, fibers: geometry.fibers, sampleFiber: geometry.sampleFiber, drawFlow: geometry.drawFlow };
+      poseCache.images.set(key, cached);
+    }
+    return cached;
   }
+  const frost = options.frost ?? 0;
+  const cached = getPose(frost > 0);
   ctx.save(); ctx.globalAlpha = pose.opacity;
   const alignedY = height * 0.68 - cached.baseOffset * pose.scale;
   const centerX = width * pose.x, centerY = mix(height * pose.y, alignedY, alignment);
@@ -58,7 +64,24 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
     ctx.strokeStyle = metal; ctx.lineWidth = rodRadius * 2; ctx.lineCap = 'round'; ctx.stroke();
     ctx.restore();
   }
-  const image = cached.image;
+  let image = cached.image;
+  if (frost > 0 && frost < 1) {
+    // Blend premultiplied pixels so fibers and fittings keep their brightness.
+    const blend = poseCache.blend ??= document.createElement("canvas");
+    if (blend.width !== image.width || blend.height !== image.height) {
+      blend.width = image.width;
+      blend.height = image.height;
+    }
+    const layer = blend.getContext("2d")!;
+    layer.clearRect(0, 0, blend.width, blend.height);
+    layer.globalCompositeOperation = "source-over";
+    layer.globalAlpha = frost;
+    layer.drawImage(image, 0, 0);
+    layer.globalCompositeOperation = "lighter";
+    layer.globalAlpha = 1 - frost;
+    layer.drawImage(getPose(false).image, 0, 0);
+    image = blend;
+  }
   if (!options.rodOnly) {
     ctx.save();
     ctx.globalAlpha *= options.demolding?.bodyOpacity ?? 1;
@@ -157,7 +180,7 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     opening: 1 - activation, inlet: true,
   };
   if (stage <= 2 && original.opacity > 0) {
-    if (stage > 1) drawCachedPose(ctx, width, height, original, gallery, { airflow });
+    if (stage > 1) drawCachedPose(ctx, width, height, original, gallery, { airflow, frost: 1 - ease((stage - 1.36) / 0.5) });
     else if (stage === 1 && airflow) drawSettledAirflow(ctx, width, height, original, airflow);
     else {
       const { drawFlow } = drawActuator(
@@ -453,7 +476,7 @@ function drawAirParticle(ctx: CanvasRenderingContext2D, point: ArrowPoint, radiu
   ctx.fill();
 }
 
-function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose, scene?: Primitive[], hoses?: (() => void)[], pneumaticProgress = 0, scrollParticleOpacity = 1) {
+function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose, scene?: Primitive[], hoses?: (() => void)[], pneumaticProgress = 0, scrollParticleOpacity = 1, frost = ease(pneumaticProgress / 0.12)) {
   ctx.save(); ctx.globalAlpha = pose.opacity;
   const pressure = pose.activation;
   const departure = twistDepartureState(pose.departure ?? 0);
@@ -551,12 +574,11 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const rings = [0, 0.002, 0.005, 0.009, 0.014,
     ...Array.from({ length: pose.assembly ? 21 : 29 }, (_, i) => 0.02 + 0.96 * i / (pose.assembly ? 20 : 28)),
     0.986, 0.991, 0.995, 0.998, 1];
-  // Keep the skin opaque while rotating. Translucency is applied once to the
-  // finished cached tube, rather than separately to overlapping mesh faces.
   const air = clamp01(pneumaticProgress);
   const intake = ease(air / 0.12);
   const pressureGlow = ease((air - 0.12) / 0.5);
-  pieceOpacity = 1 - 0.48 * intake * (1 - 0.64 * ease((air - 0.82) / 0.18));
+  const shellOpacity = mix(1, 0.68, frost);
+  pieceOpacity = shellOpacity;
   for (let i = 0; !pose.blueprint && i < rings.length - 1; i++) {
     for (let j = 0; j < sides; j++) {
       const a = j / sides * Math.PI * 2;
@@ -688,7 +710,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     ctx.restore();
   }
   for (const primitive of scene ? [] : primitives) {
-    if (air > 0) ctx.globalAlpha = pose.opacity * (primitive.opacity ?? 1);
+    if (air > 0 || frost > 0) ctx.globalAlpha = pose.opacity * (primitive.opacity ?? 1);
     ctx.beginPath();
     primitive.points.forEach((p, i) => { const q = screen(p); if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); });
     if (primitive.width) {
@@ -696,6 +718,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     } else {
       ctx.closePath(); ctx.fillStyle = primitive.color; ctx.fill();
       // Overlap face edges slightly to avoid antialiasing seams in the silicone skin.
+      if (frost > 0 && primitive.opacity === shellOpacity) ctx.globalAlpha *= mix(1, 0.22, frost);
       ctx.strokeStyle = primitive.color; ctx.lineWidth = 0.65; ctx.stroke();
     }
   }
