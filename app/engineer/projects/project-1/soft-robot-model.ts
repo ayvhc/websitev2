@@ -259,14 +259,29 @@ export function twistDepartureState(progress: number) {
 }
 
 function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: number, join: number, seconds: number, departing: number, options: { showCaption?: boolean; showInlet?: boolean; blueprint?: boolean }) {
+  const departure = twistDepartureState(departing);
+  const assemblyScale = width < 420 ? 0.56 : 0.62;
+  // Once detached, render the same cached silicone body used for winding.
+  // Its opacity is applied to the whole surface instead of each mesh face.
+  if (!options.blueprint && departing >= 0.55) {
+    return drawCachedPose(ctx, width, height, {
+      kind: "cw", activation: 1, x: mix(0.54, 0.5, departure.travel),
+      y: mix(0.72, windingBodyY(width, height), departure.travel),
+      scale: mix(assemblyScale, 1.1, departure.travel),
+      opacity: mix(1, 0.8, ease((departing - 0.55) / 0.17)),
+      opening: 0, mount: false, inlet: false,
+    }, 0, {
+      rotation: departure.rotation, arrows: 0,
+      rod: ease((departing - 0.72) / 0.28),
+    });
+  }
   const scene: Primitive[] = [];
   const hoses: (() => void)[] = [];
   const kinds: MotionKind[] = ["left", "cw", "extend"];
   const motion = assemblyState(seconds).motion;
-  const departure = twistDepartureState(departing);
   let windingAxis: ArrowPoint[] | undefined;
   for (let slot = 0; slot < kinds.length; slot++) {
-    const opacity = slot === 1 ? mix(1, 0.8, departure.travel) : departure.others;
+    const opacity = slot === 1 ? 1 : departure.others;
     if (opacity <= 0) continue;
     const geometry = drawActuator(ctx, width, height, 5, {
       kind: kinds[slot], activation: 1, x: [0.17, 0.5, 0.83][slot], y: 0.48,
@@ -290,10 +305,6 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
     }
     ctx.restore();
     return;
-  }
-  if (windingAxis && departing > 0.72) {
-    const scale = Math.min(width / 445, height / 405) * mix(width < 420 ? 0.56 : 0.62, 1.1, departure.travel);
-    drawSupportRod(ctx, windingAxis, scale * 6, 0.8 * ease((departing - 0.72) / 0.28));
   }
   for (const primitive of scene) {
     if (primitive.overlay) continue;
