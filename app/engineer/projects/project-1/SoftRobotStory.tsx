@@ -6,7 +6,7 @@ import { ProjectMediaGallery } from "./ProjectMediaGallery";
 import { clamp01, drawSoftRobot, ease, windingState } from "./soft-robot-model";
 
 const chapters = [
-  { label: "The body", title: "Soft body.\nEngineered motion.", text: "A silicone cylinder. A sealed chamber. A carefully placed set of threads. Together, they turn air pressure into a controlled, curling motion.", note: "Soft robotics / Fiber-reinforced pneumatic actuator", visual: "A sealed silicone chamber", detail: "A short highlight band travels up and down the circular wraps and vertical backbone together." },
+  { label: "THE STRUCTURE", title: "Fiber-Reinforced Soft Robotics", text: "Embedded fiber patterns transform air pressure into controlled motion.", note: "", visual: "A sealed silicone chamber", detail: "A short highlight band travels up and down the circular wraps and vertical backbone together." },
   { label: "The pressure", title: "Add air.\nCreate an imbalance.", text: "Air pushes against the chamber walls and sealed ends. The reinforced side resists lengthening, while the opposite side extends more. That difference turns expansion into bending.", note: "One chamber / Unequal extension", visual: "Pressure becomes directional motion", detail: "Air enters through the small inlet at the base as the actuator bends toward its constrained side." },
   { label: "The possibilities", title: "One body.\nThree motions.", text: "Changing the fiber pattern changes how the soft actuator responds to air. The same idea can produce bending, twisting, or extension.", note: "Bend / Twist / Extend", visual: "Three ways to turn air into motion", detail: "Three actuators sit side by side to show bending, twisting, and extension. Bright cyan arrows show the bending direction, rotation, and upward extension." },
   { label: "The assembly", title: "Three modules.\nOne moving system.", text: "Bring the actuators together side by side. Interlocking hexagonal connections at both ends hold them as one assembly, combining bending, twisting, and extension in a single motion.", note: "Honeycomb connections / Combined motion", visual: "Bend, twist, and extend together", detail: "The three actuators gather into a triangular honeycomb bundle. Hexagonal connectors join their tops and bases. The connected assembly bends, twists, and lengthens together." },
@@ -124,21 +124,21 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
               <p className="robot-chapter-index"><span>0{index + 1}</span> / {item.label}</p>
               {index === 0 ? <h1 id={`robot-chapter-${index}`}>{item.title}</h1> : <h2 id={`robot-chapter-${index}`}>{item.title}</h2>}
               <p className="robot-chapter-body">{item.text}</p>
-              <p className="robot-chapter-note">{item.note}</p>
-              {index === 0 && <p className="robot-scroll-cue"><span aria-hidden="true">↓</span> Scroll to see how it works</p>}
+              {item.note && <p className="robot-chapter-note">{item.note}</p>}
+              {index === 0 && <p className="robot-scroll-cue"><span aria-hidden="true">↓</span> Scroll to explore</p>}
               {index === 4 && <p className="robot-model-note">Illustrative motion. Thread spacing and deformation are simplified to explain the mechanism.</p>}
             </section>
           ))}
         </div>
-        <aside className="robot-visual-stage" data-gallery={!activeChapter} aria-hidden={!activeChapter} aria-label="Scroll-driven actuator illustration">
-          <div className="robot-stage-top"><span>PROJECT 01</span><span>SOFT ROBOTICS</span></div>
+        <aside className="robot-visual-stage" data-intro={chapter === 0} data-gallery={!activeChapter} aria-hidden={!activeChapter} aria-label="Scroll-driven actuator illustration">
+          <div className="robot-stage-top">{chapter !== 0 && <span>PROJECT 01</span>}<span>{chapter === 0 ? "GAZZOLA LAB · UIUC" : "SOFT ROBOTICS"}</span></div>
           <div className="robot-stage-grid" aria-hidden="true" />
           <MoldingDiagram active={chapter === 5} />
           <canvas ref={canvas} aria-hidden={chapter >= 5} className="robot-canvas" role="img" aria-label={activeChapter && `Three-dimensional actuator illustration: ${activeChapter.visual}. ${activeChapter.detail}`} />
           <div className="robot-stage-caption" aria-hidden={chapter >= 5}>
-            <p className="robot-visual-caption">{activeChapter?.visual}</p>
-            <div className="robot-legend" aria-label="Model colors"><span className="robot-key-body">Silicone</span><span className={`robot-key-wrap ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter >= 2 ? "Fiber pattern" : "Opposing wraps"}</span><span className={`${chapter >= 3 ? "robot-key-rod" : "robot-key-backbone"} ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter === 4 ? "Supporting rod" : chapter === 3 ? "End plates" : "Backbone"}</span></div>
-            <div className="robot-pressure"><span>{chapter === 4 ? "Fabrication" : "Air pressure"}</span><div className="robot-pressure-track"><span ref={pressureFill} /></div><span>{chapter === 4 ? "WINDING" : chapter === 3 ? "COMBINED MOTION" : chapter === 2 ? "MOTION STUDY" : chapter === 1 ? "PRESSURIZED" : "AT REST"}</span></div>
+            {chapter !== 0 && <p className="robot-visual-caption">{activeChapter?.visual}</p>}
+            <div className="robot-legend" aria-label="Model colors"><span className="robot-key-body">Silicone</span><span className={`robot-key-wrap ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter === 0 ? "Fibers" : chapter >= 2 ? "Fiber pattern" : "Opposing wraps"}</span>{chapter !== 0 && <span className={`${chapter >= 3 ? "robot-key-rod" : "robot-key-backbone"} ${chapter === 1 ? "is-emphasized" : ""}`}>{chapter === 4 ? "Supporting rod" : chapter === 3 ? "End plates" : "Backbone"}</span>}</div>
+            {chapter !== 0 && <div className="robot-pressure"><span>{chapter === 4 ? "Fabrication" : "Air pressure"}</span><div className="robot-pressure-track"><span ref={pressureFill} /></div><span>{chapter === 4 ? "WINDING" : chapter === 3 ? "COMBINED MOTION" : chapter === 2 ? "MOTION STUDY" : "PRESSURIZED"}</span></div>}
           </div>
           <div className="robot-story-progress" aria-hidden="true"><span ref={progressFill} /></div>
           <span className="robot-stage-count" aria-hidden="true">0{chapter + 1} / 0{finalChapter + 1}</span>
