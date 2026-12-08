@@ -124,6 +124,7 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
   const activation = ease(stage);
   const gallery = ease(stage - 1);
   const workshop = ease(stage - 3);
+  const windingEntrance = ease((stage - 3.5) / 0.5);
   const size = width < 420 ? 0.36 : 0.43;
   const original: Pose = {
     kind: "left", activation,
@@ -149,17 +150,17 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     ctx.fillText("Extend", width * 0.83, height * 0.78);
     ctx.restore();
   }
-  if (workshop === 1) {
-    const cycle = windingSeconds % manufacturingCycle;
+  if (windingEntrance > 0) {
+    const cycle = stage >= 4 ? windingSeconds % manufacturingCycle : 0;
     if (cycle >= windingFinish) {
       drawDemolding(ctx, width, height, cycle - windingFinish);
       return;
     }
     const machine = windingState(cycle);
     const axis = drawCachedPose(ctx, width, height, {
-      kind: "cw", x: 0.5, y: 0.56, activation: 1, scale: 1.1, opacity: mix(1, 0.8, ease(windingSeconds / 0.45)),
+      kind: "cw", x: 0.5, y: 0.56, activation: 1, scale: 1.1, opacity: 0.8 * windingEntrance,
       opening: 0, inlet: false, mount: false,
-    }, 0, { rotation: Math.PI / 2, arrows: 0, rod: machine.supportOpacity,
+    }, 0, { rotation: Math.PI / 2, arrows: 0, rod: 1,
       winding: cycle > 0 ? machine.wound : undefined, windingOpacity: cycle >= windingHold ? 1 : machine.opacity });
     if (cycle > 0) {
       drawWindingMachine(ctx, width, height, axis, {
@@ -191,7 +192,7 @@ function drawAssembly(ctx: CanvasRenderingContext2D, width: number, height: numb
   const motion = assemblyState(seconds).motion;
   const departure = twistDepartureState(departing);
   for (let slot = 0; slot < kinds.length; slot++) {
-    const opacity = slot === 1 ? 1 : departure.others;
+    const opacity = slot === 1 ? 1 - ease((departing - ease(0.5)) / (1 - ease(0.5))) : departure.others;
     if (opacity > 0) drawActuator(ctx, width, height, 5, {
       kind: kinds[slot], activation: 1, x: [0.17, 0.5, 0.83][slot], y: 0.48,
       scale: width < 420 ? 0.36 : 0.43, opacity, opening: 0, inlet: options.showInlet !== false,
@@ -293,19 +294,22 @@ function triangleDepth(a: Point, b: Point, c: Point, sample: Point): number | nu
   return u >= -0.00001 && v >= -0.00001 && w >= -0.00001 ? u * a.z + v * b.z + w * c.z : null;
 }
 
-const windingHold = 0.18 + 6.35 + 0.4;
-const windingFinish = windingHold + 0.65;
-const manufacturingCycle = 21;
-export const manufacturingComparisonTime = windingFinish + 10.25;
+const windingFadeIn = 0.18;
+const windingTravel = 6.35 / 1.25;
+const windingHold = windingFadeIn + windingTravel + 0.2;
+const windingFinish = windingHold + 0.45;
+const manufacturingCycle = 16.25;
+export const manufacturingComparisonTime = windingFinish + 8.15;
 
 // Reuse the winding tube and its projected surface for the pull and comparison.
 function drawDemolding(ctx: CanvasRenderingContext2D, width: number, height: number, seconds: number) {
-  const setup = ease((seconds - 0.8) / 1.55);
-  const pull = ease((seconds - 2.35) / 2.55);
-  const relax = ease((seconds - 4.9) / 0.85);
-  const turn = ease((seconds - 5.75) / 2.6);
-  const compare = ease((seconds - 8.35) / 1.3);
-  const finish = 1 - ease((seconds - 12.45) / (manufacturingCycle - windingFinish - 12.45));
+  const setup = ease((seconds - 0.4) / 1.3);
+  const pull = ease((seconds - 1.7) / 2.2);
+  const relax = ease((seconds - 3.9) / 0.65);
+  const turn = ease((seconds - 4.25) / 1.8);
+  const compare = ease((seconds - 5.1) / 1.3);
+  const resetStart = 9.6;
+  const finish = 1 - ease((seconds - resetStart) / (manufacturingCycle - windingFinish - resetStart));
   const scale = mix(1.1, 0.58, setup);
   const angle = mix(Math.PI / 2, Math.PI / 5, setup);
   const rodX = mix(0.5, 0.34, setup);
@@ -322,8 +326,12 @@ function drawDemolding(ctx: CanvasRenderingContext2D, width: number, height: num
   drawCachedPose(ctx, width, height, { ...pose, opacity: 0.8 * (1 - compare) }, 0,
     { rotation: angle, arrows: 0, rod: 1, rodOnly: true });
   const comparisonScale = 0.83;
+  const tubeWidth = 78 * unit * comparisonScale / width;
+  const halfSpacing = (tubeWidth + (0.46 - tubeWidth) * 0.625) / 2;
+  const beforeX = 0.5 - halfSpacing;
+  const afterX = 0.5 + halfSpacing;
   drawCachedPose(ctx, width, height, {
-    ...pose, x: mix(x, 0.73, compare), y: mix(y, 0.48, compare),
+    ...pose, x: mix(x, afterX, compare), y: mix(y, 0.48, compare),
     scale: mix(scale, comparisonScale, compare), opacity: 0.8 * finish,
   }, 0, {
     rotation: mix(angle, 0, compare), arrows: 0,
@@ -331,25 +339,22 @@ function drawDemolding(ctx: CanvasRenderingContext2D, width: number, height: num
   });
   if (compare === 0) return;
   drawCachedPose(ctx, width, height, {
-    ...pose, x: 0.27, y: 0.48, scale: comparisonScale, opacity: 0.8 * compare * finish,
+    ...pose, x: beforeX, y: 0.48, scale: comparisonScale, opacity: 0.8 * compare * finish,
   }, 0, { arrows: 0, demolding: { distortion: 0, spin: 0, stretch: 0 } });
   ctx.save();
   ctx.globalAlpha = compare * finish;
   ctx.fillStyle = '#c5dce8';
   ctx.textAlign = 'center';
   ctx.font = `${width < 420 ? 9 : 11}px monospace`;
-  ctx.fillText('Before Removal', width * 0.27, height * 0.87);
-  ctx.fillText('After Removal', width * 0.73, height * 0.87);
+  ctx.fillText('Before Removal', width * beforeX, height * 0.87);
+  ctx.fillText('After Removal', width * afterX, height * 0.87);
   ctx.restore();
 }
 export function windingState(seconds: number) {
-  const fadeIn = 0.18, travel = 6.35, hold = 0.4, fadeOut = 0.65, hidden = 0.4;
-  const fadeStart = fadeIn + travel + hold;
-  const fadeEnd = fadeStart + fadeOut;
-  const cycle = Math.max(0, seconds) % (fadeEnd + hidden);
-  const head = cycle < fadeEnd ? ease((cycle - fadeIn) / travel) : 0;
-  const opacity = ease(cycle / fadeIn) * (1 - ease((cycle - fadeStart) / fadeOut));
-  return { head, wound: head, opacity, supportOpacity: ease(Math.max(0, seconds) / fadeIn) };
+  const elapsed = Math.max(0, seconds);
+  const head = ease((elapsed - windingFadeIn) / windingTravel);
+  const opacity = ease(elapsed / windingFadeIn) * (1 - ease((elapsed - windingHold) / (windingFinish - windingHold)));
+  return { head, wound: head, opacity, supportOpacity: ease(elapsed / windingFadeIn) };
 }
 
 function drawWindingMachine(ctx: CanvasRenderingContext2D, width: number, height: number, axis: ArrowPoint[], state: ReturnType<typeof windingState>, seconds: number) {

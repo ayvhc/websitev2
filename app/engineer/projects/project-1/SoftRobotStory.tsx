@@ -56,7 +56,7 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       const assemblyTime = reduceMotion.matches ? 3.75 : assemblyElapsed;
       const atWinding = stage >= 4 && stage < 4.005;
       if (atWinding && windingStarted === null) windingStarted = performance.now();
-      if (stage < 3.9) windingStarted = null;
+      if (stage < 4) windingStarted = null;
       const windingTime = reduceMotion.matches && atWinding ? manufacturingComparisonTime : windingStarted === null ? 0 : (performance.now() - windingStarted) / 1000;
       if (stage < 5) drawSoftRobot(context!, width, height, Math.min(stage, 4) / 4, introTime, windingTime, assemblyTime, { showCaption: false });
       else context!.clearRect(0, 0, width, height);
