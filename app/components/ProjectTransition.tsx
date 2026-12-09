@@ -36,9 +36,9 @@ function stageFolder(bounds: FolderBounds, folder: Element) {
   }
 
   const back = layer("project-flight-back");
-  back.svg.querySelectorAll(".blueprint-folder-face, .blueprint-folder-title-rule").forEach(node => node.remove());
+  back.svg.querySelectorAll(".blueprint-folder-face, .blueprint-folder-title-rule, .blueprint-folder-panel-highlight").forEach(node => node.remove());
   const front = layer("project-flight-front");
-  front.svg.querySelectorAll(".blueprint-folder-back, .blueprint-folder-detail").forEach(node => node.remove());
+  front.svg.querySelectorAll(".blueprint-folder-panel-back").forEach(node => node.remove());
   const title = folder.querySelector(".blueprint-folder-title");
   if (title) front.element.append(title.cloneNode(true));
   const cover = layer("project-flight-cover");
@@ -62,12 +62,13 @@ function animateFolder(root: HTMLElement, rect: FolderBounds, reverse: boolean) 
   const vw = innerWidth, vh = innerHeight;
   const left = rect.left + rect.width * (14 / 300);
   const right = rect.left + rect.width * (286 / 300);
-  const top = rect.top + rect.height * (46 / 240);
-  const bottom = rect.top + rect.height * (222 / 240);
+  const top = rect.top + rect.height * (46 / 256);
+  const bottom = rect.top + rect.height * (238 / 256);
   const centerX = (left + right) / 2, centerY = (top + bottom) / 2;
   const scale = Math.min((right - left) / vw, (bottom - top) / vh);
-  const clipped = `inset(${top}px ${vw - right}px ${vh - bottom}px ${left}px)`;
-  const full = "inset(0px 0px 0px 0px)";
+  const radius = rect.width * (7 / 300);
+  const clipped = `inset(${top}px ${vw - right}px ${vh - bottom}px ${left}px round ${radius}px)`;
+  const full = "inset(0px 0px 0px 0px round 0px)";
   const start = `translate(${centerX - vw / 2}px, ${centerY - vh / 2}px) scale(${scale})`;
   const end = "translate(0px, 0px) scale(1)";
   const origin = `translate(${rect.left}px, ${rect.top}px)`;

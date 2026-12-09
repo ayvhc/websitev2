@@ -157,7 +157,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
           }
         }}
       >
-      <motion.div className="blueprint-map" style={{ x: reducedMotion ? x : smoothX, y: reducedMotion ? y : smoothY, width: worldWidth, height: worldHeight, marginLeft: -worldWidth / 2, marginTop: -worldHeight / 2, "--folder-width": `${Math.max(130, 210 * scale)}px`, "--hub-width": `${Math.max(44, 72 * scale)}px` } as MotionStyle}>
+      <motion.div className="blueprint-map" style={{ x: reducedMotion ? x : smoothX, y: reducedMotion ? y : smoothY, width: worldWidth, height: worldHeight, marginLeft: -worldWidth / 2, marginTop: -worldHeight / 2, "--folder-width": `${Math.max(143, 231 * scale)}px`, "--hub-width": `${Math.max(44, 72 * scale)}px` } as MotionStyle}>
         <div className="blueprint-grid" aria-hidden="true" />
         <svg className="blueprint-guides" viewBox={`0 0 ${WORLD.width} ${WORLD.height}`} preserveAspectRatio="none" aria-hidden="true">
           <g className="blueprint-registration">
@@ -200,22 +200,11 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             }}
             onBlur={() => setHovered(null)}
           >
-            <svg className="blueprint-folder-drawing" viewBox="0 0 300 240" aria-hidden="true">
-              {project.id === 2 ? (
-                <>
-                  <path className="blueprint-folder-panel-back" d="M14 215V22Q14 15 21 15H94C105 15 109 21 115 27S124 33 133 33H279Q286 33 286 40V215Q286 222 279 222H21Q14 222 14 215Z" />
-                  <path className="blueprint-folder-face" d="M14 53Q14 46 21 46H279Q286 46 286 53V215Q286 222 279 222H21Q14 222 14 215Z" pathLength="100" />
-                  <path className="blueprint-folder-panel-highlight" d="M21 49H279Q283 49 283 53" />
-                  <path className="blueprint-folder-title-rule" d="M14 181H286" />
-                </>
-              ) : (
-                <>
-                  <path className="blueprint-folder-back" d="M14 46V15H100L119 33" />
-                  <path className="blueprint-folder-face" d="M14 46H105L119 33H286V222H14Z" pathLength="100" />
-                  <path className="blueprint-folder-title-rule" d="M14 181H286" />
-                  <path className="blueprint-folder-detail" d="M31 26H65" />
-                </>
-              )}
+            <svg className="blueprint-folder-drawing" viewBox="0 0 300 256" aria-hidden="true">
+              <path className="blueprint-folder-panel-back" d="M14 231V22Q14 15 21 15H94C105 15 109 21 115 27S124 33 133 33H279Q286 33 286 40V231Q286 238 279 238H21Q14 238 14 231Z" />
+              <path className="blueprint-folder-face" d="M14 53Q14 46 21 46H279Q286 46 286 53V231Q286 238 279 238H21Q14 238 14 231Z" pathLength="100" />
+              <path className="blueprint-folder-panel-highlight" d="M21 49H279Q283 49 283 53" />
+              <path className="blueprint-folder-title-rule" d="M14 197H286" />
             </svg>
             {project.id === 1 && <ProjectFolderPreview playing={active && hovered === index} />}
             <span className={`blueprint-folder-title ${project.title === "Coming soon..." ? "blueprint-folder-title--soon" : ""}`}>{project.title}</span>
