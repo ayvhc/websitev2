@@ -13,7 +13,7 @@ type Navigation = {
 };
 const ProjectNavigation = createContext<Navigation | null>(null);
 const projectPath = "/engineer/projects/project-1";
-const duration = 790;
+const duration = 1600;
 const easing = "cubic-bezier(0.38, 0, 0.22, 1)";
 
 function stageFolder(bounds: FolderBounds, folder: Element) {
