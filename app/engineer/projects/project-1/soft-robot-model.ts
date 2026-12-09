@@ -38,7 +38,7 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
       image.width = Math.ceil(width * ratio); image.height = Math.ceil(height * 1.4 * ratio);
       const layer = image.getContext("2d")!;
       layer.scale(ratio, ratio); layer.translate(0, height * 0.2);
-      const geometry = drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 }, undefined, undefined, 0, 1, frosted ? 1 : 0);
+      const geometry = drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 }, undefined, undefined, 0, frosted ? 1 : 0);
       cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow, axis: geometry.axis, fibers: geometry.fibers, sampleFiber: geometry.sampleFiber, drawFlow: geometry.drawFlow };
       poseCache.images.set(key, cached);
     }
@@ -198,7 +198,7 @@ export function drawSoftRobot(ctx: CanvasRenderingContext2D, width: number, heig
     else if (stage === 1 && airflow) drawSettledAirflow(ctx, width, height, original, airflow);
     else {
       const { drawFlow } = drawActuator(
-        ctx, width, height, introSeconds, original, undefined, undefined, stage, 1 - (airflow?.opacity ?? 0),
+        ctx, width, height, introSeconds, original, undefined, undefined, stage,
       );
       if (airflow) drawFlow(ctx, airflow);
     }
@@ -511,7 +511,7 @@ function drawSettledAirflow(ctx: CanvasRenderingContext2D, width: number, height
     image.height = Math.ceil(height * ratio);
     const layer = image.getContext("2d")!;
     layer.scale(ratio, ratio);
-    const { drawFlow } = drawActuator(layer, width, height, 0, pose, undefined, undefined, 1, 0);
+    const { drawFlow } = drawActuator(layer, width, height, 0, pose, undefined, undefined, 1);
     cached = { width, height, ratio, image, drawFlow };
     settledAirflowFrames.set(ctx, cached);
   }
@@ -544,7 +544,7 @@ export function drawFolderActuator(ctx: CanvasRenderingContext2D, bend: number, 
   ctx.restore();
 }
 
-function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose, scene?: Primitive[], hoses?: (() => void)[], pneumaticProgress = 0, scrollParticleOpacity = 1, frost = ease(pneumaticProgress / 0.12)) {
+function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose, scene?: Primitive[], hoses?: (() => void)[], pneumaticProgress = 0, frost = ease(pneumaticProgress / 0.12)) {
   ctx.save(); ctx.globalAlpha = pose.opacity;
   const pressure = pose.activation;
   const departure = twistDepartureState(pose.departure ?? 0);
@@ -648,7 +648,6 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     ...Array.from({ length: pose.assembly ? 21 : 29 }, (_, i) => 0.02 + 0.96 * i / (pose.assembly ? 20 : 28)),
     0.986, 0.991, 0.995, 0.998, 1];
   const air = clamp01(pneumaticProgress);
-  const intake = ease(air / 0.12);
   const pressureGlow = ease((air - 0.12) / 0.5);
   const shellOpacity = mix(1, 0.68, frost);
   pieceOpacity = shellOpacity;
@@ -770,16 +769,6 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       ctx.fillStyle = light;
       ctx.fillRect(glow.x - r, glow.y - r, r * 2, r * 2);
     }
-    for (let i = 0; i < 52; i++) {
-      const birth = 0.08 + i * 0.011;
-      const reach = ease((air - birth) / (0.17 + (i % 7) * 0.058));
-      const t = 0.025 + reach * (0.89 * ((i * 29) % 53) / 53);
-      const angle = i * 2.39996 + 0.8 * reach;
-      const offset = radius * (0.14 + (i % 9) * 0.059);
-      const point = screen(project(framePoint(t, Math.cos(angle) * offset, Math.sin(angle) * offset)));
-      const alpha = scrollParticleOpacity * ease((air - birth) / 0.08) * (1 - 0.82 * ease((air - 0.9) / 0.1));
-      drawAirParticle(ctx, point, Math.min(1.8, scale * (1.25 + (i % 4) * 0.22)), alpha);
-    }
     ctx.restore();
   }
   for (const primitive of scene ? [] : primitives) {
@@ -885,13 +874,6 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       ctx.strokeStyle = '#a9d9e7';
       ctx.lineWidth = 2 * scale;
       ctx.stroke();
-      const stream = scrollParticleOpacity * intake * (1 - ease((air - 0.9) / 0.1));
-      if (stream > 0) for (let i = 0; i < 6; i++) {
-        const phase = (air * 4.6 + i / 6) % 1;
-        const point = inletPoint(phase);
-        const alpha = stream * ease(phase / 0.15) * ease((1 - phase) / 0.15);
-        drawAirParticle(ctx, point, scale * 0.8, alpha);
-      }
       ctx.restore();
     };
     if (hoses) hoses.push(drawHose);

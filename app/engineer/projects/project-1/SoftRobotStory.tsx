@@ -51,17 +51,18 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       const stage = p * finalChapter;
       const atAssembly = stage > 2.995 && stage < 3.005;
       const now = performance.now();
-      const hasAirflow = stage > 0.78 && stage < 1.36 && !reduceMotion.matches && !document.hidden;
+      const inAirflowRange = stage > 0 && stage < 1.36;
+      const hasAirflow = inAirflowRange && !reduceMotion.matches && !document.hidden;
       if (hasAirflow) {
         if (lastAirflowFrame !== null) airflowElapsed += Math.min(now - lastAirflowFrame, 50) / 1000;
         lastAirflowFrame = now;
       } else {
         lastAirflowFrame = null;
-        airflowElapsed = 0;
+        if (!inAirflowRange) airflowElapsed = 0;
       }
-      const airflow = hasAirflow ? {
+      const airflow = inAirflowRange ? {
         elapsed: airflowElapsed,
-        opacity: ease((stage - 0.78) / 0.22) * (1 - ease((stage - 1) / 0.36)),
+        opacity: ease(stage / 0.12) * (1 - ease((stage - 1) / 0.36)),
       } : undefined;
       if (atAssembly) {
         if (lastAssemblyFrame !== null) assemblyElapsed += (now - lastAssemblyFrame) / 1000;
