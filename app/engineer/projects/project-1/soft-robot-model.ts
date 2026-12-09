@@ -551,7 +551,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const join = (pose.assembly?.join ?? 0) * (1 - departure.unbundle);
   const motion = pose.assembly?.motion ?? 0;
   const soloBend = (pose.kind === "left" ? 1 : 0) * pressure * 1.95;
-  const bend = mix(soloBend, combinedMotion.bend * motion, join);
+  const bend = mix(soloBend, combinedMotion.bend * motion, join) * (pose.previewTint === undefined ? 1 : 0.82);
   const twistDirection = pose.kind === "cw" ? 1 : 0;
   const twist = mix(twistDirection * pressure * 2.1, combinedMotion.twist * motion, join);
   const radius = (36 + pressure * 3) * (pose.kind === "extend" ? 0.86 : 1);
