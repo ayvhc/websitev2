@@ -16,7 +16,8 @@ type FiberSegment = { from: ArrowPoint; to: ArrowPoint; t: number };
 type FiberSampler = (t: number, angle: number) => { point: ArrowPoint; visible: boolean };
 type Airflow = { elapsed: number; opacity: number };
 type FlowRenderer = (ctx: CanvasRenderingContext2D, flow: Airflow) => void;
-type CachedPose = { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[]; axis: ArrowPoint[]; fibers: FiberSegment[]; sampleFiber: FiberSampler; drawFlow: FlowRenderer };
+type PressureGlowRenderer = (ctx: CanvasRenderingContext2D, strength: number, spread?: number) => void;
+type CachedPose = { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[]; axis: ArrowPoint[]; fibers: FiberSegment[]; sampleFiber: FiberSampler; drawFlow: FlowRenderer; drawPressureGlow: PressureGlowRenderer };
 type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean; departure?: number; blueprint?: boolean; previewTint?: number; assembly?: { join: number; motion: number; slot: number } };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
@@ -39,7 +40,7 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
       const layer = image.getContext("2d")!;
       layer.scale(ratio, ratio); layer.translate(0, height * 0.2);
       const geometry = drawActuator(layer, width, height, 0, { ...pose, activation: 1, opening: 0, scale: 1, x: 0.5, y: 0.48, opacity: 1 }, undefined, undefined, 0, frosted ? 1 : 0);
-      cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow, axis: geometry.axis, fibers: geometry.fibers, sampleFiber: geometry.sampleFiber, drawFlow: geometry.drawFlow };
+      cached = { image, baseOffset: geometry.baseY - height * 0.48, arrow: geometry.arrow, axis: geometry.axis, fibers: geometry.fibers, sampleFiber: geometry.sampleFiber, drawFlow: geometry.drawFlow, drawPressureGlow: geometry.drawPressureGlow };
       poseCache.images.set(key, cached);
     }
     return cached;
@@ -73,6 +74,12 @@ function drawCachedPose(ctx: CanvasRenderingContext2D, width: number, height: nu
     layer.globalAlpha = 1 - frost;
     layer.drawImage(getPose(false).image, 0, 0);
     image = blend;
+  }
+  if (options.airflow) {
+    ctx.save();
+    ctx.translate(-width * 0.5, -height * 0.48);
+    cached.drawPressureGlow(ctx, options.airflow.opacity);
+    ctx.restore();
   }
   if (!options.rodOnly) {
     ctx.save();
@@ -754,23 +761,24 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     opacity: pose.opacity * (primitive.opacity ?? 1),
   })));
   else primitives.sort((a, b) => a.depth - b.depth);
-  if (pressureGlow > 0) {
-    ctx.save();
-    const spread = ease((air - 0.08) / 0.42);
+  function drawPressureGlow(layer: CanvasRenderingContext2D, strength: number, spread = 1) {
+    if (strength <= 0) return;
+    layer.save();
     for (let i = 0; i < 20; i++) {
       const t = (i + 0.8) / 21;
       const glow = screen(project(framePoint(t, 0, 0)));
-      const r = Math.min(radius * 0.78, length * Math.min(t, 1 - t) * 0.7) * scale;
-      const alpha = pressureGlow * ease((spread - t) / 0.18) * 0.21;
+      const radiusPx = Math.min(radius * 0.78, length * Math.min(t, 1 - t) * 0.7) * scale;
+      const alpha = strength * ease((spread - t) / 0.18) * 0.21;
       if (alpha <= 0) continue;
-      const light = ctx.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, r);
+      const light = layer.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, radiusPx);
       light.addColorStop(0, `rgba(108,202,255,${alpha})`);
       light.addColorStop(1, 'rgba(108,202,255,0)');
-      ctx.fillStyle = light;
-      ctx.fillRect(glow.x - r, glow.y - r, r * 2, r * 2);
+      layer.fillStyle = light;
+      layer.fillRect(glow.x - radiusPx, glow.y - radiusPx, radiusPx * 2, radiusPx * 2);
     }
-    ctx.restore();
+    layer.restore();
   }
+  drawPressureGlow(ctx, pressureGlow, ease((air - 0.08) / 0.42));
   for (const primitive of scene ? [] : primitives) {
     if (air > 0 || frost > 0) ctx.globalAlpha = pose.opacity * (primitive.opacity ?? 1);
     ctx.beginPath();
@@ -889,7 +897,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
         : surface(0.62, mix(2.65, 0.2, t), 17);
     return screen(project(point));
   });
-  return { baseY: screen(project({ x: 0, y: -23, z: 0 })).y, arrow, fibers, drawFlow, sampleFiber: (t: number, angle: number) => ({
+  return { baseY: screen(project({ x: 0, y: -23, z: 0 })).y, arrow, fibers, drawFlow, drawPressureGlow, sampleFiber: (t: number, angle: number) => ({
     point: screen(project(fiberSurface(t, angle, 0.7))),
     visible: facesCamera(t, angle),
   }), axis: [screen(project(framePoint(0, 0, 0))), screen(project(framePoint(1, 0, 0)))] };
