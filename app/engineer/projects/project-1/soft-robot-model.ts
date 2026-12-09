@@ -17,7 +17,7 @@ type FiberSampler = (t: number, angle: number) => { point: ArrowPoint; visible: 
 type Airflow = { elapsed: number; opacity: number };
 type FlowRenderer = (ctx: CanvasRenderingContext2D, flow: Airflow) => void;
 type CachedPose = { image: HTMLCanvasElement; baseOffset: number; arrow: ArrowPoint[]; axis: ArrowPoint[]; fibers: FiberSegment[]; sampleFiber: FiberSampler; drawFlow: FlowRenderer };
-type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean; departure?: number; blueprint?: boolean; assembly?: { join: number; motion: number; slot: number } };
+type Pose = { kind: MotionKind; activation: number; x: number; y: number; scale: number; opacity: number; opening: number; inlet: boolean; mount?: boolean; departure?: number; blueprint?: boolean; previewTint?: number; assembly?: { join: number; motion: number; slot: number } };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // Once inflated, these shapes only change position, size and opacity. Reuse
 // rasterized poses instead of rebuilding and sorting thousands of faces per frame.
@@ -531,6 +531,19 @@ function drawAirParticle(ctx: CanvasRenderingContext2D, point: ArrowPoint, radiu
   ctx.fill();
 }
 
+export function drawFolderActuator(ctx: CanvasRenderingContext2D, bend: number, tint: number) {
+  ctx.save();
+  ctx.translate(150, 77);
+  ctx.rotate(Math.PI / 2);
+  ctx.scale(0.5, 0.5);
+  ctx.translate(-222.5, -202.5);
+  drawActuator(ctx, 445, 405, 0, {
+    kind: "left", activation: bend, x: 0.5, y: 0.5, scale: 1, opacity: 1,
+    opening: 0, inlet: false, mount: false, blueprint: true, previewTint: tint,
+  });
+  ctx.restore();
+}
+
 function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: number, introSeconds: number, pose: Pose, scene?: Primitive[], hoses?: (() => void)[], pneumaticProgress = 0, scrollParticleOpacity = 1, frost = ease(pneumaticProgress / 0.12)) {
   ctx.save(); ctx.globalAlpha = pose.opacity;
   const pressure = pose.activation;
@@ -576,7 +589,7 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
     const localRadius = radius - rounding + extra;
     return framePoint(t, localRadius * Math.cos(phi), localRadius * Math.sin(phi));
   }
-  const turnCenter = pose.blueprint ? center(0.5) : { x: 0, y: 0, z: 0 };
+  const turnCenter = pose.blueprint && pose.previewTint === undefined ? center(0.5) : { x: 0, y: 0, z: 0 };
   function project(p: Point): Point {
     const relativeX = p.x - turnCenter.x;
     const relativeY = p.y - turnCenter.y;
@@ -586,7 +599,12 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   }
 
   const extent: Point[] = [];
-  for (let i = 0; i <= 32; i++) for (let j = 0; j < 24; j++) extent.push(project(surface(i / 32, j * Math.PI / 12)));
+  const previewTint = pose.previewTint;
+  const extentSteps = previewTint === undefined ? 32 : 12;
+  const radialSteps = previewTint === undefined ? 24 : 12;
+  for (let i = 0; i <= extentSteps; i++) for (let j = 0; j < radialSteps; j++) {
+    extent.push(project(surface(i / extentSteps, j * Math.PI * 2 / radialSteps)));
+  }
   const minX = Math.min(...extent.map(p => p.x));
   const maxX = Math.max(...extent.map(p => p.x));
   const minY = Math.min(...extent.map(p => p.y));
@@ -600,8 +618,8 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
   const soloShiftY = pose.assembly
     ? height * 0.68 - project({ x: 0, y: -23, z: 0 }).y * scale
     : height * pose.y - (minY + maxY) / 2 * scale;
-  const shiftX = pose.blueprint ? width * 0.5 : mix(mix(soloShiftX, width * 0.54, join), width * 0.5 - (minX + maxX) / 2 * scale, departure.travel);
-  const shiftY = pose.blueprint ? height * 0.5 : mix(mix(soloShiftY, height * 0.72, join), height * windingBodyY(width, height) - (minY + maxY) / 2 * scale, departure.travel);
+  const shiftX = pose.blueprint && previewTint === undefined ? width * 0.5 : mix(mix(soloShiftX, width * 0.54, join), width * 0.5 - (minX + maxX) / 2 * scale, departure.travel);
+  const shiftY = pose.blueprint && previewTint === undefined ? height * 0.5 : mix(mix(soloShiftY, height * 0.72, join), height * windingBodyY(width, height) - (minY + maxY) / 2 * scale, departure.travel);
   const pivotX = shiftX + (minX + maxX) / 2 * scale;
   const pivotY = shiftY + (minY + maxY) / 2 * scale;
   const screen = (p: Point) => {
@@ -776,6 +794,37 @@ function drawActuator(ctx: CanvasRenderingContext2D, width: number, height: numb
       if (frost > 0 && primitive.opacity === shellOpacity) ctx.globalAlpha *= mix(1, 0.22, frost);
       ctx.strokeStyle = primitive.color; ctx.lineWidth = 0.65; ctx.stroke();
     }
+  }
+  if (previewTint !== undefined) {
+    function drawStrands(paths: ((t: number) => number)[], steps: number, color: [number, number, number], width: number) {
+      ctx.beginPath();
+      for (const path of paths) {
+        let connected = false;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const phi = path(t);
+          if (!facesCamera(t, phi)) {
+            connected = false;
+            continue;
+          }
+          const point = screen(project(fiberSurface(t, phi, 0.7)));
+          if (connected) ctx.lineTo(point.x, point.y);
+          else ctx.moveTo(point.x, point.y);
+          connected = true;
+        }
+      }
+      const tint = previewTint ?? 0;
+      const [r, g, b] = color.map((value, i) => mix([219, 235, 246][i], value, tint));
+      ctx.lineCap = "round";
+      ctx.strokeStyle = `rgba(${r},${g},${b},${0.14 * tint})`;
+      ctx.lineWidth = width + 3;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(${r},${g},${b},${mix(0.48, 0.93, tint)})`;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    drawStrands([-1, 1].map(direction => t => direction * t * Math.PI * 16 + 0.3), 240, [139, 229, 240], 1.35);
+    drawStrands([2.38, 2.54, 2.7].map(phi => () => phi), 40, [246, 184, 132], 1.65);
   }
   const port = screen(project(framePoint(0, 0, 62.1, -12)));
   const hosePoint = (x: number, y: number) => ({

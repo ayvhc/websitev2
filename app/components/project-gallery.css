@@ -190,6 +190,15 @@
 .blueprint-folder:hover .blueprint-folder-face,
 .blueprint-folder:focus-visible .blueprint-folder-face { fill: rgba(240, 244, 249, 0.08); stroke-width: 1.5; }
 
+.blueprint-folder-1 .blueprint-folder-face {
+  fill: rgba(240, 244, 249, 0.035);
+  transition: stroke-dashoffset 1.1s ease var(--folder-delay), fill 300ms ease, stroke 300ms ease, stroke-width 300ms ease;
+}
+.blueprint-folder-1:is(:hover, :focus-visible) .blueprint-folder-face {
+  fill: rgba(240, 244, 249, 0.095);
+  stroke: #fff;
+}
+
 
 @media (max-width: 760px) {
   .engineering-intro .intro-copy {

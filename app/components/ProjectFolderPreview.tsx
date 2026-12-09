@@ -1,45 +1,51 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { drawSoftRobot } from "../engineer/projects/project-1/soft-robot-model";
+import { assemblyState, drawFolderActuator, ease } from "../engineer/projects/project-1/soft-robot-model";
 
 export function ProjectFolderPreview({ playing }: { playing: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const motionSeconds = useRef(3);
+  const motion = useRef({ strength: 0, seconds: 0.65 });
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
 
-    const model = document.createElement("canvas");
-    model.width = 480;
-    model.height = 480;
-    const modelContext = model.getContext("2d");
-    if (!modelContext) return;
-
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = 300 * ratio;
-    canvas.height = 154 * ratio;
-    const start = performance.now();
-    const startingSeconds = motionSeconds.current;
-    function draw() {
-      if (!modelContext || !context || document.hidden) return;
-      if (playing) motionSeconds.current = startingSeconds + (performance.now() - start) / 1000;
-      drawSoftRobot(modelContext, 480, 480, 0.75, 0, 0, motionSeconds.current, {
-        showCaption: false, showInlet: false, blueprint: true,
-      });
+    const width = Math.round(300 * ratio);
+    const height = Math.round(154 * ratio);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const state = motion.current;
+    let frame = 0;
+    let lastTime = performance.now();
+
+    function draw(now: number) {
+      if (!context) return;
+      const elapsed = Math.min(50, now - lastTime) / 1000;
+      lastTime = now;
+      const moving = !reduceMotion.matches;
+      const target = playing ? 1 : 0;
+      const delta = elapsed / (playing ? 0.36 : 0.48);
+      state.strength = moving
+        ? playing ? Math.min(1, state.strength + delta) : Math.max(0, state.strength - delta)
+        : target;
+      if (moving && (playing || state.strength > 0)) state.seconds += elapsed;
+      if (!playing && state.strength === 0) state.seconds = 0.65;
+
+      const tint = ease(state.strength);
+      const bend = moving ? assemblyState(state.seconds).motion * tint : 0;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, 300, 154);
-      context.translate(150, 77);
-      context.rotate(Math.PI / 2);
-      context.scale(0.4, 0.4);
-      context.drawImage(model, 78, 63, 324, 390, -162, -195, 324, 390);
+      drawFolderActuator(context, bend, tint);
+      if (moving && (playing || state.strength > 0)) frame = requestAnimationFrame(draw);
     }
-    draw();
-    if (!playing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(draw, 50);
-    return () => window.clearInterval(timer);
+
+    draw(lastTime);
+    return () => cancelAnimationFrame(frame);
   }, [playing]);
 
   return <canvas ref={canvasRef} className="blueprint-folder-preview" aria-hidden="true" />;
