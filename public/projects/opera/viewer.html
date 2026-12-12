@@ -210,6 +210,6 @@ canvas.addEventListener('wheel',e=>{
   const units=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
   if(e.ctrlKey||e.metaKey)zoomBy(Math.exp(-e.deltaY*units*.003));
   else if (e.shiftKey || window.parent === window) {panBy(-e.deltaX*units,-e.deltaY*units);draw();}
-  else { window.parent.document.querySelector('.opera-scroll')?.scrollBy(0,e.deltaY*units); }
+  else { const host=window.parent.document.querySelector('.opera-scroll'); if(host)host.dispatchEvent(new window.parent.WheelEvent('wheel',{deltaX:e.deltaX*units,deltaY:e.deltaY*units,cancelable:true})); }
 },{passive:false});updateShell();new ResizeObserver(draw).observe(canvas);window.OPERA={playGrip,setExplosion(value){animation++;setExplosion(value)},getExplosion:()=>factor,resetView:()=>reset.click(),getSelected:()=>selected?.userData.label||null,listComponents:()=>[...new Set(parts.map(o=>o.userData.label))],selectComponent:select,getCamera:()=>({azimuth:az,elevation:el,zoom,pan:target.clone().sub(new T.Vector3(-.018,-.016,1.13)).toArray()}),setCamera(settings={}){if(Number.isFinite(settings.azimuth))az=settings.azimuth;if(Number.isFinite(settings.elevation))el=Math.max(-1.5,Math.min(1.5,settings.elevation));if(Number.isFinite(settings.zoom))zoom=Math.max(.5,Math.min(4,settings.zoom));if(Array.isArray(settings.pan)&&settings.pan.length===3&&settings.pan.every(Number.isFinite))target.set(-.018,-.016,1.13).add(new T.Vector3(...settings.pan));draw()}};setExplosion(0);
 </script></html>

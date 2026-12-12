@@ -1,37 +1,75 @@
-.opera-page {
-  background-image: var(--engineer-background);
-  background-size: 100% 142svh;
-  background-position: center 35%;
+/* The parent shell provides the shared two-viewport Engineer gradient. */
+.opera-scroll { scroll-padding-top: 0; }
+.opera-chapter {
+  box-sizing: border-box;
+  position: relative;
+  min-height: 100%;
+  width: min(1600px, 100%);
+  margin-inline: auto;
+  padding-inline: clamp(1.5rem, 6vw, 6rem);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
-.opera-page::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: linear-gradient(#b5d5ec0e 1px, transparent 1px), linear-gradient(90deg, #b5d5ec0e 1px, transparent 1px);
-  background-size: 42px 42px;
-  mask-image: linear-gradient(transparent 14%, #000 65%);
+.opera-text {
+  display: flex;
+  align-items: center;
+  padding-block: 6rem 7rem;
 }
-.opera-scroll { position: relative; height: 100%; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: #91acc98a transparent; }
-.opera-body { width: min(1600px, 100%); padding: 0 clamp(1.5rem, 6vw, 6rem) 8rem; margin-inline: auto; }
-.opera-hero { min-height: 100svh; display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); align-items: center; gap: clamp(1.5rem, 4vw, 5rem); padding: 6.5rem 0 7.25rem; }
-.opera-intro { min-width: 0; }
-.opera-intro h1 { font-size: clamp(3.5rem, 7vw, 7rem); letter-spacing: -.075em; line-height: .93; font-weight: 470; margin: 0 0 1.35rem; }
+.opera-text > div { max-width: 44rem; }
+.opera-text h1 {
+  font-size: clamp(3.5rem, 7vw, 7rem);
+  letter-spacing: -.075em;
+  line-height: .93;
+  font-weight: 470;
+  margin: 0 0 1.35rem;
+}
 .opera-subtitle { color: #e2edf5; font-size: clamp(1.33rem, 2vw, 2rem); letter-spacing: -.04em; margin: 0 0 1.2rem; }
-.opera-model { margin: 0; min-width: 0; overflow: hidden; border: 1px solid #a8c7e14d; border-radius: .9rem; background: #111d2bd6; box-shadow: 0 1rem 3rem #050a1245; }
-.opera-viewer-top { display: flex; gap: .75rem; align-items: center; justify-content: space-between; padding: .75rem 1rem; border-bottom: 1px solid #b1cce02b; color: #b3cde1; font: .75rem var(--font-geist-mono), monospace; }
-.opera-viewer-top a, .opera-source { color: #e1f0fb; text-underline-offset: .24em; text-decoration-thickness: 1px; }
-.opera-viewer-top a:focus-visible, .opera-source:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
-.opera-viewer { border: 0; display: block; width: 100%; height: clamp(25rem, 57svh, 42rem); background: #17273b url("/projects/opera/folder.webp") center / 42% auto no-repeat; }
-.opera-model-caption { padding: .78rem 1rem; margin: 0; border-top: 1px solid #b1cce02b; color: #c4d8e7; font-size: .8rem; line-height: 1.55; }
-.opera-chapter { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); gap: clamp(1rem, 4vw, 5rem); align-items: center; padding: 3rem 0; border-top: 1px solid #b1cce05c; }
-.opera-chapter h2 { margin: 0; font-size: clamp(1.85rem, 3.4vw, 3.15rem); letter-spacing: -.052em; font-weight: 450; line-height: 1.08; }
-.opera-chapter .robot-chapter-body { max-width: 40rem; color: #edf5fb; }
-.opera-source { display: inline-block; margin-top: 1rem; font-size: .9rem; }
-@media (max-width: 820px) {
-  .opera-hero, .opera-chapter { grid-template-columns: minmax(0, 1fr); }
-  .opera-hero { min-height: 0; padding-top: 5.75rem; padding-bottom: 3.5rem; }
-  .opera-viewer { height: clamp(20rem, 41svh, 29rem); }
-  .opera-chapter { padding: 2.4rem 0; }
-  .opera-body { padding-inline: clamp(1rem, 4vw, 2rem); }
+.opera-text h2, .opera-stage-heading h2 {
+  margin: 0 0 1.7rem;
+  font-size: clamp(2.25rem, 3.8vw, 3.6rem);
+  font-weight: 450;
+  letter-spacing: -.055em;
+  line-height: 1.08;
+}
+.opera-text .robot-chapter-body { max-width: 32rem; }
+.opera-section-link { width: fit-content; text-decoration: none; }
+.opera-section-link:hover { color: #f0f7fb; }
+.opera-assembly {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: .9rem;
+  padding-block: 4.8rem 5.6rem;
+}
+.opera-stage-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  flex-wrap: wrap;
+}
+.opera-stage-heading .robot-chapter-index { margin-bottom: .45rem; }
+.opera-stage-heading h2 { margin: 0; font-size: clamp(1.55rem, 2.55vw, 2.75rem); }
+.opera-stage-links { display: flex; flex-wrap: wrap; gap: .35rem 1rem; color: #e1f0fb; font: .75rem var(--font-geist-mono), monospace; }
+.opera-stage-links a { text-decoration: underline; text-underline-offset: .24em; }
+.opera-stage-links a:focus-visible, .opera-section-link:focus-visible { outline: 1px solid currentColor; outline-offset: 5px; }
+.opera-viewer {
+  display: block;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  border: 1px solid #a8c7e14d;
+  border-radius: .85rem;
+  background: #17273b url("/projects/opera/folder.webp") center / min(42%, 34rem) auto no-repeat;
+}
+@media (max-width: 760px) {
+  .opera-assembly { padding-block: 4.4rem 5.2rem; gap: .7rem; }
+  .opera-stage-heading { gap: .65rem; }
+  .opera-text h2 { font-size: clamp(2.3rem, 10vw, 3rem); }
+  .opera-text .robot-scroll-cue { margin-top: 2rem; }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .opera-assembly { padding-block: 3.3rem 4.5rem; gap: .45rem; }
+  .opera-stage-heading h2 { font-size: 1.45rem; }
 }

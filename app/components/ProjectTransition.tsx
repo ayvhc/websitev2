@@ -47,19 +47,10 @@ function stageFolder(bounds: FolderBounds, folder: Element) {
   const cover = layer("project-flight-cover");
   cover.svg.remove();
   const preview = folder.querySelector<HTMLCanvasElement>("canvas");
-  const previewImage = folder.querySelector<HTMLImageElement>(".blueprint-folder-preview:is(img)");
   if (preview) {
     const copy = preview.cloneNode() as HTMLCanvasElement;
     copy.getContext("2d")?.drawImage(preview, 0, 0);
     cover.element.append(copy);
-  } else if (previewImage?.complete) {
-    const copy = document.createElement("canvas");
-    copy.width = previewImage.naturalWidth;
-    copy.height = previewImage.naturalHeight;
-    if (copy.width && copy.height) {
-      copy.getContext("2d")?.drawImage(previewImage, 0, 0);
-      cover.element.append(copy);
-    }
   }
   folder.classList.add("project-flight-source");
   return () => {

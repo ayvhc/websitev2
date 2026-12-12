@@ -35,3 +35,6 @@ html.project-folder-transition::view-transition-group(project-folder-cover) { z-
 .project-folder-transition .is-active .blueprint-grid,
 .project-folder-transition .is-active .blueprint-origin,
 .project-folder-transition .is-active .blueprint-folder-face { transition: none; }
+
+/* OPERA’s static thumbnail must not appear in either transition snapshot. */
+html.project-folder-transition .opera-folder-preview { visibility: hidden; transition: none; }
