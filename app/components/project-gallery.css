@@ -216,3 +216,15 @@
   .blueprint-grid, .blueprint-origin, .blueprint-folder, .blueprint-folder-face,
   .blueprint-link { transition: none; }
 }
+
+.opera-folder-preview {
+  object-fit: contain;
+  opacity: 0.83;
+  transition: opacity 220ms ease;
+}
+:is(.blueprint-folder:hover, .blueprint-folder:focus-visible) .opera-folder-preview {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opera-folder-preview { transition: none; }
+}

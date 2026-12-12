@@ -10,7 +10,7 @@ import { ProjectFolderPreview } from "./ProjectFolderPreview";
 const WORLD = { width: 1800, height: 1500 };
 const projects = [
   { id: 1, x: 660, y: 610, title: "Soft Robotics" },
-  { id: 2, x: 1140, y: 620, title: "Project 02" },
+  { id: 2, x: 1140, y: 620, title: "OPERA" },
   { id: 3, x: 670, y: 890, title: "Coming soon..." },
   { id: 4, x: 1130, y: 900, title: "Project 04" },
   { id: 5, x: 280, y: 760, title: "Coming soon..." },
@@ -27,6 +27,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
 
   useEffect(() => {
     router.prefetch("/engineer/projects/project-1");
+    router.prefetch("/engineer/projects/project-2");
   }, [router]);
   const viewport = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 1280, height: 552 });
@@ -184,9 +185,9 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             key={project.id}
             type="button"
             aria-label={`${project.title} folder`}
-            onClick={project.id === 1 ? (event) => {
+            onClick={project.id <= 2 ? (event) => {
               mapPosition.current = { x: smoothX.get(), y: smoothY.get() };
-              openProject("/engineer/projects/project-1", event.currentTarget.getBoundingClientRect());
+              openProject(`/engineer/projects/project-${project.id}`, event.currentTarget.getBoundingClientRect());
             } : undefined}
             style={{ "--folder-x": `${project.x * scale}px`, "--folder-y": `${project.y * scale}px`, "--folder-delay": `${Math.min(index, 3) * 90}ms` } as CSSProperties}
             onMouseEnter={() => setHovered(index)}
@@ -207,6 +208,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
               <path className="blueprint-folder-title-rule" d="M14 197H286" />
             </svg>
             {project.id === 1 && <ProjectFolderPreview playing={active && hovered === index} />}
+            {project.id === 2 && <img className="blueprint-folder-preview opera-folder-preview" src="/projects/opera/folder.webp" width={300} height={154} alt="" />}
             <span className={`blueprint-folder-title ${project.title === "Coming soon..." ? "blueprint-folder-title--soon" : ""}`}>{project.title}</span>
           </button>
         ))}

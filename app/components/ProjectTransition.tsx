@@ -12,7 +12,10 @@ type Navigation = {
   mapPosition: MutableRefObject<{ x: number; y: number } | null>;
 };
 const ProjectNavigation = createContext<Navigation | null>(null);
-const projectPath = "/engineer/projects/project-1";
+const projectFolderSelector = (path: string) => {
+  const id = path.match(/^\/engineer\/projects\/project-([12])$/)?.[1];
+  return id ? `.blueprint-folder-${id}` : null;
+};
 const duration = 1600;
 const easing = "cubic-bezier(0.38, 0, 0.22, 1)";
 
@@ -43,11 +46,20 @@ function stageFolder(bounds: FolderBounds, folder: Element) {
   if (title) front.element.append(title.cloneNode(true));
   const cover = layer("project-flight-cover");
   cover.svg.remove();
-  const preview = folder.querySelector("canvas");
+  const preview = folder.querySelector<HTMLCanvasElement>("canvas");
+  const previewImage = folder.querySelector<HTMLImageElement>(".blueprint-folder-preview:is(img)");
   if (preview) {
     const copy = preview.cloneNode() as HTMLCanvasElement;
     copy.getContext("2d")?.drawImage(preview, 0, 0);
     cover.element.append(copy);
+  } else if (previewImage?.complete) {
+    const copy = document.createElement("canvas");
+    copy.width = previewImage.naturalWidth;
+    copy.height = previewImage.naturalHeight;
+    if (copy.width && copy.height) {
+      copy.getContext("2d")?.drawImage(previewImage, 0, 0);
+      cover.element.append(copy);
+    }
   }
   folder.classList.add("project-flight-source");
   return () => {
@@ -140,7 +152,8 @@ export function ProjectTransition({ children }: { children: ReactNode }) {
 
   async function navigate(href: string, reverse: boolean, sourceBounds?: FolderBounds) {
     if (busy.current) return;
-    if (reducedMotion || typeof document.startViewTransition !== "function" || (!reverse && href !== projectPath)) {
+    const folderSelector = projectFolderSelector(reverse ? pathname : href);
+    if (reducedMotion || typeof document.startViewTransition !== "function" || !folderSelector) {
       router.push(href, { scroll: false });
       return;
     }
@@ -154,7 +167,7 @@ export function ProjectTransition({ children }: { children: ReactNode }) {
     root.classList.add("project-folder-transition");
     try {
       if (!reverse && bounds) {
-        const folder = document.querySelector(".blueprint-folder-1");
+        const folder = document.querySelector(folderSelector);
         if (folder) releaseFolder = stageFolder(bounds, folder);
       }
 
@@ -169,7 +182,7 @@ export function ProjectTransition({ children }: { children: ReactNode }) {
 
         // Capture the map after its scroll lock and saved camera are restored.
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
-        const folder = document.querySelector(".blueprint-folder-1");
+        const folder = document.querySelector(folderSelector);
         if (folder) {
           bounds = folder.getBoundingClientRect();
           releaseFolder = stageFolder(bounds, folder);
