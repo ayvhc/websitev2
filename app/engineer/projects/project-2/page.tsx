@@ -27,11 +27,11 @@ export default function OperaProjectPage() {
           </div>
           <figure className="opera-opening-sketch">
             <Image
-              src="/projects/opera/hand-sketch.webp"
-              alt="Technical cutaway sketch of OPERA’s articulated fingers, palm, and forearm servos"
-              width={1000}
-              height={575}
-              sizes="(max-width: 760px) 90vw, 52vw"
+              src="/projects/opera/hand-blueprint.webp"
+              alt="Blueprint cutaway of OPERA’s articulated fingers, palm, and forearm servos"
+              width={1486}
+              height={796}
+              priority
               unoptimized
             />
           </figure>

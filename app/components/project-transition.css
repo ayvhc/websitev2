@@ -36,5 +36,6 @@ html.project-folder-transition::view-transition-group(project-folder-cover) { z-
 .project-folder-transition .is-active .blueprint-origin,
 .project-folder-transition .is-active .blueprint-folder-face { transition: none; }
 
-/* OPERA’s static thumbnail must not appear in either transition snapshot. */
-html.project-folder-transition .opera-folder-preview { visibility: hidden; transition: none; }
+/* Keep the live thumbnail out of the map snapshot. Its staged copy fades in the cover layer. */
+.project-folder-transition .project-flight-source .opera-folder-preview { visibility: hidden; }
+.project-flight-cover .opera-folder-preview { transition: none; }

@@ -51,6 +51,13 @@ function stageFolder(bounds: FolderBounds, folder: Element) {
     const copy = preview.cloneNode() as HTMLCanvasElement;
     copy.getContext("2d")?.drawImage(preview, 0, 0);
     cover.element.append(copy);
+  } else {
+    const image = folder.querySelector<HTMLImageElement>(".opera-folder-preview");
+    if (image?.complete && image.naturalWidth) {
+      const copy = image.cloneNode() as HTMLImageElement;
+      copy.style.opacity = getComputedStyle(image).opacity;
+      cover.element.append(copy);
+    }
   }
   folder.classList.add("project-flight-source");
   return () => {
