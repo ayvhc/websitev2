@@ -34,42 +34,83 @@
 .opera-text .robot-chapter-body { max-width: 32rem; }
 .opera-section-link { width: fit-content; text-decoration: none; }
 .opera-section-link:hover { color: #f0f7fb; }
+/* Only the floating controls have a surface; the CAD canvas sits on the page. */
 .opera-assembly {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: .9rem;
-  padding-block: 4.8rem 5.6rem;
+  padding-block: 4.7rem 5.45rem;
 }
-.opera-stage-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: .75rem 1.5rem;
-  flex-wrap: wrap;
-}
-.opera-stage-heading .robot-chapter-index { margin-bottom: .45rem; }
-.opera-stage-heading h2 { margin: 0; font-size: clamp(1.55rem, 2.55vw, 2.75rem); }
-.opera-stage-links { display: flex; flex-wrap: wrap; gap: .35rem 1rem; color: #e1f0fb; font: .75rem var(--font-geist-mono), monospace; }
-.opera-stage-links a { text-decoration: underline; text-underline-offset: .24em; }
-.opera-stage-links a:focus-visible, .opera-section-link:focus-visible { outline: 1px solid currentColor; outline-offset: 5px; }
+.opera-stage-heading .robot-chapter-index { margin: 0; }
 .opera-viewer {
-  display: block;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
   min-height: 0;
   min-width: 0;
+  width: 100%;
+}
+.opera-viewer canvas {
+  display: block;
   flex: 1;
   width: 100%;
-  border: 1px solid #a8c7e14d;
-  border-radius: .85rem;
-  background: #17273b url("/projects/opera/folder.webp") center / min(42%, 34rem) auto no-repeat;
+  min-height: 0;
+  touch-action: pan-y;
+  cursor: grab;
 }
+.opera-viewer canvas:active { cursor: grabbing; }
+.opera-viewer-message {
+  align-self: flex-start;
+  color: #d5e5f1;
+  font: .74rem var(--font-geist-mono), monospace;
+  margin: 0 0 .5rem;
+}
+.opera-viewer-message:empty { display: none; }
+.opera-glass-tray {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  width: min(100%, 43rem);
+  padding: .45rem;
+  border-radius: 1.4rem;
+  border: 1px solid #d9efff43;
+  background: linear-gradient(155deg, #c9e5ff34, #abcfff12 58%), #14253755;
+  backdrop-filter: blur(20px) saturate(1.35);
+  -webkit-backdrop-filter: blur(20px) saturate(1.35);
+  box-shadow: inset 0 1px 0 #e7f4ff45, inset 0 -1px 0 #0c17233b, 0 7px 22px #13233335;
+  color: #f1f7fb;
+}
+.opera-glass-tray button {
+  border: 1px solid #c4defb35;
+  border-radius: 999px;
+  padding: .42rem .68rem;
+  background: #b3d4f222;
+  font: inherit;
+  font-size: .79rem;
+  white-space: nowrap;
+  cursor: pointer;
+  min-height: 2.2rem;
+}
+.opera-glass-tray button.opera-explode { background: #aad6fb36; }
+.opera-glass-tray button:not(:disabled):hover { background: #d4eaff48; }
+.opera-glass-tray button:disabled { opacity: .5; cursor: default; }
+.opera-glass-tray :is(button,input):focus-visible { outline: 2px solid #d5efff; outline-offset: 2px; }
+.opera-separation { display: flex; flex: 1 1 8rem; align-items: center; gap: .4rem; min-width: 0; }
+.opera-separation input { min-width: 3rem; width: 100%; accent-color: #c6e9ff; cursor: ew-resize; }
+.opera-separation output { min-width: 2.35rem; text-align: center; font: .72rem var(--font-geist-mono), monospace; }
+.opera-camera-buttons { display: flex; gap: .32rem; }
 @media (max-width: 760px) {
-  .opera-assembly { padding-block: 4.4rem 5.2rem; gap: .7rem; }
-  .opera-stage-heading { gap: .65rem; }
+  .opera-assembly { padding-block: 4.5rem 5.05rem; padding-inline: .85rem; }
+  .opera-stage-heading { padding-inline: .6rem; }
   .opera-text h2 { font-size: clamp(2.3rem, 10vw, 3rem); }
   .opera-text .robot-scroll-cue { margin-top: 2rem; }
+  .opera-glass-tray { justify-content: center; }
+  .opera-separation { flex: 1 0 100%; order: 1; padding-inline: .5rem; }
 }
 @media (max-height: 530px) and (orientation: landscape) {
-  .opera-assembly { padding-block: 3.3rem 4.5rem; gap: .45rem; }
-  .opera-stage-heading h2 { font-size: 1.45rem; }
+  .opera-assembly { padding-block: 3.3rem 4.5rem; }
 }

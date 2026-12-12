@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { DockNav } from "../../../components/DockNav";
 import { ProjectBackLink } from "../../../components/ProjectBackLink";
 import { OperaStory } from "./OperaStory";
+import { OperaViewer } from "./OperaViewer";
 import "../project-1/project-detail.css";
 import "./opera.css";
 
@@ -10,8 +10,6 @@ export const metadata: Metadata = {
   title: "OPERA | Yihung Chen",
   description: "Explore the SolidWorks assembly of a tendon-driven robotic hand built to reproduce sign language gestures.",
 };
-
-const viewer = "/projects/opera/viewer.html";
 
 export default function OperaProjectPage() {
   return (
@@ -37,16 +35,10 @@ export default function OperaProjectPage() {
         </section>
         <section id="opera-assembly" className="opera-chapter opera-assembly" aria-labelledby="opera-viewer-title">
           <div className="opera-stage-heading">
-            <div>
-              <p className="robot-chapter-index"><span>03</span> / THE ASSEMBLY</p>
-              <h2 id="opera-viewer-title">Explore the hand</h2>
-            </div>
-            <div className="opera-stage-links">
-              <a href="https://github.com/ayvhc/OPERA-ASLMechHand">CAD and firmware</a>
-              <Link href={viewer} prefetch={false} target="_blank" rel="noopener">Open full viewer</Link>
-            </div>
+            <p className="robot-chapter-index"><span>03</span> / THE ASSEMBLY</p>
+            <h2 id="opera-viewer-title" className="sr-only">Explore the hand</h2>
           </div>
-          <iframe className="opera-viewer" src={viewer} loading="lazy" title="OPERA 3D assembly with exploded view and grip animation" />
+          <OperaViewer />
         </section>
       </OperaStory>
       <DockNav current="Home" />
