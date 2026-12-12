@@ -21,7 +21,7 @@ export function OperaViewer() {
 
   return (
     <div ref={stage} className="opera-viewer" aria-label="Interactive model of the OPERA hand">
-      <Script id="opera-viewer-runtime" src="/engineer/projects/project-2/viewer-runtime?v=glass" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setFailed(true)} />
+      <Script id="opera-viewer-runtime" src="/engineer/projects/project-2/viewer-runtime?v=polish" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setFailed(true)} />
       <canvas aria-label="OPERA 3D assembly" data-opera="canvas" />
       <p className="opera-viewer-message" data-opera="info" aria-live="polite">{failed ? "The 3D viewer couldn’t start. Check that hardware acceleration is enabled." : ""}</p>
       <span className="sr-only" data-opera="mode" aria-live="polite">Assembled cutaway</span>

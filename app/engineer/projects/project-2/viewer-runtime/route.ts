@@ -28,6 +28,8 @@ export function GET() {
   ` + engine.slice(afterWheel))
     .replace("const T=THREE,canvas=document.querySelector('canvas'),renderer=", "const T=THREE,renderer=")
     .replace("document.querySelector('output')", "output")
+    .replaceAll("zoom=1", "zoom=1.12")
+    .replace("amount.value=factor*100;", "amount.value=factor*100;amount.style.setProperty('--opera-progress',(factor*100)+'%');")
     .replaceAll(/document\.getElementById\('(zoomIn|zoomOut)'\)/g, "$1")
     .replaceAll("Drag to orbit · Shift-drag to pan · Pinch or use +/− to zoom", "")
     .replace("new ResizeObserver(draw).observe(canvas);window.OPERA=", "const resizeObserver=new ResizeObserver(draw);resizeObserver.observe(canvas);const api=");
