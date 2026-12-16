@@ -10,7 +10,7 @@ import { ProjectFolderPreview } from "./ProjectFolderPreview";
 const WORLD = { width: 1800, height: 1500 };
 const projects = [
   { id: 1, x: 660, y: 610, title: "Soft Robotics" },
-  { id: 2, x: 1140, y: 620, title: "OPERA" },
+  { id: 2, x: 1140, y: 620, title: "Robotic Hand" },
   { id: 3, x: 670, y: 890, title: "Coming soon..." },
   { id: 4, x: 1130, y: 900, title: "Project 04" },
   { id: 5, x: 280, y: 760, title: "Coming soon..." },

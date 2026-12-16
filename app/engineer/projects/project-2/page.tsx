@@ -8,7 +8,7 @@ import "../project-1/project-detail.css";
 import "./opera.css";
 
 export const metadata: Metadata = {
-  title: "OPERA | Yihung Chen",
+  title: "Tendon-Driven Robotic Hand | Yihung Chen",
   description: "Explore the SolidWorks assembly of a tendon-driven robotic hand built to reproduce sign language gestures.",
 };
 
@@ -19,10 +19,9 @@ export default function OperaProjectPage() {
       <OperaStory>
         <section id="opera-overview" className="opera-chapter opera-text opera-opening" aria-labelledby="opera-title">
           <div>
-            <p className="robot-chapter-index"><span>01</span> / THE PROJECT</p>
-            <h1 id="opera-title">OPERA</h1>
-            <p className="opera-subtitle">A tendon-driven robotic hand</p>
-            <p className="robot-chapter-body">We built a 3D-printed hand designed to reproduce sign language gestures. Instead of putting a motor at each joint, we routed tendons through the fingers so the servos could sit in the palm and forearm.</p>
+            <p className="robot-chapter-index"><span>01</span> / THE MECHANISM</p>
+            <h1 id="opera-title">Tendon-Driven Robotic Hand</h1>
+            <p className="robot-chapter-body">A 3D-printed robotic hand built to prototype sign-language handshapes. Servos pull fishing line to curl the fingers, and rubber bands straighten them when the line goes slack.</p>
             <a className="robot-scroll-cue opera-section-link" href="#opera-contribution"><span aria-hidden="true">↓</span> Scroll to explore</a>
           </div>
           <figure className="opera-opening-sketch">
@@ -47,18 +46,30 @@ export default function OperaProjectPage() {
             />
           </figure>
         </section>
-        <section id="opera-contribution" className="opera-chapter opera-text" aria-labelledby="opera-role">
+        <section id="opera-contribution" className="opera-chapter opera-text opera-contribution" aria-labelledby="opera-role">
           <div>
             <p className="robot-chapter-index"><span>02</span> / MY CONTRIBUTION</p>
-            <h2 id="opera-role">From CAD to prototype</h2>
-            <p className="robot-chapter-body">I led a five-person team and designed the cable-driven fingers and palm in SolidWorks. I worked on tendon routing, servo placement, and the linkage, then helped assemble and test the prototype.</p>
-            <a className="robot-scroll-cue opera-section-link" href="#opera-assembly"><span aria-hidden="true">↓</span> Explore the assembly</a>
+            <h2 id="opera-role">Designing the Hand</h2>
+            <p className="robot-chapter-body">I led four teammates in OPERA, a UIUC engineering club, and designed the full assembly in SolidWorks, including the finger joints, servo mounts, and line routing.</p>
+            <a className="opera-section-link opera-github" href="https://github.com/ayvhc/OPERA-ASLMechHand" target="_blank" rel="noopener noreferrer">View on GitHub <span aria-hidden="true">↗</span></a>
+            <a className="robot-scroll-cue opera-section-link" href="#opera-assembly"><span aria-hidden="true">↓</span> Interactive Demo</a>
+          </div>
+          <div className="opera-materials">
+            <h3>What We Used</h3>
+            <ul>
+              <li>1× Hitec HS-311 servo</li>
+              <li>Feetech STS3215 servos</li>
+              <li>ESP32</li>
+              <li>Waveshare servo bus adapter</li>
+              <li>5× rubber bands</li>
+              <li>Fishing line</li>
+              <li>PETG/PLA printed parts</li>
+            </ul>
           </div>
         </section>
         <section id="opera-assembly" className="opera-chapter opera-assembly" aria-labelledby="opera-viewer-title">
           <div className="opera-stage-heading">
-            <p className="robot-chapter-index"><span>03</span> / THE ASSEMBLY</p>
-            <h2 id="opera-viewer-title" className="sr-only">Explore the hand</h2>
+            <h2 id="opera-viewer-title" className="robot-chapter-index"><span>03</span> / Interactive Demo</h2>
           </div>
           <OperaViewer />
         </section>
