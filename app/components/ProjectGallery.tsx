@@ -202,13 +202,23 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             onBlur={() => setHovered(null)}
           >
             <svg className="blueprint-folder-drawing" viewBox="0 0 300 256" aria-hidden="true">
+              {project.id === 2 && (
+                <filter id="opera-folder-blueprint" colorInterpolationFilters="sRGB">
+                  {/* Match the hero's half-opacity blue faces and full-strength bright strokes. */}
+                  <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  6 0 0 0 -3.4" />
+                  <feComponentTransfer>
+                    <feFuncA type="linear" slope="0.5" intercept="0.5" />
+                  </feComponentTransfer>
+                  <feComposite in="SourceGraphic" operator="in" />
+                </filter>
+              )}
               <path className="blueprint-folder-panel-back" d="M14 231V22Q14 15 21 15H94C105 15 109 21 115 27S124 33 133 33H279Q286 33 286 40V231Q286 238 279 238H21Q14 238 14 231Z" />
               <path className="blueprint-folder-face" d="M14 53Q14 46 21 46H279Q286 46 286 53V231Q286 238 279 238H21Q14 238 14 231Z" pathLength="100" />
               <path className="blueprint-folder-panel-highlight" d="M21 49H279Q283 49 283 53" />
               <path className="blueprint-folder-title-rule" d="M14 197H286" />
             </svg>
             {project.id === 1 && <ProjectFolderPreview playing={active && hovered === index} />}
-            {project.id === 2 && <img className="blueprint-folder-preview opera-folder-preview" src="/projects/opera/folder.webp" width={300} height={154} alt="" />}
+            {project.id === 2 && <img className="blueprint-folder-preview opera-folder-preview" style={{ filter: "url(#opera-folder-blueprint)" }} src="/projects/opera/folder.webp" width={300} height={154} alt="" />}
             <span className={`blueprint-folder-title ${project.title === "Coming soon..." ? "blueprint-folder-title--soon" : ""}`}>{project.title}</span>
           </button>
         ))}
