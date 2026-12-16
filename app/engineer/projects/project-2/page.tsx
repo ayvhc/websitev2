@@ -26,7 +26,18 @@ export default function OperaProjectPage() {
             <a className="robot-scroll-cue opera-section-link" href="#opera-contribution"><span aria-hidden="true">↓</span> Scroll to explore</a>
           </div>
           <figure className="opera-opening-sketch">
+            <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+              <filter id="opera-blueprint" colorInterpolationFilters="sRGB">
+                {/* Blue faces have low red values. Ramp the mask from half to full opacity at the bright strokes. */}
+                <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  6 0 0 0 -3.4" />
+                <feComponentTransfer>
+                  <feFuncA type="linear" slope="0.5" intercept="0.5" />
+                </feComponentTransfer>
+                <feComposite in="SourceGraphic" operator="in" />
+              </filter>
+            </svg>
             <Image
+              style={{ filter: "url(#opera-blueprint)" }}
               src="/projects/opera/hand-blueprint.webp"
               alt="Blueprint cutaway of OPERA’s articulated fingers, palm, and forearm servos"
               width={1486}
