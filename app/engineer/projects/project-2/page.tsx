@@ -52,19 +52,23 @@ export default function OperaProjectPage() {
             <h2 id="opera-role">Designing the Hand</h2>
             <p className="robot-chapter-body">I led four teammates in OPERA, a UIUC engineering club, and designed the full assembly in SolidWorks, including the finger joints, servo mounts, and line routing.</p>
             <a className="opera-section-link opera-github" href="https://github.com/ayvhc/OPERA-ASLMechHand" target="_blank" rel="noopener noreferrer">View on GitHub <span aria-hidden="true">↗</span></a>
-            <a className="robot-scroll-cue opera-section-link" href="#opera-assembly"><span aria-hidden="true">↓</span> Interactive Demo</a>
           </div>
           <div className="opera-materials">
-            <h3>What We Used</h3>
-            <ul>
-              <li>1× Hitec HS-311 servo</li>
-              <li>Feetech STS3215 servos</li>
-              <li>ESP32</li>
-              <li>Waveshare servo bus adapter</li>
-              <li>5× rubber bands</li>
-              <li>Fishing line</li>
-              <li>PETG/PLA printed parts</li>
-            </ul>
+            <table>
+              <caption>What We Used</caption>
+              <thead>
+                <tr><th scope="col">Component</th><th scope="col">Specification</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">1× Servo</th><td>Hitec HS-311</td></tr>
+                <tr><th scope="row">Servos</th><td>Feetech STS3215</td></tr>
+                <tr><th scope="row">Microcontroller</th><td>ESP32</td></tr>
+                <tr><th scope="row">Servo bus adapter</th><td>Waveshare</td></tr>
+                <tr><th scope="row">Finger returns</th><td>5× rubber bands</td></tr>
+                <tr><th scope="row">Tendons</th><td>Fishing line</td></tr>
+                <tr><th scope="row">Printed parts</th><td>PETG / PLA</td></tr>
+              </tbody>
+            </table>
           </div>
         </section>
         <section id="opera-assembly" className="opera-chapter opera-assembly" aria-labelledby="opera-viewer-title">
