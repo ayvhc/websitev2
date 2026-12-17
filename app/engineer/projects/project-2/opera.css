@@ -29,6 +29,7 @@
 .opera-materials table { width: 100%; max-width: 29rem; border-collapse: collapse; text-align: left; font-size: .9rem; }
 .opera-materials :is(th, td) { padding-block: .5rem; border-bottom: 1px solid #b4c8d930; font-weight: 400; }
 .opera-materials th:first-child { padding-right: .75rem; }
+.opera-materials tr > :last-child { width: 1%; padding-left: .6rem; text-align: right; font-variant-numeric: tabular-nums; }
 .opera-materials thead th { color: #b4c8d9; font: .75rem var(--font-geist-mono), monospace; }
 .opera-materials td { color: #ecf3f7; }
 .opera-github { display: block; margin-top: 1rem; font-size: .9rem; color: #c2d4e2; }

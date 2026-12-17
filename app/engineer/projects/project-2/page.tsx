@@ -57,16 +57,16 @@ export default function OperaProjectPage() {
             <table>
               <caption>What We Used</caption>
               <thead>
-                <tr><th scope="col">Component</th><th scope="col">Specification</th></tr>
+                <tr><th scope="col">Component</th><th scope="col">Specification</th><th scope="col">Qty</th></tr>
               </thead>
               <tbody>
-                <tr><th scope="row">1× Servo</th><td>Hitec HS-311</td></tr>
-                <tr><th scope="row">Servos</th><td>Feetech STS3215</td></tr>
-                <tr><th scope="row">Microcontroller</th><td>ESP32</td></tr>
-                <tr><th scope="row">Servo bus adapter</th><td>Waveshare</td></tr>
-                <tr><th scope="row">Finger returns</th><td>5× rubber bands</td></tr>
-                <tr><th scope="row">Tendons</th><td>Fishing line</td></tr>
-                <tr><th scope="row">Printed parts</th><td>PETG / PLA</td></tr>
+                <tr><th scope="row">Servo</th><td>Hitec HS-311</td><td>1</td></tr>
+                <tr><th scope="row">Servos</th><td>Feetech STS3215</td><td>5</td></tr>
+                <tr><th scope="row">Microcontroller</th><td>ESP32</td><td aria-label="Quantity unspecified">—</td></tr>
+                <tr><th scope="row">Servo bus adapter</th><td>Waveshare</td><td aria-label="Quantity unspecified">—</td></tr>
+                <tr><th scope="row">Finger returns</th><td>Rubber bands</td><td>5</td></tr>
+                <tr><th scope="row">Tendons</th><td>Fishing line</td><td aria-label="Quantity unspecified">—</td></tr>
+                <tr><th scope="row">Printed parts</th><td>PETG / PLA</td><td aria-label="Quantity unspecified">—</td></tr>
               </tbody>
             </table>
           </div>
