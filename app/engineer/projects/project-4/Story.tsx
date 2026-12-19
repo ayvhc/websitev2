@@ -157,7 +157,7 @@ export default function Story() {
     let lastWheel = -Infinity;
     let distance = 0;
     let coasting = false;
-    let falling = false;
+    let trough: number | undefined;
 
     function resetMovement() {
       move = undefined;
@@ -190,18 +190,28 @@ export default function Story() {
       const strength = Math.abs(delta);
       const prior = Math.abs(previous);
       const direction = Math.sign(delta);
-      // A renewed impulse after a decaying tail is a new gesture, even
-      // without a pause. A reversal always interrupts the current motion.
-      const renewed = falling && strength >= Math.max(4, prior * 1.5);
-      // Discrete mouse notches repeat the same delta. Rising samples in
-      // one trackpad stroke must not count as additional notches.
+      // A coalesced momentum packet can be larger than its predecessor.
+      // Require two rising samples from a trough before rearming mid-tail.
+      const renewed =
+        trough !== undefined &&
+        prior > trough &&
+        strength > prior &&
+        strength >= Math.max(10, trough * 2.5);
+      // A gap inside a still-decaying stroke isn't a new swipe. Separate
+      // discrete wheel notches can repeat without a decay phase.
+      const fresh = gap > 260 || (gap > 125 && strength >= prior);
       const notch =
-        gap > 48 && strength >= 18 && strength === prior && !falling;
-      if (gap > 125 || delta * previous < 0 || renewed || notch) {
+        gap > 48 &&
+        strength >= 18 &&
+        strength === prior &&
+        trough === undefined;
+      if (fresh || delta * previous < 0 || renewed || notch) {
         distance = 0;
         coasting = false;
-        falling = false;
-      } else if (strength < prior) falling = true;
+        trough = undefined;
+      } else if (strength < prior) {
+        trough = strength;
+      }
       previous = delta;
       lastWheel = event.timeStamp;
 
