@@ -80,8 +80,23 @@ export default function Story() {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
 
-    function seek() {
+    const videoMs = 450 / 0.6;
+    let move:
+      { from: number; to: number; start: number; duration: number } | undefined;
+    let videoSlide = 0;
+    let lastTick = 0;
+    function seek(now: number) {
       frame = 0;
+      // Only the current wheel move writes scroll position. A new gesture
+      // replaces it from the exact current offset, including on reversal.
+      const moving = !!move;
+      if (move) {
+        const t = clamp((now - move.start) / move.duration);
+        const eased = t * t * (3 - 2 * t);
+        host.scrollTop = move.from + (stops[move.to] - move.from) * eased;
+        if (t < 1) schedule();
+        else resetMovement();
+      }
       const y = host.scrollTop;
       let slide = 0;
       for (let i = 1; i < stops.length; i++) {
@@ -110,19 +125,50 @@ export default function Story() {
           layer.style.opacity = String(opacity);
       });
 
+      // Native touch and keyboard snaps may finish sooner than the video.
+      // Wheel moves already use the requested timing.
+      const goal = Math.min(slide, 2);
+      const step = Math.min(now - lastTick, 50) / videoMs;
+      lastTick = now;
+      if (
+        moving ||
+        motion.matches ||
+        slide > 2.01 ||
+        Math.abs(goal - videoSlide) <= step
+      ) {
+        videoSlide = goal;
+      } else {
+        videoSlide += Math.sign(goal - videoSlide) * step;
+        schedule();
+      }
       if (video.readyState < 1 || video.seeking) return;
-      // The original two segments share frame 120. Keep the video parked
-      // on its mixer frame behind the image for the reverse handoff.
-      const target = Math.round(120 * clamp(slide) + 72 * clamp(slide - 1));
-      if (Math.floor(video.currentTime * 24) !== target)
+      const target = Math.round(
+        120 * clamp(videoSlide) + 72 * clamp(videoSlide - 1),
+      );
+      // Metadata-only WebKit loads need an explicit seek to present frame zero.
+      if (
+        video.currentTime === 0 ||
+        Math.floor(video.currentTime * 24) !== target
+      )
         video.currentTime = (target + 0.5) / 24;
     }
 
-    // Resolve a wheel burst once. Let the browser animate to the anchor
-    // without also applying the inertial tail as additional scroll input.
+    let previous = 0;
     let lastWheel = -Infinity;
     let distance = 0;
-    let committed = false;
+    let coasting = false;
+    let falling = false;
+
+    function resetMovement() {
+      move = undefined;
+      host.style.removeProperty("scroll-snap-type");
+      host.style.removeProperty("scroll-behavior");
+    }
+    function resetWheel() {
+      resetMovement();
+      lastWheel = -Infinity;
+    }
+
     function onWheel(event: WheelEvent) {
       if (
         !event.cancelable ||
@@ -140,30 +186,56 @@ export default function Story() {
             ? host.clientHeight
             : 1);
       const now = performance.now();
+      const gap = event.timeStamp - lastWheel;
+      const strength = Math.abs(delta);
+      const prior = Math.abs(previous);
+      const direction = Math.sign(delta);
+      // A renewed impulse after a decaying tail is a new gesture, even
+      // without a pause. A reversal always interrupts the current motion.
+      const renewed = falling && strength >= Math.max(4, prior * 1.5);
+      // Discrete mouse notches repeat the same delta. Rising samples in
+      // one trackpad stroke must not count as additional notches.
+      const notch =
+        gap > 48 && strength >= 18 && strength === prior && !falling;
+      if (gap > 125 || delta * previous < 0 || renewed || notch) {
+        distance = 0;
+        coasting = false;
+        falling = false;
+      } else if (strength < prior) falling = true;
+      previous = delta;
+      lastWheel = event.timeStamp;
+
       const y = host.scrollTop;
-      const index = stops.reduce(
+      const nearest = stops.reduce(
         (best, pos, i) =>
           Math.abs(pos - y) < Math.abs(stops[best] - y) ? i : best,
         0,
       );
-      // Keep oversized chapters scrollable with large fonts or short screens.
-      if (sections[index].offsetHeight > host.clientHeight + 1) return;
-      if (now - lastWheel > 160 || distance * delta < 0) {
-        distance = 0;
-        committed = false;
-      }
-      lastWheel = now;
-      const target = stops[index + Math.sign(delta)];
-      if (!committed && target === undefined) return;
+      if (sections[nearest].offsetHeight > host.clientHeight + 1) return;
+      const next = (move?.to ?? nearest) + direction;
+      if (!coasting && stops[next] === undefined) return;
       event.preventDefault();
-      if (committed) return;
-      distance += delta;
-      if (Math.abs(distance) < 40) return;
-      committed = true;
-      host.scrollTo({
-        top: target,
-        behavior: motion.matches ? "instant" : "smooth",
-      });
+      if (coasting) return;
+      distance += strength;
+      if (distance < 18) return;
+      coasting = true;
+      if (motion.matches) {
+        host.scrollTo({ top: stops[next], behavior: "instant" });
+        return;
+      }
+      // Native snap stays in charge outside this interruptible wheel move.
+      host.style.scrollSnapType = "none";
+      host.style.scrollBehavior = "auto";
+      const span = Math.max(1, Math.abs(stops[next] - stops[next - direction]));
+      const fraction = Math.abs(stops[next] - y) / span;
+      const ms = Math.max(next, next - direction) <= 2 ? videoMs : 450;
+      move = {
+        from: y,
+        to: next,
+        start: now,
+        duration: ms * Math.min(1, Math.max(0.16, fraction)),
+      };
+      schedule();
     }
 
     function measure() {
@@ -180,6 +252,8 @@ export default function Story() {
     measure();
     resize.observe(host);
     resize.observe(host.firstElementChild!);
+    host.addEventListener("pointerdown", resetWheel);
+    host.addEventListener("keydown", resetWheel);
     host.addEventListener("wheel", onWheel, { passive: false });
     host.addEventListener("scroll", schedule, { passive: true });
     video.addEventListener("loadedmetadata", schedule);
@@ -192,8 +266,11 @@ export default function Story() {
       });
       video.removeAttribute("src");
       video.load();
+      resetWheel();
       resize.disconnect();
       cancelAnimationFrame(frame);
+      host.removeEventListener("pointerdown", resetWheel);
+      host.removeEventListener("keydown", resetWheel);
       host.removeEventListener("wheel", onWheel);
       host.removeEventListener("scroll", schedule);
       video.removeEventListener("loadedmetadata", schedule);
