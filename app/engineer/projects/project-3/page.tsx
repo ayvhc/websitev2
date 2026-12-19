@@ -211,7 +211,7 @@ export default function ProjectThreePage() {
       <ProjectBackLink />
       <div className="ams-frames" role="img" aria-label="Printhead, nozzle, mixer and optical sensor">
         <video muted playsInline preload="auto" src="/ams03/1.mp4" poster="/ams03/poster.jpg" />
-        {["4", "3", "cycle", "nozzle", "5"].map(name => (
+        {["6", "3", "cycle", "nozzle", "5"].map(name => (
           <video key={name} muted playsInline preload="auto" data-src={`/ams03/${name}.mp4`} />
         ))}
       </div>
