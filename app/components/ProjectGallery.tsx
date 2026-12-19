@@ -11,7 +11,7 @@ const WORLD = { width: 1800, height: 1500 };
 const projects = [
   { id: 1, x: 660, y: 610, title: "Soft Robotics" },
   { id: 2, x: 1140, y: 620, title: "Robotic Hand" },
-  { id: 3, x: 670, y: 890, title: "Coming soon..." },
+  { id: 3, x: 670, y: 890, title: "Project 03" },
   { id: 4, x: 1130, y: 900, title: "AMS Research" },
   { id: 5, x: 280, y: 760, title: "Coming soon..." },
   { id: 7, x: 900, y: 300, title: "Coming soon..." },
@@ -185,7 +185,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             key={project.id}
             type="button"
             aria-label={`${project.title} folder`}
-            onClick={(project.id <= 2 || project.id === 4) ? (event) => {
+            onClick={project.id <= 4 ? (event) => {
               mapPosition.current = { x: smoothX.get(), y: smoothY.get() };
               openProject(`/engineer/projects/project-${project.id}`, event.currentTarget.getBoundingClientRect());
             } : undefined}
