@@ -27,6 +27,7 @@ const views = [
 ];
 
 export function mount(host: HTMLDivElement) {
+  const video = host.querySelector("video")!;
   const canvas = host.querySelector("canvas")!;
   const overlays = host.querySelectorAll<SVGGElement>("svg>g");
   const chapters = Array.from(host.querySelectorAll<HTMLElement>("section"));
@@ -313,6 +314,23 @@ export function mount(host: HTMLDivElement) {
     }
     const offsets = chapters.map((el) => el.offsetTop - chapters[0].offsetTop);
     const scroll = host.scrollTop;
+    // Keep the last frame through chapter two, then reveal the existing model.
+    const end = Math.max(1, offsets[1]);
+    const fade = ease((scroll - end) / (end * 0.25));
+    const visible = video.readyState >= 2 && !video.error ? 1 - fade : 0;
+    video.style.opacity = String(visible);
+    canvas.parentElement!.style.opacity = String(1 - visible);
+
+    // The clip has 121 frames at 24 fps. Seek inside the requested frame.
+    // While decoding, leave the newest scroll position for the seeked event.
+    if (visible && !video.seeking) {
+      const progress = motion.matches ? 0 : T.MathUtils.clamp(scroll / end, 0, 1);
+      const target = Math.round(progress * 120);
+      if (Math.floor(video.currentTime * 24) !== target)
+        video.currentTime = (target + 0.5) / 24;
+    }
+    if (visible === 1) return;
+
     let stage = 0;
     for (let i = 1; i < offsets.length; i++)
       stage += ease(
@@ -382,6 +400,8 @@ export function mount(host: HTMLDivElement) {
   function schedule() {
     if (!frame) frame = requestAnimationFrame(paint);
   }
+  const events = ["loadeddata", "seeked", "error"];
+  events.forEach((event) => video.addEventListener(event, schedule));
   const resize = new ResizeObserver(schedule);
   resize.observe(canvas);
   chapters.forEach((el) => resize.observe(el));
@@ -389,6 +409,7 @@ export function mount(host: HTMLDivElement) {
   motion.addEventListener("change", schedule);
   paint();
   return () => {
+    events.forEach((event) => video.removeEventListener(event, schedule));
     resize.disconnect();
     cancelAnimationFrame(frame);
     host.removeEventListener("scroll", schedule);

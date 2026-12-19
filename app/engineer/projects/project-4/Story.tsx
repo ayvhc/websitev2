@@ -212,6 +212,14 @@ export default function Story() {
         </div>
         <div className="robot-visual-stage">
           <div className="robot-stage-grid" />
+          <video
+            className="ams-cure"
+            src="/ams-cure.mp4"
+            preload="auto"
+            muted
+            playsInline
+            aria-label="Printhead depositing a curved blue strand with an orange curing front"
+          />
           <div className="ams-view">
             <canvas />
             <Diagrams />

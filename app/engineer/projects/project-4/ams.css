@@ -137,3 +137,22 @@
     line-height: 1.45;
   }
 }
+
+.project-detail-scroll.ams {
+  scroll-snap-type: none;
+}
+.ams .robot-chapter:first-child {
+  min-height: 90svh;
+}
+.ams-cure {
+  position: absolute;
+  width: min(100%, 115svh);
+  border-radius: 0.75rem;
+  opacity: 0;
+}
+@media (max-width: 760px) {
+  .ams-cure {
+    width: min(92%, 59svh);
+    margin-top: 8svh;
+  }
+}
