@@ -1,14 +1,10 @@
-.ams {
-  scroll-behavior: auto;
-  overscroll-behavior: auto;
-}
 .ams .robot-visual-stage {
   display: grid;
   place-items: center;
   pointer-events: none;
 }
 @media (max-width: 760px) {
-  .ams .robot-chapter:last-child {
+  .ams .robot-chapter {
     min-height: 52svh;
   }
   .ams .robot-chapter h1,
@@ -25,8 +21,8 @@
   }
 }
 @media (max-width: 760px) and (max-height: 739px) {
-  .ams .robot-chapter:last-child {
-    min-height: 55svh;
+  .project-detail-scroll.ams {
+    scroll-padding-top: 45svh;
   }
   .ams .robot-visual-stage {
     height: 45svh;
@@ -52,16 +48,10 @@
   }
 }
 
-.project-detail-scroll.ams {
-  scroll-snap-type: none;
-}
-.ams .robot-chapter:not(:last-child) {
-  min-height: 90svh;
-}
 .ams-cure {
   position: absolute;
   width: min(100%, 115svh);
-  aspect-ratio: 832 / 464;
+  aspect-ratio: 1376 / 768;
   overflow: hidden;
   border-radius: 0.75rem;
 }
@@ -72,20 +62,16 @@
   }
 }
 
-.ams .robot-chapter:nth-child(2) {
-  min-height: 54svh;
-  padding-block: min(4svh, 2rem);
-}
-.ams-cure video {
-  display: block;
+.ams-cure video,
+.ams-still,
+.ams-still svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
-.ams-pan {
-  position: absolute;
-  inset: 0 0 auto;
-  aspect-ratio: 3800 / 3600;
-  background-size: 100% 100%;
-  transform-origin: top center;
+.ams-still {
   opacity: 0;
+  background: center / contain no-repeat;
+  color: #242a30;
 }
