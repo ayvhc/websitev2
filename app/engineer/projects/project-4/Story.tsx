@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const chapters = [
   [
@@ -66,78 +66,69 @@ function FeedbackOverlay() {
 }
 
 export default function Story() {
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const host = root.current!;
-    const video = host.querySelector("video")!;
-    // Only a mounted AMS page should start media loading. Let the browser
-    // fetch the opening frame and request further ranges as we scrub.
-    video.src = "/ams-cure.mp4?v=2";
-    const layers = Array.from(host.querySelectorAll<HTMLElement>(".ams-still"));
-    const images = layers.map(() => new Image());
-    const sections = Array.from(host.querySelectorAll("section"));
-    let stops: number[] = [];
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [activeScene, setActiveScene] = useState(0);
 
-    const videoMs = 450 / 0.6;
-    let move:
-      { from: number; to: number; start: number; duration: number } | undefined;
-    let videoSlide = 0;
-    let lastTick = 0;
+  // Same viewport sentinels, thresholds and scene classes as Investor Home.
+  useEffect(() => {
+    const root = scrollRef.current!;
+    const sentinels = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-scene]"),
+    );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible)
+          setActiveScene(Number((visible.target as HTMLElement).dataset.scene));
+      },
+      { root, threshold: [0.45, 0.6, 0.75] },
+    );
+    sentinels.forEach((sentinel) => observer.observe(sentinel));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const layers = stage.current!.querySelectorAll<HTMLElement>(".ams-still");
+    layers.forEach((layer, i) => {
+      layer.setAttribute("aria-hidden", String(activeScene !== i + 3));
+      // Leave the preceding still behind the outgoing fade.
+      layer.classList.toggle("ams-visible", activeScene >= i + 3);
+      if (activeScene < i + 2 || layer.style.backgroundImage) return;
+      const image = new Image();
+      image.onload = () => {
+        layer.style.backgroundImage = 'url("' + image.src + '")';
+        layer.classList.add("ams-loaded");
+      };
+      image.src = "/ams-" + layer.dataset.still + ".webp";
+    });
+  }, [activeScene]);
+
+  useEffect(() => {
+    const host = scrollRef.current!;
+    const sentinel = host.querySelector<HTMLElement>(".scroll-sentinel")!;
+    const video = stage.current!.querySelector("video")!;
+    video.src = "/ams-cure.mp4?v=2";
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0,
+      videoSlide = 0,
+      lastTick = 0;
+    // Read native scroll position only. Limit video travel to one span per 750 ms.
     function seek(now: number) {
       frame = 0;
-      // Only the current wheel move writes scroll position. A new gesture
-      // replaces it from the exact current offset, including on reversal.
-      const moving = !!move;
-      if (move) {
-        const t = clamp((now - move.start) / move.duration);
-        const eased = t * t * (3 - 2 * t);
-        host.scrollTop = move.from + (stops[move.to] - move.from) * eased;
-        if (t < 1) schedule();
-        else resetMovement();
-      }
-      const y = host.scrollTop;
-      let slide = 0;
-      for (let i = 1; i < stops.length; i++) {
-        slide += clamp(
-          (y - stops[i - 1]) / Math.max(1, stops[i] - stops[i - 1]),
-        );
-      }
-      if (motion.matches) slide = Math.round(slide);
-
-      // Keep the preceding layer opaque while the next still fades in.
-      // Fetch at most one stop ahead and never show labels before the image.
-      layers.forEach((layer, i) => {
-        const start = i + 2;
-        const image = images[i];
-        if (slide >= start - 0.25 && !image.src) {
-          image.onload = () => {
-            layer.style.backgroundImage = 'url("' + image.src + '")';
-            schedule();
-          };
-          image.src = "/ams-" + layer.dataset.still + ".webp";
-        }
-        const opacity = layer.style.backgroundImage
-          ? clamp((slide - start - 0.28) / 0.44)
-          : 0;
-        if (layer.style.opacity !== String(opacity))
-          layer.style.opacity = String(opacity);
-      });
-
-      // Native touch and keyboard snaps may finish sooner than the video.
-      // Wheel moves already use the requested timing.
+      const slide = Math.max(
+        0,
+        host.scrollTop / Math.max(1, sentinel.offsetHeight),
+      );
       const goal = Math.min(slide, 2);
-      const step = Math.min(now - lastTick, 50) / videoMs;
+      const step = Math.min(now - lastTick, 50) / 750;
       lastTick = now;
-      if (
-        moving ||
-        motion.matches ||
-        slide > 2.01 ||
-        Math.abs(goal - videoSlide) <= step
-      ) {
+      if (motion.matches) videoSlide = Math.round(goal);
+      else if (slide > 2.01 || Math.abs(goal - videoSlide) <= step)
         videoSlide = goal;
-      } else {
+      else {
         videoSlide += Math.sign(goal - videoSlide) * step;
         schedule();
       }
@@ -145,162 +136,43 @@ export default function Story() {
       const target = Math.round(
         120 * clamp(videoSlide) + 72 * clamp(videoSlide - 1),
       );
-      // Metadata-only WebKit loads need an explicit seek to present frame zero.
       if (
         video.currentTime === 0 ||
         Math.floor(video.currentTime * 24) !== target
       )
         video.currentTime = (target + 0.5) / 24;
     }
-
-    let previous = 0;
-    let lastWheel = -Infinity;
-    let distance = 0;
-    let coasting = false;
-    let trough: number | undefined;
-
-    function resetMovement() {
-      move = undefined;
-      host.style.removeProperty("scroll-snap-type");
-      host.style.removeProperty("scroll-behavior");
-    }
-    function resetWheel() {
-      resetMovement();
-      lastWheel = -Infinity;
-    }
-
-    function onWheel(event: WheelEvent) {
-      if (
-        !event.cancelable ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey ||
-        Math.abs(event.deltaX) >= Math.abs(event.deltaY)
-      )
-        return;
-      const delta =
-        event.deltaY *
-        (event.deltaMode === 1
-          ? 16
-          : event.deltaMode === 2
-            ? host.clientHeight
-            : 1);
-      const now = performance.now();
-      const gap = event.timeStamp - lastWheel;
-      const strength = Math.abs(delta);
-      const prior = Math.abs(previous);
-      const direction = Math.sign(delta);
-      // A coalesced momentum packet can be larger than its predecessor.
-      // Require two rising samples from a trough before rearming mid-tail.
-      const renewed =
-        trough !== undefined &&
-        prior > trough &&
-        strength > prior &&
-        strength >= Math.max(10, trough * 2.5);
-      // A gap inside a still-decaying stroke isn't a new swipe. Separate
-      // discrete wheel notches can repeat without a decay phase.
-      const fresh = gap > 260 || (gap > 125 && strength >= prior);
-      const notch =
-        gap > 48 &&
-        strength >= 18 &&
-        strength === prior &&
-        trough === undefined;
-      if (fresh || delta * previous < 0 || renewed || notch) {
-        distance = 0;
-        coasting = false;
-        trough = undefined;
-      } else if (strength < prior) {
-        trough = strength;
-      }
-      previous = delta;
-      lastWheel = event.timeStamp;
-
-      const y = host.scrollTop;
-      const nearest = stops.reduce(
-        (best, pos, i) =>
-          Math.abs(pos - y) < Math.abs(stops[best] - y) ? i : best,
-        0,
-      );
-      if (sections[nearest].offsetHeight > host.clientHeight + 1) return;
-      const next = (move?.to ?? nearest) + direction;
-      if (!coasting && stops[next] === undefined) return;
-      event.preventDefault();
-      if (coasting) return;
-      distance += strength;
-      if (distance < 18) return;
-      coasting = true;
-      if (motion.matches) {
-        host.scrollTo({ top: stops[next], behavior: "instant" });
-        return;
-      }
-      // Native snap stays in charge outside this interruptible wheel move.
-      host.style.scrollSnapType = "none";
-      host.style.scrollBehavior = "auto";
-      const span = Math.max(1, Math.abs(stops[next] - stops[next - direction]));
-      const fraction = Math.abs(stops[next] - y) / span;
-      const ms = Math.max(next, next - direction) <= 2 ? videoMs : 450;
-      move = {
-        from: y,
-        to: next,
-        start: now,
-        duration: ms * Math.min(1, Math.max(0.16, fraction)),
-      };
-      schedule();
-    }
-
-    function measure() {
-      stops = sections.map((el) => el.offsetTop - sections[0].offsetTop);
-      schedule();
-    }
-
     function schedule() {
       if (!frame) frame = requestAnimationFrame(seek);
     }
-
-    const resize = new ResizeObserver(measure);
-    sections.forEach((el) => resize.observe(el));
-    measure();
-    resize.observe(host);
-    resize.observe(host.firstElementChild!);
-    host.addEventListener("pointerdown", resetWheel);
-    host.addEventListener("keydown", resetWheel);
-    host.addEventListener("wheel", onWheel, { passive: false });
+    const resize = new ResizeObserver(schedule);
+    resize.observe(sentinel);
     host.addEventListener("scroll", schedule, { passive: true });
     video.addEventListener("loadedmetadata", schedule);
     video.addEventListener("seeked", schedule);
     motion.addEventListener("change", schedule);
     schedule();
     return () => {
-      images.forEach((image) => {
-        image.onload = null;
-      });
-      video.removeAttribute("src");
-      video.load();
-      resetWheel();
       resize.disconnect();
       cancelAnimationFrame(frame);
-      host.removeEventListener("pointerdown", resetWheel);
-      host.removeEventListener("keydown", resetWheel);
-      host.removeEventListener("wheel", onWheel);
       host.removeEventListener("scroll", schedule);
       video.removeEventListener("loadedmetadata", schedule);
       video.removeEventListener("seeked", schedule);
       motion.removeEventListener("change", schedule);
+      video.removeAttribute("src");
+      video.load();
     };
   }, []);
   return (
-    <div
-      className="project-detail-scroll ams"
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- This scroll region needs keyboard focus in Safari.
-      tabIndex={0}
-      role="region"
-      aria-label="AMS research slides"
-      ref={root}
-    >
+    <div className="ams" ref={stage}>
       <div className="soft-robot-story">
-        <div className="robot-story-text">
+        <div className="robot-story-text" aria-live="polite">
           {chapters.map(([label, title, body], i) => (
-            <section className="robot-chapter" key={title}>
+            <section
+              className={`robot-chapter scene scene-${i === activeScene ? "active" : i < activeScene ? "past" : "future"}`}
+              aria-hidden={i !== activeScene}
+              key={title}
+            >
               <p className="robot-chapter-index">
                 <span>0{i + 1}</span> / {label.toUpperCase()}
               </p>
@@ -343,6 +215,18 @@ export default function Story() {
             </div>
           </div>
         </div>
+      </div>
+      <div
+        className="scroll-driver"
+        ref={scrollRef}
+        role="region"
+        aria-label="AMS research slides"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling in Safari.
+        tabIndex={0}
+      >
+        {chapters.map(([, title], i) => (
+          <div className="scroll-sentinel" data-scene={i} key={title} />
+        ))}
       </div>
     </div>
   );

@@ -1,3 +1,20 @@
+.ams .robot-story-text {
+  position: relative;
+  height: 100svh;
+}
+.ams .robot-chapter {
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .ams .robot-story-text {
+    height: 52svh;
+  }
+}
+@media (max-width: 760px) and (max-height: 739px) {
+  .ams .robot-story-text {
+    height: 55svh;
+  }
+}
 .ams .robot-visual-stage {
   display: grid;
   place-items: center;
@@ -21,9 +38,6 @@
   }
 }
 @media (max-width: 760px) and (max-height: 739px) {
-  .project-detail-scroll.ams {
-    scroll-padding-top: 45svh;
-  }
   .ams .robot-visual-stage {
     height: 45svh;
     min-height: 0;
@@ -87,5 +101,17 @@
     transform-box: fill-box;
     transform-origin: left center;
     transform: scale(1.85);
+  }
+}
+
+.ams-still {
+  transition: opacity 420ms ease;
+}
+.ams-still.ams-visible.ams-loaded {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ams-still {
+    transition: none;
   }
 }
