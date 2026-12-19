@@ -19,12 +19,15 @@ export default function Story() {
   useEffect(() => {
     const host = root.current!;
     const video = host.querySelector("video")!;
+    // Only a mounted AMS page should start media loading. Let the browser
+    // fetch the opening frame and request further ranges as we scrub.
+    video.src = "/ams-cure.mp4?v=2";
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
 
     function seek() {
       frame = 0;
-      if (video.readyState < 2 || video.seeking) return;
+      if (video.readyState < 1 || video.seeking) return;
       const range = Math.max(1, host.scrollHeight - host.clientHeight);
       const progress = motion.matches
         ? 0
@@ -44,15 +47,17 @@ export default function Story() {
     resize.observe(host);
     resize.observe(host.firstElementChild!);
     host.addEventListener("scroll", schedule, { passive: true });
-    video.addEventListener("loadeddata", schedule);
+    video.addEventListener("loadedmetadata", schedule);
     video.addEventListener("seeked", schedule);
     motion.addEventListener("change", schedule);
     schedule();
     return () => {
+      video.removeAttribute("src");
+      video.load();
       resize.disconnect();
       cancelAnimationFrame(frame);
       host.removeEventListener("scroll", schedule);
-      video.removeEventListener("loadeddata", schedule);
+      video.removeEventListener("loadedmetadata", schedule);
       video.removeEventListener("seeked", schedule);
       motion.removeEventListener("change", schedule);
     };
@@ -76,8 +81,9 @@ export default function Story() {
           <div className="robot-stage-grid" />
           <video
             className="ams-cure"
-            src="/ams-cure.mp4?v=2"
-            preload="auto"
+            width={832}
+            height={464}
+            preload="metadata"
             muted
             playsInline
             aria-label="Printhead depositing a curved blue strand with an orange curing front, then a cutaway of its mixing chamber"

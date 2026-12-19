@@ -61,6 +61,7 @@
 .ams-cure {
   position: absolute;
   width: min(100%, 115svh);
+  height: auto;
   border-radius: 0.75rem;
 }
 @media (max-width: 760px) {
