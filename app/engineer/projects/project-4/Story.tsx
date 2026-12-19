@@ -76,11 +76,11 @@ export default function Story() {
           <div className="robot-stage-grid" />
           <video
             className="ams-cure"
-            src="/ams-cure.mp4"
+            src="/ams-cure.mp4?v=2"
             preload="auto"
             muted
             playsInline
-            aria-label="Printhead depositing a curved blue strand with an orange curing front"
+            aria-label="Printhead depositing a curved blue strand with an orange curing front, then a cutaway of its mixing chamber"
           />
         </div>
       </div>
