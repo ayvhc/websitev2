@@ -75,3 +75,17 @@
   background: center / contain no-repeat;
   color: #242a30;
 }
+
+/* Register the clean printhead with the callouts in the reference. */
+.ams-still[data-still="feedback"] {
+  background-size: 103.4%;
+  background-position: 65% 40%;
+}
+
+@media (max-width: 760px) {
+  .ams-still text {
+    transform-box: fill-box;
+    transform-origin: left center;
+    transform: scale(1.85);
+  }
+}

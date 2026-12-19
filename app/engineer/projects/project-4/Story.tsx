@@ -38,22 +38,27 @@ const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 function FeedbackOverlay() {
   return (
-    <svg viewBox="0 0 688 384" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="M 48 270 H 238 L 298 330 H 333" />
-        <path d="M 643 130 H 470 L 425 175 H 330 V 199 M 374 175 V 199" />
+    <svg
+      viewBox="0 0 1906 1076"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      color="#49494b"
+    >
+      <g fill="none" stroke="currentColor" strokeWidth="2.6">
+        <path d="M907 499H1230V557H1028 M1230 528H1373" />
+        <path d="M1045 929H1374" />
       </g>
-      <g fill="currentColor" stroke="#eee" strokeWidth="1">
-        <circle cx="333" cy="330" r="4" />
-        <circle cx="330" cy="199" r="4" />
-        <circle cx="374" cy="199" r="4" />
+      <g fill="currentColor">
+        <circle cx="907" cy="499" r="6.5" />
+        <circle cx="1028" cy="557" r="6.5" />
+        <circle cx="1045" cy="929" r="6.5" />
       </g>
-      <g fill="currentColor" fontSize="21" fontWeight="600">
-        <text x="48" y="258">
-          01 / MEASURE
-        </text>
-        <text x="643" y="118" textAnchor="end">
+      <g fill="currentColor" fontSize="26" fontWeight="400" letterSpacing="3.6">
+        <text x="1388" y="532" textLength="182" lengthAdjust="spacing">
           02 / ADJUST
+        </text>
+        <text x="1388" y="926" textLength="202" lengthAdjust="spacing">
+          01 / MEASURE
         </text>
       </g>
     </svg>
@@ -113,14 +118,19 @@ export default function Story() {
         video.currentTime = (target + 0.5) / 24;
     }
 
-    // A short wheel gesture can fall below the native halfway threshold.
-    // Keep one destination through trackpad inertia. Never cancel input.
+    // Resolve a wheel burst once. Let the browser animate to the anchor
+    // without also applying the inertial tail as additional scroll input.
     let lastWheel = -Infinity;
     let distance = 0;
-    let destination: number | undefined;
-    let settle = 0;
+    let committed = false;
     function onWheel(event: WheelEvent) {
-      if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY))
+      if (
+        !event.cancelable ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        Math.abs(event.deltaX) >= Math.abs(event.deltaY)
+      )
         return;
       const delta =
         event.deltaY *
@@ -130,34 +140,30 @@ export default function Story() {
             ? host.clientHeight
             : 1);
       const now = performance.now();
+      const y = host.scrollTop;
+      const index = stops.reduce(
+        (best, pos, i) =>
+          Math.abs(pos - y) < Math.abs(stops[best] - y) ? i : best,
+        0,
+      );
+      // Keep oversized chapters scrollable with large fonts or short screens.
+      if (sections[index].offsetHeight > host.clientHeight + 1) return;
       if (now - lastWheel > 160 || distance * delta < 0) {
         distance = 0;
-        const y = host.scrollTop;
-        const start = stops.reduce(
-          (best, pos, i) =>
-            Math.abs(pos - y) < Math.abs(stops[best] - y) ? i : best,
-          0,
-        );
-        const next = stops[start + Math.sign(delta)];
-        // Native snapping already handles long strokes and oversized text.
-        destination =
-          next !== undefined &&
-          Math.abs(delta) < Math.abs(next - stops[start]) / 2 &&
-          sections[start].offsetHeight <= host.clientHeight + 1
-            ? next
-            : undefined;
+        committed = false;
       }
       lastWheel = now;
+      const target = stops[index + Math.sign(delta)];
+      if (!committed && target === undefined) return;
+      event.preventDefault();
+      if (committed) return;
       distance += delta;
-      cancelAnimationFrame(settle);
-      if (destination !== undefined && Math.abs(distance) >= 65) {
-        settle = requestAnimationFrame(() =>
-          host.scrollTo({
-            top: destination,
-            behavior: motion.matches ? "instant" : "smooth",
-          }),
-        );
-      }
+      if (Math.abs(distance) < 40) return;
+      committed = true;
+      host.scrollTo({
+        top: target,
+        behavior: motion.matches ? "instant" : "smooth",
+      });
     }
 
     function measure() {
@@ -174,7 +180,7 @@ export default function Story() {
     measure();
     resize.observe(host);
     resize.observe(host.firstElementChild!);
-    host.addEventListener("wheel", onWheel, { passive: true });
+    host.addEventListener("wheel", onWheel, { passive: false });
     host.addEventListener("scroll", schedule, { passive: true });
     video.addEventListener("loadedmetadata", schedule);
     video.addEventListener("seeked", schedule);
@@ -188,7 +194,6 @@ export default function Story() {
       video.load();
       resize.disconnect();
       cancelAnimationFrame(frame);
-      cancelAnimationFrame(settle);
       host.removeEventListener("wheel", onWheel);
       host.removeEventListener("scroll", schedule);
       video.removeEventListener("loadedmetadata", schedule);
