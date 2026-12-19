@@ -152,10 +152,7 @@ export default function ProjectThreePage() {
       previous = now;
       progress = reduced.matches ? target : progress + Math.max(-step, Math.min(step, target - progress));
 
-      // Motion nearly stops after frame 61. Finish the alignment during
-      // the short dissolve instead of holding the close-up before playback.
-      const opening = unit(progress / 0.93) * 61 + unit((progress - 0.93) / 0.07) * 11;
-      seek(exterior, opening / 72);
+      seek(exterior, progress);
       mixer.style.opacity = progress > 1 ? "1" : "0";
       seek(mixer, (progress - 1.1) / 0.9);
       arrival(nozzle, 1, Math.min(unit((progress - 0.93) / 0.07), unit((1.1 - progress) / 0.1)));
@@ -210,7 +207,7 @@ export default function ProjectThreePage() {
     <main ref={stage} className="ams-preview">
       <ProjectBackLink />
       <div className="ams-frames" role="img" aria-label="Printhead, nozzle, mixer and optical sensor">
-        <video muted playsInline preload="auto" src="/ams03/1.mp4" poster="/ams03/poster.jpg" />
+        <video muted playsInline preload="auto" src="/ams03/7.mp4" poster="/ams03/poster.jpg" />
         {["6", "3", "cycle", "nozzle", "5"].map(name => (
           <video key={name} muted playsInline preload="auto" data-src={`/ams03/${name}.mp4`} />
         ))}
