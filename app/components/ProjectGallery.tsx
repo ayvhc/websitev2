@@ -203,7 +203,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             </svg>
             {project.id === 1 && <ProjectFolderPreview playing={active && hovered === index} />}
             {project.id === 2 && <img className="blueprint-folder-preview opera-folder-preview" style={{ filter: "url(#opera-folder-blueprint)" }} src="/projects/opera/folder.webp" width={300} height={154} alt="" />}
-            {project.id === 3 && <img className="blueprint-folder-preview opera-folder-preview" style={{ transform: "scale(0.8)" }} src="/projects/ams-folder.svg" width={300} height={154} alt="" />}
+            {project.id === 3 && <img className="blueprint-folder-preview opera-folder-preview" src="/projects/ams-folder.svg" width={300} height={154} alt="" />}
             <span
               style={project.id === 3 ? { right: "9%", fontSize: Math.min(14, Math.max(9.5, 15.4 * scale)), letterSpacing: "-0.03em" } : undefined}
               className={`blueprint-folder-title ${project.title === "Coming soon..." ? "blueprint-folder-title--soon" : ""}`}>{project.title}</span>
