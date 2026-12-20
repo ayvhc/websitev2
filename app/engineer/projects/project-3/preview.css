@@ -83,3 +83,8 @@
 @media (min-width: 1600px) {
   .ams-preview { padding-inline: calc(50% - 704px); }
 }
+@media (max-width: 860px) and (orientation: portrait) and (max-height: 750px) {
+  .ams-preview .robot-chapter h1 { font-size: 1.6rem; }
+  .ams-preview .robot-chapter-body { font-size: .9rem; line-height: 1.4; }
+  .ams-preview .robot-chapter { padding-bottom: 1rem; }
+}

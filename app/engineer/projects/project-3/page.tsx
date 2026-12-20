@@ -6,16 +6,17 @@ import "../project-1/project-detail.css";
 import "./preview.css";
 
 const chapters = [
-  ["Printing in Mid-Air", "The printhead draws a strand through open space without support underneath."],
-  ["Curing at the Nozzle", "As the nozzle moves, the ink hardens just behind the tip."],
-  ["Inside the Mixer", "The two inks flow in separate streaks until the screw starts turning and blends them together."],
-  ["Measuring the Mixture", "A detector measures how much light passes through the ink to estimate its concentration."],
-  ["Closing the Loop", "I built a controller that uses the detector reading to adjust the ratio of the two ink feeds."],
+  ["Freeform 3D Printing", "THE TECHNOLOGY", "Direct ink writing with frontal polymerization (FP-DIW) enables the fabrication of complex 3D structures without the need for support material."],
+  ["Frontal Polymerization", "THE MECHANISM", "A self-sustaining exothermic reaction solidifies the extruded ink, while the printhead velocity is calibrated to maintain a fixed distance ahead of the polymerization front."],
+  ["The Mixing Challenge", "THE CHALLENGE", "However, with a 10,000× difference in viscosity between the two inks, achieving homogeneous mixing remains a significant engineering challenge."],
+  ["In-Situ Optical Sensing", "THE FOUNDATION", "An integrated optical sensing system evaluates the intensity and stability of light transmitted through the mixed ink to assess mixing uniformity and estimate material concentration in real time."],
+  ["Closed-Loop Concentration Control", "THE SOLUTION", "We developed a closed-loop control system that dynamically adjusts ink feed rates based on real-time optical measurements. However, each material composition requires manual controller tuning."],
+  ["Automated Controller Tuning", "ONGOING RESEARCH", "We are developing an automated tuning framework to optimize controller parameters prior to printing, eliminating the need for manual calibration across varying material compositions."],
 ];
 
-const camera = [0, 1.15, 1.4, 1.4, 1.4];
+const camera = [0, 1.15, 1.4, 1.4, 1.4, 1.4];
 const nozzleRate = 1.30;
-const arrivalTime = [0, 73 / 24 / nozzleRate, 146 / 24, 0, 0];
+const arrivalTime = [0, 73 / 24 / nozzleRate, 146 / 24, 0, 0, 0];
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 
 function seek(video: HTMLVideoElement, fraction: number) {
@@ -30,6 +31,7 @@ export default function ProjectThreePage() {
   const stage = useRef<HTMLElement>(null);
   useEffect(() => {
     const root = stage.current!;
+    const panel = root.querySelector<HTMLElement>(".ams-frames")!;
     const driver = root.querySelector<HTMLElement>(".scroll-driver")!;
     const videos = Array.from(root.querySelectorAll("video"));
     const [exterior, mixer, sensor, cycle, nozzle, wide] = videos;
@@ -89,10 +91,10 @@ export default function ProjectThreePage() {
     let displayed = 0;
     let target = 0;
 
-    const stages = [[exterior], [nozzle, mixer], [cycle, sensor], [wide], []];
+    const stages = [[exterior], [nozzle, mixer], [cycle, sensor], [wide], [], []];
     function move(direction: number) {
       if (locked()) return;
-      const next = Math.max(0, Math.min(4, target + direction));
+      const next = Math.max(0, Math.min(chapters.length - 1, target + direction));
       if (next === target) return;
       // Leave the paused frame visible until arrival() fades it out. Continue
       // from the displayed rail position, even halfway through a mixer shot.
@@ -114,7 +116,7 @@ export default function ProjectThreePage() {
           video.load();
         }
       }
-      driver.setAttribute("aria-label", "AMS slide " + (target + 1) + " of 5");
+      driver.setAttribute("aria-label", "AMS slide " + (target + 1) + " of 6");
       schedule();
     }
 
@@ -243,7 +245,8 @@ export default function ProjectThreePage() {
         displayed = index;
         setChapter(index);
       }
-      const band = (unit(progress) + unit(progress - 3)) / 2;
+      panel.style.opacity = String(1 - unit(progress - 4));
+      const band = (unit(progress) + unit(progress - 4)) / 2;
       root.style.setProperty("--robot-background-y", `${-100 * band}svh`);
 
       seek(exterior, progress);
@@ -332,18 +335,18 @@ export default function ProjectThreePage() {
       </div>
       <span className="ams-status" role="status">Ready</span>
       <section className="robot-chapter" aria-live="polite" aria-atomic="true">
-        <p className="robot-chapter-index"><span>0{chapter + 1}</span> / AMS PRINTHEAD</p>
+        <p className="robot-chapter-index"><span>0{chapter + 1}</span> / {chapters[chapter][1]}</p>
         <h1>{chapters[chapter][0]}</h1>
-        <p className="robot-chapter-body">{chapters[chapter][1]}</p>
+        <p className="robot-chapter-body">{chapters[chapter][2]}</p>
       </section>
-      <div className="ams-frames" role="img" aria-label="Printhead, nozzle, mixer and optical sensor">
+      <div className="ams-frames" aria-hidden={chapter === 5} role="img" aria-label="Printhead, nozzle, mixer and optical sensor">
         <video muted playsInline preload="auto" src="/ams03/7.mp4" poster="/ams03/poster.jpg" />
         {["6", "3", "cycle", "nozzle", "5"].map(name => (
           <video key={name} muted playsInline preload="auto" data-src={`/ams03/${name}.mp4`} />
         ))}
       </div>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Native keyboard scrolling */}
-      <div className="scroll-driver" role="region" aria-label="AMS slide 1 of 5" tabIndex={0} />
+      <div className="scroll-driver" role="region" aria-label="AMS slide 1 of 6" tabIndex={0} />
     </main>
   );
 }
