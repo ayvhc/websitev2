@@ -199,7 +199,7 @@ export function createInvestorViz(svg, options) {
 
   // Scene 2: the dot pushes each edge once. Every push leaves that edge further out by a
   // different amount, so the small pentagon becomes a new, irregular one. Then everything rests.
-  const PUSH_T = { rest: .35, reach: .5, stretch: .92, hold: .4, back: .85 };   // contact time cut 20%
+  const PUSH_T = { rest: .35, reach: .5, stretch: .58, hold: .24, back: .85 };   // dot touches each corner for 0.82 s
   PUSH_T.push = PUSH_T.stretch + PUSH_T.hold;
   const PUSH_L = PUSH_T.rest + PUSH_T.reach + PUSH_T.push + PUSH_T.back;   // seconds per edge
   const SEQ2_END = 5 * PUSH_L + .4;

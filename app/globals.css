@@ -444,7 +444,7 @@ html[data-theme="dark"] .journey-access-dialog button {
 .visual-stage {
   position: fixed;
   top: 50%;
-  right: clamp(2rem, 7vw, 8rem);
+  right: clamp(3rem, 11vw, 13rem);
   z-index: 2;
   width: min(38vw, 29rem);
   aspect-ratio: 1;
