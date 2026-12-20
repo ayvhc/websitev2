@@ -106,7 +106,35 @@
   border-radius: inherit;
   fill: #213548;
 }
-.ams-chart { background: white; opacity: var(--chart-opacity, 0); }
+.ams-chart {
+  background: white;
+  opacity: var(--chart-opacity, 0);
+  font-family: var(--font-geist-sans), sans-serif;
+  font-variant-numeric: tabular-nums;
+  --chart-accent: #0b7f8f;
+}
+.ams-chart text { fill: #2b3742; }
+.ams-chart .ams-chart-muted, .ams-chart .ams-chart-unit { fill: #8a949e; }
+.ams-chart-eyebrow { font-size: 12px; letter-spacing: 0.15em; fill: #8a949e !important; }
+.ams-chart-target { font-size: 30px; font-weight: 500; letter-spacing: -0.01em; }
+.ams-chart-target .ams-chart-muted { font-size: 15px; font-weight: 400; letter-spacing: 0.04em; }
+.ams-chart-unit { font-size: 15px; font-weight: 400; }
+.ams-chart-gain { font-size: 26px; font-weight: 500; }
+.ams-chart-grid path { stroke: #e9eef2; stroke-width: 1; }
+.ams-chart-ticks text { font-size: 11px; fill: #9aa4ad !important; text-anchor: end; dominant-baseline: central; }
+.ams-chart-axis { stroke: #b9c3cc; stroke-width: 1; }
+.ams-chart-step { stroke: #b9c3cc; stroke-width: 1; stroke-dasharray: 3 4; }
+.ams-chart-note { font-size: 11px; letter-spacing: 0.06em; fill: #9aa4ad !important; }
+.ams-chart-band { fill: var(--chart-accent); fill-opacity: 0.1; }
+.ams-chart-target-line { fill: none; stroke: var(--chart-accent); stroke-width: 1; stroke-dasharray: 5 5; stroke-opacity: 0.6; }
+.ams-chart-probe { fill: none; stroke: #9aa6b1; stroke-width: 1.4; stroke-dasharray: 4 4; }
+.ams-chart-tuned { fill: none; stroke: var(--chart-accent); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.ams-chart-dot { fill: var(--chart-accent); }
+.ams-chart-settled { font-size: 12px; letter-spacing: 0.06em; fill: var(--chart-accent) !important; }
+.ams-chart-phase text { font-size: 12px; letter-spacing: 0.15em; fill: #9aa4ad; transition: fill 200ms ease; }
+.ams-chart-phase.is-active text { fill: #2b3742; }
+.ams-chart-phase-track { stroke: #e9eef2; stroke-width: 2; }
+.ams-chart-phase-bar { stroke: var(--chart-accent); stroke-width: 2; }
 .ams-notes {
   visibility: hidden;
   font: 400 13px var(--font-geist-sans), sans-serif;
@@ -137,7 +165,5 @@
   .ams-frames[data-diagram="machine"] .ams-notes :is(text, .ams-measured, .ams-tips) {
     animation: ams-pop .12s ease-out var(--start, 0s) both;
   }
-  .ams-response { stroke-dasharray: 1; stroke-dashoffset: 1; }
-  .ams-frames[data-diagram="chart"] .ams-response { animation: ams-draw 1.6s linear both; }
-  .ams-frames[data-moving] :is(.ams-notes *, .ams-response) { animation-play-state: paused !important; }
+  .ams-frames[data-moving] .ams-notes * { animation-play-state: paused !important; }
 }
