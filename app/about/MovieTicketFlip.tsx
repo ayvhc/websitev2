@@ -21,6 +21,7 @@ export function MovieTicketFlip() {
         <span className="about-ticket-face about-ticket-front">
           <Image
             src="/images/tasm2-ticket.png"
+            sizes="(max-width: 760px) 66vw, 384px"
             alt="A movie ticket for The Amazing Spider-Man 2, Yihung's favorite film"
             width={1717}
             height={916}
@@ -30,6 +31,7 @@ export function MovieTicketFlip() {
         <span className="about-ticket-face about-ticket-back">
           <Image
             src="/images/tasm2-ticket-back.png"
+            sizes="(max-width: 760px) 66vw, 384px"
             alt=""
             aria-hidden="true"
             width={1729}

@@ -53,22 +53,6 @@
 .opera-stage-heading { display: flex; align-items: center; min-height: 2rem; }
 .opera-stage-heading .robot-chapter-index { margin: 0; font-weight: 400; }
 
-/* The engineer gradient scrolls on its own composited layer, so moving it
-   never repaints the canvas or the blurred tray on top of it. */
-.opera-page { background-image: none; isolation: isolate; }
-.opera-page::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  height: 200svh;
-  background-image: var(--engineer-background);
-  background-size: 100% 100%;
-  transform: translate3d(0, var(--robot-background-y, 0px), 0);
-  will-change: transform;
-  pointer-events: none;
-}
-
 .opera-viewer {
   --opera-ink: #e8f1f8;
   --opera-muted: #a9bccd;

@@ -18,6 +18,7 @@ export function IceWineReveal() {
       >
         <Image
           src="/images/ice-wine-minimal.png"
+          sizes="(max-width: 760px) 30vw, 168px"
           alt="A minimal drawing of golden Canadian ice wine"
           width={1042}
           height={1509}

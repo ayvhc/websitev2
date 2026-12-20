@@ -33,6 +33,7 @@ export default function AboutPage() {
             <Image
               className="about-dachshund-resting"
               src="/images/dachshund-baguette.png"
+              sizes="(max-width: 760px) 43vw, 296px"
               alt="A hand-drawn dachshund wearing a beret and holding a baguette"
               width={1536}
               height={1024}
@@ -40,6 +41,7 @@ export default function AboutPage() {
             <Image
               className="about-dachshund-surprised"
               src="/images/dachshund-surprised.png"
+              sizes="(max-width: 760px) 43vw, 296px"
               alt="The surprised dachshund dropping its baguette"
               width={1536}
               height={1024}
@@ -55,6 +57,7 @@ export default function AboutPage() {
           <div className="about-portrait-frame">
             <Image
               src="/images/yihung-chen-portrait.jpg"
+              sizes="(max-width: 760px) 35vw, 208px"
               alt="Yihung Chen portrait"
               width={2287}
               height={4360}
