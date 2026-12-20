@@ -11,6 +11,8 @@ import ReactFlow, {
   Position,
   ReactFlowProvider,
 } from 'reactflow';
+import 'reactflow/dist/style.css';
+import './journey.css';
 import {
   CircleDot,
   Clock3,

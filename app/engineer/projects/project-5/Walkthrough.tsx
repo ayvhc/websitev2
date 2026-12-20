@@ -146,6 +146,19 @@ export default function Walkthrough() {
     const host = scroller.current!;
     const videos = new Map<Clip, HTMLVideoElement>();
     stage.current!.querySelectorAll<HTMLVideoElement>("video").forEach((v) => videos.set(v.dataset.clip as Clip, v));
+    // Only the clip on screen and the one after it buffer in full; the rest
+    // load their metadata and fill in as the visitor scrolls toward them.
+    const warmed = new Set<Clip>();
+    const warm = (clip: Clip) => {
+      const next = CLIPS[CLIPS.indexOf(clip) + 1];
+      for (const c of next ? [clip, next] : [clip]) {
+        if (warmed.has(c)) continue;
+        warmed.add(c);
+        const v = videos.get(c);
+        if (v) v.preload = "auto";
+      }
+    };
+    warm("approach");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
     let shown: HTMLVideoElement = videos.get("approach")!;
@@ -184,6 +197,7 @@ export default function Walkthrough() {
       const local = current.local;
       const segment = TIMELINE[index];
       const video = videos.get(segment.clip)!;
+      warm(segment.clip);
       const f = Math.round(Math.max(0, Math.min(FRAMES, frameFor(segment, local))));
       const time = (f + 0.5) / 24;
 
@@ -266,7 +280,7 @@ export default function Walkthrough() {
                 poster={clip === "approach" ? "/ams05/poster.jpg" : undefined}
                 muted
                 playsInline
-                preload="auto"
+                preload={clip === "approach" ? "auto" : "metadata"}
                 aria-hidden="true"
               />
             ))}

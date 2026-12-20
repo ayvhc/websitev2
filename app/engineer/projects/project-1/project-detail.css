@@ -1,13 +1,24 @@
 .project-detail-shell {
   position: relative;
+  isolation: isolate;
   height: 100svh;
   overflow: hidden;
   color: #edf2f7;
   background-color: #050607;
+}
+/* The two-viewport engineer gradient moves on its own composited layer:
+   scrolling changes only a transform, so the page never repaints for it. */
+.project-detail-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 200svh;
   background-image: var(--engineer-background);
-  background-size: 100% 200svh;
-  background-repeat: no-repeat;
-  background-position: 0 var(--robot-background-y, 0px);
+  background-size: 100% 100%;
+  transform: translate3d(0, var(--robot-background-y, 0px), 0);
+  will-change: transform;
+  pointer-events: none;
 }
 .project-detail-scroll { position: relative; height: 100%; overflow-y: auto; scrollbar-width: none; overscroll-behavior-y: contain; scroll-behavior: smooth; scroll-snap-type: y mandatory; }
 .project-detail-back {

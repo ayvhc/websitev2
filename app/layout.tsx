@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import "reactflow/dist/style.css";
-import "./journey/journey.css";
 import "./globals.css";
 import { PerspectiveSwitch } from "./components/PerspectiveSwitch";
 import { ProjectTransition } from "./components/ProjectTransition";
@@ -11,9 +9,12 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
+// Mono only labels engineer pages, so it loads when used instead of being
+// preloaded on every page.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
