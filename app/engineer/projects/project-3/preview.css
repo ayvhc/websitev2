@@ -12,6 +12,7 @@
 .ams-preview .robot-chapter h1 {
   text-wrap: balance;
 }
+.ams-preview .robot-chapter-body { line-height: 1.6; letter-spacing: 0; }
 .ams-preview .ams-frames {
   position: relative;
   justify-self: center;
@@ -158,4 +159,71 @@
     animation: ams-pop .12s ease-out var(--start, 0s) both;
   }
   .ams-frames[data-moving] .ams-notes * { animation-play-state: paused !important; }
+}
+
+/* Calmer tracking and a tighter paragraph everywhere. */
+.ams-preview .robot-chapter h1 { letter-spacing: -0.03em; line-height: 1.1; }
+@media (min-width: 861px) and (min-height: 541px) {
+  /* Titles scale with the copy column so every slide fits in two lines. */
+  .ams-preview .robot-chapter-index { margin-bottom: 1.25rem; }
+  .ams-preview .robot-chapter h1 { margin-bottom: 1.25rem; font-size: clamp(2rem, 3.2vw, 3.1rem); }
+  .ams-preview .robot-scroll-cue { margin-top: 2rem; }
+  /* The copy starts level with the top of the card; the pair stays centred. */
+  .ams-preview { align-items: start; align-content: center; }
+  .ams-preview .robot-chapter { margin-top: -0.2rem; }
+}
+
+/* Slide ticks beside the card: the current slide is long and bright with its
+   number; every tick is a button that steps to that slide. */
+.ams-preview .ams-rail { display: none; }
+.ams-steps {
+  position: absolute;
+  top: 50%;
+  right: clamp(0.75rem, 2.2vw, 2.25rem);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  transform: translateY(-50%);
+}
+.ams-step {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  min-width: 2.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a9bccd;
+  cursor: pointer;
+}
+.ams-step-number {
+  font: 0.68rem var(--font-geist-mono), monospace;
+  letter-spacing: 0.06em;
+  opacity: 0;
+  transform: translateX(4px);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+.ams-step-mark {
+  width: 0.7rem;
+  height: 1px;
+  background: rgb(207 218 229 / 0.35);
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+}
+.ams-step:hover .ams-step-mark { background: rgb(207 218 229 / 0.7); }
+.ams-step:hover .ams-step-number { opacity: 0.7; transform: none; }
+.ams-step[aria-current] { color: #eef4f8; }
+.ams-step[aria-current] .ams-step-mark { width: 1.6rem; background: #eef4f8; }
+.ams-step[aria-current] .ams-step-number { opacity: 1; transform: none; }
+.ams-step:focus-visible { outline: 2px solid #8fd0ec; outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 860px) and (orientation: portrait) {
+  .ams-steps { top: auto; bottom: 1rem; right: 50%; flex-direction: row; transform: translateX(50%); }
+  .ams-step { min-width: 1.75rem; height: 2.75rem; justify-content: center; }
+  .ams-step-number { display: none; }
+  .ams-step[aria-current] .ams-step-mark { width: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ams-step-mark, .ams-step-number { transition: none; }
 }
