@@ -184,7 +184,7 @@ export function createInvestorViz(svg, options) {
   // the snap travels round the band from the pushed corner. Then everything rests.
   const PUSH_T = { rest: .35, reach: .5, stretch: .58, hold: .24, back: .85 };   // dot touches the corner for 0.82 s
   PUSH_T.push = PUSH_T.stretch + PUSH_T.hold;
-  const PUSH_CORNER = 1;                                   // upper right: the corner that ends furthest out
+  const PUSH_CORNER = 0;                                   // the top corner
   const RELEASE = PUSH_T.rest + PUSH_T.reach + PUSH_T.push;
   const SNAP = { lag: .06, zeta: .32, wn: 11 };            // per-step delay round the band, damping, stiffness
   const SEQ2_END = RELEASE + 2;
