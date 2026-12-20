@@ -80,7 +80,8 @@ export function createInvestorViz(svg, options) {
 
   /* ---------- precomputed data ---------- */
   // Scene 1 crowd: 6 rows x 5, loosely jittered, gap around the centre row
-  const ROWS = [200, 315, 425, 575, 685, 800], CW = 1100, CROWD_V = 38;
+  // 4 rows in a compact band; dots only show inside the middle of the frame (see writeCrowd)
+  const ROWS = [320, 425, 575, 680], CW = 1100, CROWD_V = 38;
   const crowd = [];
   { const rnd = mulberry32(11);
     for (let r = 0; r < ROWS.length; r++) for (let c = 0; c < 5; c++)
@@ -135,7 +136,7 @@ export function createInvestorViz(svg, options) {
     for (let i = 0; i < crowd.length; i++) {
       const c = crowd[i];
       let x = (c.x0 - CROWD_V * G) % CW; if (x < 0) x += CW; x -= 50;
-      const edge = smooth(-50, 70, x) * (1 - smooth(930, 1050, x));
+      const edge = smooth(190, 300, x) * (1 - smooth(700, 810, x));   // fade in/out well inside the frame
       const o = alpha * edge;
       setP(s, i, x, c.y - camY, 4, .72, o, 0, 30, o);
     }
