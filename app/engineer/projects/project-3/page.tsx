@@ -374,7 +374,6 @@ export default function ProjectThreePage() {
         {chapters.map(([title], i) => (
           <button key={title} type="button" className="ams-step" aria-current={i === chapter ? "step" : undefined}
             aria-label={`Slide ${i + 1}: ${title}`} onClick={() => goTo.current(i)}>
-            <span className="ams-step-number" aria-hidden="true">0{i + 1}</span>
             <span className="ams-step-mark" aria-hidden="true" />
           </button>
         ))}
