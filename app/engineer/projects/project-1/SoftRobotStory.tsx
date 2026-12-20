@@ -19,7 +19,7 @@ const finalChapter = chapters.length;
 export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
   const scroll = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const progressFill = useRef<HTMLSpanElement>(null);
+  const goTo = useRef<(index: number) => void>(() => {});
   const [chapter, setChapter] = useState(0);
   const currentChapter = useRef(0);
   const activeChapter = chapters[chapter];
@@ -87,14 +87,12 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       // Hold the middle view until the scroll into the final section.
       const backgroundView = 0.5 * ease(stage) + 0.5 * ease(stage - (finalChapter - 1));
       container!.parentElement?.style.setProperty("--robot-background-y", `${-backgroundView * container!.clientHeight}px`);
-      if (progressFill.current) progressFill.current.style.transform = `scaleY(${displayed})`;
       const next = Math.min(finalChapter, Math.round(displayed * finalChapter));
       if (currentChapter.current !== next) { currentChapter.current = next; setChapter(next); }
       if (displayed !== target || ((stage < 0.24 || hasAirflow || atAssembly || (playingWinding && windingTime < manufacturingEndTime)) && !reduceMotion.matches && !document.hidden)) frame = requestAnimationFrame(render);
     }
     function requestRender() { if (!frame) frame = requestAnimationFrame(render); }
-    function onScroll() {
-      const host = container!;
+    function anchorsFor(host: HTMLDivElement) {
       const maxScroll = Math.max(1, host.scrollHeight - host.clientHeight);
       const mobile = host.clientWidth <= 760;
       const stageHeight = host.querySelector<HTMLElement>(".robot-visual-stage")?.clientHeight ?? 0;
@@ -105,6 +103,16 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
       });
       anchors[0] = 0;
       anchors[anchors.length - 1] = Math.min(maxScroll, anchors[anchors.length - 1]);
+      return anchors;
+    }
+    // A tick scrolls to its section's snap point; the scroll drives the rest.
+    goTo.current = (index: number) => {
+      const top = anchorsFor(container)[index];
+      if (top !== undefined) container.scrollTo({ top, behavior: reduceMotion.matches ? "auto" : "smooth" });
+    };
+    function onScroll() {
+      const host = container!;
+      const anchors = anchorsFor(host);
       const position = host.scrollTop;
       // Native snap positions can differ from integer layout offsets by a fraction
       // of a pixel. Treat a settled snap as the exact chapter pose.
@@ -169,9 +177,16 @@ export function SoftRobotStory({ backLink }: { backLink: ReactNode }) {
           <div className="robot-stage-grid" aria-hidden="true" />
           <MoldingDiagram active={chapter === 5} />
           <canvas ref={canvas} aria-hidden={chapter >= 5} className="robot-canvas" role="img" aria-label={activeChapter && `Three-dimensional actuator illustration: ${activeChapter.visual}. ${activeChapter.detail}`} />
-          <div className="robot-story-progress" aria-hidden="true"><span ref={progressFill} /></div>
         </aside>
       </div>
+      <nav className="story-steps robot-steps" aria-label="Sections">
+        {[...chapters.map(item => item.label), "PROTOTYPING"].map((label, index) => (
+          <button key={label} type="button" className="story-step" aria-current={index === chapter ? "step" : undefined}
+            aria-label={`Section ${index + 1}: ${label.toLowerCase()}`} onClick={() => goTo.current(index)}>
+            <span className="story-step-mark" aria-hidden="true" />
+          </button>
+        ))}
+      </nav>
       <ProjectMediaGallery active={chapter === finalChapter} />
     </div>
   );

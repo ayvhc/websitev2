@@ -29,6 +29,7 @@ function seek(video: HTMLVideoElement, fraction: number) {
 
 export default function ProjectThreePage() {
   const [chapter, setChapter] = useState(0);
+  const goTo = useRef<(index: number) => void>(() => {});
   const stage = useRef<HTMLElement>(null);
   useEffect(() => {
     const root = stage.current!;
@@ -76,6 +77,7 @@ export default function ProjectThreePage() {
       if (interrupted) return;
       fill(1);
       status("Ready");
+      if (!interrupted) queueMicrotask(advanceQueue);
     }
 
     function monitor(video: HTMLVideoElement) {
@@ -120,6 +122,24 @@ export default function ProjectThreePage() {
       driver.setAttribute("aria-label", "AMS slide " + (target + 1) + " of 6");
       schedule();
     }
+
+    // Clicking a slide tick steps through each slide in turn, so every
+    // arrival clip still plays; any scroll, swipe or key press cancels it.
+    let queued: number | null = null;
+    function advanceQueue() {
+      if (queued === null) return;
+      if (queued === target) { queued = null; return; }
+      if (!locked()) move(Math.sign(queued - target));
+    }
+    function userMove(direction: number) {
+      queued = null;
+      move(direction);
+    }
+    goTo.current = (index: number) => {
+      queued = index;
+      advanceQueue();
+      schedule();
+    };
 
     // Trackpads send one stream for fingers and momentum. A reversal,
     // a pause or renewed acceleration after decay can begin a new swipe.
@@ -173,7 +193,7 @@ export default function ProjectThreePage() {
         consumed = true;
         decayed = false;
         rises = 0;
-        move(sign);
+        userMove(sign);
       }
     }
 
@@ -187,7 +207,7 @@ export default function ProjectThreePage() {
       const dy = start.clientY - end.clientY;
       const dx = start.clientX - end.clientX;
       start = null;
-      if (Math.abs(dy) >= 22 && Math.abs(dy) * 2 > Math.abs(dx)) move(Math.sign(dy));
+      if (Math.abs(dy) >= 22 && Math.abs(dy) * 2 > Math.abs(dx)) userMove(Math.sign(dy));
     }
     function key(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
@@ -196,7 +216,7 @@ export default function ProjectThreePage() {
       };
       if (!Object.hasOwn(steps, event.key)) return;
       event.preventDefault();
-      if (!event.repeat) move(steps[event.key]);
+      if (!event.repeat) userMove(steps[event.key]);
     }
 
     function arrival(video: HTMLVideoElement, stop: number, opacity: number) {
@@ -291,6 +311,7 @@ export default function ProjectThreePage() {
       } else {
         fill(1);
         status("Ready");
+        advanceQueue();
       }
     }
 
@@ -348,6 +369,14 @@ export default function ProjectThreePage() {
         <h1>{chapters[chapter][0]}</h1>
         <p className="robot-chapter-body">{chapters[chapter][2]}</p>
       </section>
+      <nav className="story-steps ams-steps" aria-label="Slides">
+        {chapters.map(([title], i) => (
+          <button key={title} type="button" className="story-step" aria-current={i === chapter ? "step" : undefined}
+            aria-label={`Slide ${i + 1}: ${title}`} onClick={() => goTo.current(i)}>
+            <span className="story-step-mark" aria-hidden="true" />
+          </button>
+        ))}
+      </nav>
       <div className="ams-frames" role="img" aria-label={chapter === 5
         ? "Illustrative animation: for each target concentration, the PI gains update and the tuned response settles within ±10 ppm."
         : chapter === 4 ? "01 Measure at the optical sensor. 02 Adjust both syringe feeds." : "Printhead, nozzle, mixer and optical sensor"}>

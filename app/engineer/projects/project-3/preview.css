@@ -159,3 +159,12 @@
   }
   .ams-frames[data-moving] .ams-notes * { animation-play-state: paused !important; }
 }
+
+/* Slide ticks replace the old progress rail, in the gap right of the card. */
+.ams-preview .ams-rail { display: none; }
+.ams-steps { position: absolute; top: 50%; right: clamp(0.35rem, 1.2vw, 1.5rem); transform: translateY(-50%); }
+@media (max-width: 860px) and (orientation: portrait) {
+  .ams-steps { top: auto; bottom: 0.75rem; right: 50%; flex-direction: row; transform: translateX(50%); }
+  .ams-steps .story-step { width: 1.75rem; height: 2.75rem; }
+  .ams-steps .story-step[aria-current] .story-step-mark { width: 1.2rem; }
+}
