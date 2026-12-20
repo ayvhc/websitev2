@@ -2,16 +2,22 @@ export function Diagrams() {
   return <>
     <svg className="ams-notes" viewBox="0 0 800 450" aria-hidden="true">
       {/* Hairline leaders drawn from each label toward the part they name.
-          Labels share one left edge and sit centred on their line. */}
-      <path pathLength="1" d="M588 384H434" className="ams-sense" />
-      <circle cx="434" cy="384" r="3.5" className="ams-measured" />
+          Labels share one left edge and sit centred on their line. Only the
+          upper ADJUST arm lands on a part (the yellow syringe); the other
+          dots stop just clear of what they point at. */}
+      <path pathLength="1" d="M588 384H447" className="ams-sense" />
+      <circle cx="447" cy="384" r="3" className="ams-measured" />
       <text x="600" y="384" className="ams-mark"><tspan className="ams-step">01 /</tspan> MEASURE</text>
-      <path pathLength="1" d="M588 226H386" className="ams-trunk" />
-      <g className="ams-tips">
-        <circle cx="436" cy="226" r="3.5" />
-        <circle cx="386" cy="226" r="3.5" />
+      <path pathLength="1" d="M588 224H520" className="ams-trunk" />
+      <g className="ams-branches">
+        <path pathLength="1" d="M520 224V216H386" />
+        <path pathLength="1" d="M520 224V232H461" />
       </g>
-      <text x="600" y="226" className="ams-adjust"><tspan className="ams-step">02 /</tspan> ADJUST</text>
+      <g className="ams-tips">
+        <circle cx="386" cy="216" r="3" />
+        <circle cx="461" cy="232" r="3" />
+      </g>
+      <text x="600" y="224" className="ams-adjust"><tspan className="ams-step">02 /</tspan> ADJUST</text>
     </svg>
     <svg className="ams-chart" viewBox="0 0 800 450" aria-hidden="true">
       <text x="40" y="51" fontSize="36" fontWeight="600">Outlet concentration vs time</text>
