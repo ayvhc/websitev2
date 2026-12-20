@@ -46,15 +46,18 @@ export function GET() {
     .replaceAll("zoom=1", "zoom=1.12")
     .replace("amount.value=factor*100;", "amount.value=factor*100;amount.style.setProperty('--opera-progress',(factor*100)+'%');")
     .replaceAll(/document\.getElementById\('(zoomIn|zoomOut)'\)/g, "$1")
-    .replaceAll("Drag to orbit · Shift-drag to pan · Pinch or use +/− to zoom", "")
+    .replaceAll("Drag to orbit · Shift-drag to pan · Pinch or use +/− to zoom", "Drag to rotate. Click a part to name it.")
+    .replace("info.textContent=selected?.userData.label||", "info.dataset.selected=selected?'true':'';info.textContent=selected?.userData.label||")
+    .replace("play.textContent=factor>.5?'Collapse':'Explode'", "playLabel.textContent=factor>.5?'Collapse':'Explode';play.setAttribute('aria-pressed',String(factor>.5))")
     .replace("new ResizeObserver(draw).observe(canvas);window.OPERA=", "const resizeObserver=new ResizeObserver(draw);resizeObserver.observe(canvas);const api=");
 
   const body = `
   (() => {
     window.mountOperaStage=(root,THREE,geometries)=>{
       const by=name=>root.querySelector('[data-opera="'+name+'"]');
-      const canvas=by('canvas'),grip=by('grip'),play=by('play'),amount=by('amount'),info=by('info'),mode=by('mode'),output=by('output'),reset=by('reset'),zoomIn=by('zoomIn'),zoomOut=by('zoomOut');
+      const canvas=by('canvas'),grip=by('grip'),play=by('play'),playLabel=by('playLabel'),amount=by('amount'),info=by('info'),mode=by('mode'),output=by('output'),reset=by('reset'),zoomIn=by('zoomIn'),zoomOut=by('zoomOut');
       ${source}
+      if(!info.textContent) info.textContent='Drag to rotate. Click a part to name it.';
       window.OPERA=api;
       return ()=>{
         animation++;stopGrip();clearGesture();resizeObserver.disconnect();
