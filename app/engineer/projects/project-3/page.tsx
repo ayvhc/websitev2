@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ProjectBackLink } from "../../../components/ProjectBackLink";
 import "../project-1/project-detail.css";
 import "./preview.css";
+import { Diagrams } from "./Diagrams";
 
 const chapters = [
   ["Freeform 3D Printing", "THE TECHNOLOGY", "Direct ink writing with frontal polymerization (FP-DIW) enables the fabrication of complex 3D structures without the need for support material."],
@@ -245,7 +246,15 @@ export default function ProjectThreePage() {
         displayed = index;
         setChapter(index);
       }
-      panel.style.opacity = String(1 - unit(progress - 4));
+      panel.style.setProperty("--chart-opacity", String(unit(progress - 4)));
+      // Freeze a partially drawn overlay during the dissolve, then reset it.
+      if (progress === 4 && target === 4 && wide.readyState >= 2 && !wide.seeking && wide.currentTime >= 2.99)
+        panel.dataset.diagram = "machine";
+      else if (progress === 5 && target === 5)
+        panel.dataset.diagram = "chart";
+      else if (progress < 4)
+        delete panel.dataset.diagram;
+      panel.toggleAttribute("data-moving", progress !== target);
       const band = (unit(progress) + unit(progress - 4)) / 2;
       root.style.setProperty("--robot-background-y", `${-100 * band}svh`);
 
@@ -339,11 +348,14 @@ export default function ProjectThreePage() {
         <h1>{chapters[chapter][0]}</h1>
         <p className="robot-chapter-body">{chapters[chapter][2]}</p>
       </section>
-      <div className="ams-frames" aria-hidden={chapter === 5} role="img" aria-label="Printhead, nozzle, mixer and optical sensor">
+      <div className="ams-frames" role="img" aria-label={chapter === 5
+        ? "Illustrative response, not lab data. Outlet concentration rises after a feed-ratio step and a short delay. Apply a test step → Estimate the response → Set the PI gains."
+        : chapter === 4 ? "01 Measure at the optical sensor. 02 Adjust both syringe feeds." : "Printhead, nozzle, mixer and optical sensor"}>
         <video muted playsInline preload="auto" src="/ams03/7.mp4" poster="/ams03/poster.jpg" />
         {["6", "3", "cycle", "nozzle", "5"].map(name => (
           <video key={name} muted playsInline preload="auto" data-src={`/ams03/${name}.mp4`} />
         ))}
+        <Diagrams />
       </div>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Native keyboard scrolling */}
       <div className="scroll-driver" role="region" aria-label="AMS slide 1 of 6" tabIndex={0} />
