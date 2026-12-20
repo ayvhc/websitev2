@@ -50,6 +50,7 @@
   flex-direction: column;
   padding-block: 4.7rem 6.25rem; /* clears the dock with a visible gap */
 }
+.opera-stage-heading { display: flex; align-items: center; min-height: 2rem; }
 .opera-stage-heading .robot-chapter-index { margin: 0; font-weight: 400; }
 
 /* The engineer gradient scrolls on its own composited layer, so moving it
@@ -73,7 +74,7 @@
   --opera-muted: #a9bccd;
   --opera-line: rgb(207 218 229 / 0.14);
   --opera-accent: #66bbdf; /* the viewer's own selected-part colour */
-  position: relative;
+  position: static; /* the hint line positions against the chapter, beside the heading */
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -97,12 +98,17 @@
 .opera-viewer[data-state="ready"] canvas { opacity: 1; transform: none; }
 .opera-viewer canvas:active { cursor: grabbing; }
 
-/* Hint, loading state and selected part share one quiet line under the heading. */
+/* Hint, loading state and selected part share one quiet line, right-aligned
+   on the heading row. */
 .opera-viewer-hud {
   position: absolute;
-  top: 0.9rem;
-  left: 0;
+  top: 4.7rem; /* the chapter's top padding, so it sits on the heading row */
+  right: clamp(1.5rem, 6vw, 6rem);
   z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 2rem;
   pointer-events: none;
 }
 .opera-viewer-status,
@@ -131,7 +137,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.35rem 0.8rem 0.35rem 0.65rem;
+  padding: 0.25rem 0.8rem 0.25rem 0.65rem;
   border: 1px solid rgb(102 187 223 / 0.4);
   border-radius: 999px;
   background: rgb(10 22 36 / 0.55);
@@ -293,7 +299,8 @@
 @media (max-width: 760px) {
   .opera-assembly { padding-block: 4.5rem calc(var(--phone-dock-clearance, 5.25rem) + 0.75rem); padding-inline: .85rem; }
   .opera-stage-heading { padding-inline: .6rem; }
-  .opera-viewer-hud { left: 0.6rem; right: 0.6rem; }
+  .opera-viewer { position: relative; }
+  .opera-viewer-hud { top: 0.9rem; left: 0.6rem; right: 0.6rem; justify-content: flex-start; min-height: 0; }
   .opera-contribution { flex-direction: column; justify-content: center; align-items: start; gap: 1.5rem; padding-block: 5rem 6rem; }
   .opera-materials { flex: none; width: 100%; }
   .opera-materials :is(th, td) { padding-block: .35rem; font-size: .82rem; }
