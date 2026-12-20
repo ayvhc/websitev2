@@ -12,8 +12,8 @@ const projects = [
   { id: 1, x: 660, y: 610, title: "Soft Robotics" },
   { id: 2, x: 1140, y: 620, title: "Robotic Hand" },
   { id: 3, x: 670, y: 890, title: "Project 03" },
-  { id: 4, x: 1130, y: 900, title: "AMS Research" },
-  { id: 5, x: 280, y: 760, title: "AMS Walkthrough" },
+  { id: 4, x: 1130, y: 900, title: "Coming soon..." },
+  { id: 5, x: 280, y: 760, title: "Coming soon..." },
   { id: 7, x: 900, y: 300, title: "Coming soon..." },
   { id: 8, x: 900, y: 1210, title: "Coming soon..." },
   { id: 10, x: 1490, y: 1200, title: "Coming soon..." },
@@ -205,9 +205,6 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             {project.id === 2 && <img className="blueprint-folder-preview opera-folder-preview" style={{ filter: "url(#opera-folder-blueprint)" }} src="/projects/opera/folder.webp" width={300} height={154} alt="" />}
             <span className={`blueprint-folder-title ${project.title === "Coming soon..." ? "blueprint-folder-title--soon" : ""}`}>{project.title}</span>
           </>;
-          if (project.id === 4 || project.id === 5) {
-            return <span key={project.id} {...folder} style={{ ...folder.style, pointerEvents: "none", cursor: "default" }}>{artwork}</span>;
-          }
           return <button key={project.id} {...folder}
             type="button"
             aria-label={`${project.title} folder`}
