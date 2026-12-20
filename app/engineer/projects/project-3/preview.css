@@ -88,3 +88,12 @@
   .ams-preview .robot-chapter-body { font-size: .9rem; line-height: 1.4; }
   .ams-preview .robot-chapter { padding-bottom: 1rem; }
 }
+@media (min-width: 861px) and (min-height: 541px) {
+  .ams-preview {
+    --ams-gap: clamp(1rem, 3vw, 3rem);
+    gap: var(--ams-gap);
+    /* Transfer 11% of the former media track to the copy. */
+    grid-template-columns: minmax(0, 1fr) calc((100% - 26rem - var(--ams-gap)) * .89);
+  }
+  .ams-preview .robot-chapter-body { max-width: none; }
+}
