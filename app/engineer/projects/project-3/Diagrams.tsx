@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 
 export function Diagrams() {
   return <>
-    <span className="ams-wipe-edge" aria-hidden="true" />
     <svg className="ams-notes" viewBox="0 0 800 450" aria-hidden="true">
       {/* Hairline leaders drawn from each label toward the part they name.
           Labels share one left edge and sit centred on their line. Only the
@@ -46,7 +45,7 @@ const RUNS = [
 // One run, in seconds: the target rolls, the untuned (overshooting) response
 // draws in, the gains tune and the line damps into the tuned response, then
 // the settled state holds.
-const T_INTRO = 0.5, T_DRAW = 1.4, T_TUNE = 1.4, T_HOLD = 1.3;
+const T_INTRO = 0.5, T_DRAW = 1.6, T_TUNE = 1.6, T_HOLD = 1.3; // 5 s per target
 const RUN_LENGTH = T_INTRO + T_DRAW + T_TUNE + T_HOLD;
 
 // Layout in the 800 × 450 viewBox: one 56-unit margin on every side.
