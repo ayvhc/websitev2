@@ -368,13 +368,12 @@ export default function ProjectThreePage() {
         <p className="robot-chapter-index"><span>0{chapter + 1}</span> / {chapters[chapter][1]}</p>
         <h1>{chapters[chapter][0]}</h1>
         <p className="robot-chapter-body">{chapters[chapter][2]}</p>
-        {chapter === 0 && <p className="robot-scroll-cue"><span aria-hidden="true">↓</span> Scroll to explore</p>}
       </section>
-      <nav className="ams-steps" aria-label="Slides">
+      <nav className="story-steps ams-steps" aria-label="Slides">
         {chapters.map(([title], i) => (
-          <button key={title} type="button" className="ams-step" aria-current={i === chapter ? "step" : undefined}
+          <button key={title} type="button" className="story-step" aria-current={i === chapter ? "step" : undefined}
             aria-label={`Slide ${i + 1}: ${title}`} onClick={() => goTo.current(i)}>
-            <span className="ams-step-mark" aria-hidden="true" />
+            <span className="story-step-mark" aria-hidden="true" />
           </button>
         ))}
       </nav>

@@ -193,3 +193,23 @@
   .robot-video-frame { height: min(65svh, 32rem); }
 }
 @media (prefers-reduced-motion: reduce) { .robot-photo-card { transition: none; } }
+
+/* Slide ticks: one button per section; the current one is the long, bright
+   mark. Each page positions its own .story-steps. */
+.story-steps { z-index: 5; display: flex; flex-direction: column; }
+.story-step {
+  display: flex; align-items: center; justify-content: center;
+  width: 2rem; height: 1.75rem; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.story-step-mark {
+  width: 0.6rem; height: 1px; background: rgb(207 218 229 / 0.35);
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+}
+.story-step:hover .story-step-mark { width: 0.9rem; background: rgb(207 218 229 / 0.75); }
+.story-step[aria-current] .story-step-mark { width: 1.4rem; background: #eef4f8; }
+.story-step:focus-visible { outline: 2px solid #8fd0ec; outline-offset: -2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .story-step-mark { transition: none; } }
+
+/* Soft robotics: ticks at the right edge, over the story and the gallery. */
+.robot-steps { position: fixed; top: 50%; right: clamp(0.35rem, 1.2vw, 1.5rem); transform: translateY(-50%); }
+@media (max-width: 760px) { .robot-steps { display: none; } }
