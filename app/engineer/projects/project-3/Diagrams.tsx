@@ -43,10 +43,11 @@ const RUNS = [
   { target: 300, kp: 0.53, ki: 0.22 },
 ];
 
-// One run, in seconds: the target rolls, the gains tune while the response
-// draws, then the settled state holds.
-const T_INTRO = 0.5, T_TUNE = 1.6, T_DRAW = 2.2, T_HOLD = 1.3;
-const RUN_LENGTH = T_INTRO + T_DRAW + T_HOLD;
+// One run, in seconds: the target rolls, the untuned (overshooting) response
+// draws in, the gains tune and the line damps into the tuned response, then
+// the settled state holds.
+const T_INTRO = 0.5, T_DRAW = 1.4, T_TUNE = 1.4, T_HOLD = 1.3;
+const RUN_LENGTH = T_INTRO + T_DRAW + T_TUNE + T_HOLD;
 
 // Layout in the 800 × 450 viewBox: one 56-unit margin on every side.
 const LEFT = 56, RIGHT = 744;
@@ -106,8 +107,8 @@ function AutoTuneChart() {
       const prev = RUNS[(index + RUNS.length - 1) % RUNS.length];
       let t = time % RUN_LENGTH;
       const intro = smooth(t / T_INTRO); t -= T_INTRO;
-      const tune = smooth(t / T_TUNE);
       const draw = clamp01(t / T_DRAW); t -= T_DRAW;
+      const tune = smooth(t / T_TUNE); t -= T_TUNE;
       const hold = smooth(t / 0.5);
 
       el.target.textContent = String(Math.round(prev.target + (run.target - prev.target) * intro));
