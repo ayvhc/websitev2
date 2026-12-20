@@ -13,15 +13,8 @@ const chapters = [
   ["Closing the Loop", "I built a controller that uses the detector reading to adjust the ratio of the two ink feeds."],
 ];
 
-// Forward time at each settled stop. Use encoded frame counts so the
-// rail has its final scale before any lazy media is requested.
 const camera = [0, 1.15, 1.4, 1.4, 1.4];
 const arrivalTime = [0, 73 / 24, 146 / 24, 0, 0];
-const stops = camera.map((_, stop) =>
-  camera.slice(0, stop + 1).reduce((sum, seconds, i) => sum + seconds + arrivalTime[i], 0)
-);
-const totalSeconds = stops[stops.length - 1];
-
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 
 function seek(video: HTMLVideoElement, fraction: number) {
@@ -41,10 +34,18 @@ export default function ProjectThreePage() {
     const [exterior, mixer, sensor, cycle, nozzle, wide] = videos;
     const rail = root.querySelector<HTMLElement>(".robot-story-progress > span")!;
     let from = 0;
+    let shown = 0;
     function fill(value: number) {
-      // Reverse sequences have different durations but share the same anchors.
-      const elapsed = stops[from] + (stops[target] - stops[from]) * unit(value);
-      rail.style.transform = `scaleY(${elapsed / totalSeconds})`;
+      const desired = (from + (target - from) * unit(value)) / (chapters.length - 1);
+      // Match Soft Robotics' easing on either side of the page midpoint.
+      const smoothing = Math.max(desired, shown) > 0.5 ? 0.08 : 0.14;
+      // Close the easing gap as the sequence finishes, before input unlocks.
+      const finish = unit((value - 0.8) / 0.2);
+      const gain = smoothing + (1 - smoothing) * finish * finish;
+      shown = reduced.matches ? desired : shown + (desired - shown) * gain;
+      if (Math.abs(desired - shown) < 0.0001) shown = desired;
+      rail.style.transform = `scaleY(${shown})`;
+      if (shown !== desired) schedule();
     }
     let rewindStart: number | null = null;
     let rewindSeconds = 0;
@@ -59,20 +60,22 @@ export default function ProjectThreePage() {
       root.dataset.phase = phase;
       cue.textContent = phase;
     }
-    const locked = () => progress !== target || !!(active && !active.ended && !active.error && active.readyState >= 3 && !active.paused);
+    const playing = () => !!(active && !active.ended && !active.error && active.readyState >= 3 && !active.paused);
+    const locked = () => progress !== target || (active === nozzle && playing());
 
-    function release(video: HTMLVideoElement) {
+    function release(video: HTMLVideoElement, interrupted = false) {
       if (active !== video) return;
       clearTimeout(watchdog);
       active = null;
       video.pause();
+      if (interrupted) return;
       fill(1);
       status("Ready");
     }
 
     function monitor(video: HTMLVideoElement) {
       if (active !== video) return;
-      status(locked() ? "Playing" : "Loading");
+      status(playing() ? "Playing" : "Loading");
       clearTimeout(watchdog);
       // A stalled stream must not trap navigation.
       watchdog = window.setTimeout(() => release(video), 3000);
@@ -89,13 +92,15 @@ export default function ProjectThreePage() {
       if (locked()) return;
       const next = Math.max(0, Math.min(4, target + direction));
       if (next === target) return;
-      if (active) release(active);
+      // Leave the paused frame visible until arrival() fades it out. Continue
+      // from the displayed rail position, even halfway through a mixer shot.
+      if (active) release(active, true);
       cameraSeconds = next === 0 ? 0.45 : camera[Math.max(target, next)];
       arrivalSeconds = arrivalTime[next];
       rewindSeconds = next === 0 && nozzle.ended && !nozzle.error && !reduced.matches
         ? 0.75 : 0;
       rewindStart = rewindSeconds ? performance.now() : null;
-      from = target;
+      from = shown * (chapters.length - 1);
       target = next;
       played = -1;
       previous = performance.now();
@@ -240,12 +245,17 @@ export default function ProjectThreePage() {
 
       seek(exterior, progress);
       mixer.style.opacity = progress > 1 ? "1" : "0";
-      seek(mixer, (progress - 1.1) / 0.9);
+      // On the way back, hold clip 6 at the matching mixer view during
+      // the dissolve. The forward camera follows its original timeline.
+      const leavingMixer = target === 1 && progress > 1;
+      const mixerEnd = leavingMixer ? 1.88 : 2;
+      seek(mixer, (progress - 1.1) / (mixerEnd - 1.1));
       arrival(nozzle, 1, Math.min(unit((progress - 0.93) / 0.07), unit((1.1 - progress) / 0.1)));
 
       sensor.style.opacity = progress > 2 ? "1" : "0";
       seek(sensor, (progress - 2.12) / 0.88);
-      arrival(cycle, 2, Math.min(unit((progress - 1.94) / 0.06), unit((2.12 - progress) / 0.12)));
+      const mixerFade = leavingMixer ? 0.12 : 0.06;
+      arrival(cycle, 2, Math.min(unit(1 - (2 - progress) / mixerFade), unit((2.12 - progress) / 0.12)));
       wide.style.opacity = String(unit((progress - 3) / 0.06));
       seek(wide, (progress - 3.06) / 0.94);
       if (target !== progress || active) {
