@@ -53,7 +53,6 @@ export function createInvestorViz(svg, options) {
   const MAIN_R = 7, SIDE_R = 5;
   const PR0 = 150;                      // starting (small) pentagon circumradius
   // scene 2: the dot pushes each corner out by a different amount, in this order
-  const CORNER_ORDER = [0, 2, 4, 1, 3];
   const CORNER_PUSH = [78, 120, 10, 58, 36];  // top, upper right (most), lower right, lower left (medium), upper left (less)   // top, upper right, lower right, lower left, upper left
   const R0 = 65, SP = 70, NRING = 3;    // concentric rings (radii 100, 170, 240 at rest; 170 = slide 3 spacing)
   const SR = 300, FOCAL = 1100;         // sphere radius, perspective focal length
@@ -180,42 +179,44 @@ export function createInvestorViz(svg, options) {
     setM(s, x, y, MAIN_R, 1, tl, Math.abs(tl) > 1 ? .5 * smooth(1, 8, Math.abs(tl)) : 0);
   }
 
-  // Scene 2: the dot pushes each edge once. Every push leaves that edge further out by a
-  // different amount, so the small pentagon becomes a new, irregular one. Then everything rests.
-  const PUSH_T = { rest: .35, reach: .5, stretch: .58, hold: .24, back: .85 };   // dot touches each corner for 0.82 s
+  // Scene 2: the dot stretches one corner of the small pentagon like a rubber band. When it lets
+  // go, the whole outline snaps outward at once into the larger, irregular pentagon, wobbling as
+  // the snap travels round the band from the pushed corner. Then everything rests.
+  const PUSH_T = { rest: .35, reach: .5, stretch: .58, hold: .24, back: .85 };   // dot touches the corner for 0.82 s
   PUSH_T.push = PUSH_T.stretch + PUSH_T.hold;
-  const PUSH_L = PUSH_T.rest + PUSH_T.reach + PUSH_T.push + PUSH_T.back;   // seconds per edge
-  const SEQ2_END = 5 * PUSH_L + .4;
+  const PUSH_CORNER = 1;                                   // upper right: the corner that ends furthest out
+  const RELEASE = PUSH_T.rest + PUSH_T.reach + PUSH_T.push;
+  const SNAP = { lag: .06, zeta: .32, wn: 11 };            // per-step delay round the band, damping, stiffness
+  const SEQ2_END = RELEASE + 2;
   const CORNER_GAP = MAIN_R / Math.sin(.3 * Math.PI);   // dot centre to corner when touching both edges (108° corner)
+  function snapStep(x) {                                  // 0 -> 1 with a springy overshoot and wobble
+    if (x <= 0) return 0;
+    const z = SNAP.zeta, w = SNAP.wn, wd = w * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w * x) * (Math.cos(wd * x) + z / Math.sqrt(1 - z * z) * Math.sin(wd * x));
+  }
   function scene2State(t) {
     const rad = [PR0, PR0, PR0, PR0, PR0];
-    let d = 0, k = 0;
-    const done = Math.min(5, Math.floor(t / PUSH_L));
-    for (let n = 0; n < done; n++) rad[CORNER_ORDER[n]] += CORNER_PUSH[CORNER_ORDER[n]];
+    const k = PUSH_CORNER, D = CORNER_PUSH[k], contact = PR0 - CORNER_GAP;
     const OVER = 40, STRAIN = 6;   // how far past its new place the band is stretched, plus a last bit of strain while held
-    const recoil = (D, sp) => (OVER + STRAIN) * Math.exp(-4.2 * sp) * Math.cos(10 * sp) + D * .05 * Math.exp(-4 * sp) * Math.sin(9 * sp);
-    if (done > 0) {   // the last pushed corner is still springing back
-      const kp = CORNER_ORDER[done - 1], sp = t - (done - 1) * PUSH_L - (PUSH_T.rest + PUSH_T.reach + PUSH_T.push);
-      rad[kp] += recoil(CORNER_PUSH[kp], sp);
-    }
-    if (done < 5) {
-      k = CORNER_ORDER[done];
-      const D = CORNER_PUSH[k], c = t - done * PUSH_L, rOld = rad[k], contact = rOld - CORNER_GAP;
-      const t1 = PUSH_T.rest, t2 = t1 + PUSH_T.reach, t3 = t2 + PUSH_T.push;
-      if (c < t1) d = 0;
-      else if (c < t2) d = contact * easeInQuad((c - t1) / PUSH_T.reach);
-      else if (c < t3) {
-        const c2 = c - t2;
-        if (c2 < PUSH_T.stretch) d = contact + (D + OVER) * (1 - Math.pow(1 - c2 / PUSH_T.stretch, 2.2)); // slows as the band tightens
-        else { const h = (c2 - PUSH_T.stretch) / PUSH_T.hold; d = contact + D + OVER + STRAIN * easeInOutSine(h) + .8 * Math.sin(h * Math.PI * 6) * Math.sin(h * Math.PI); }
-        rad[k] = d + CORNER_GAP;                         // the corner sticks to the dot the whole time
-      } else {
-        const x = Math.min((c - t3) / PUSH_T.back, 1), sp = c - t3;
-        d = (contact + D + OVER + STRAIN) * (1 - easeOutBack(x, 1.25));   // the band snaps and flings the dot back
-        rad[k] = rOld + D + recoil(D, sp);              // corner settles at its new, further-out place
+    const t1 = PUSH_T.rest, t2 = t1 + PUSH_T.reach;
+    let d = 0;
+    if (t < t1) d = 0;
+    else if (t < t2) d = contact * easeInQuad((t - t1) / PUSH_T.reach);
+    else if (t < RELEASE) {
+      const c2 = t - t2;
+      if (c2 < PUSH_T.stretch) d = contact + (D + OVER) * (1 - Math.pow(1 - c2 / PUSH_T.stretch, 2.2)); // slows as the band tightens
+      else { const h = (c2 - PUSH_T.stretch) / PUSH_T.hold; d = contact + D + OVER + STRAIN * easeInOutSine(h) + .8 * Math.sin(h * Math.PI * 6) * Math.sin(h * Math.PI); }
+      rad[k] = d + CORNER_GAP;                         // the corner sticks to the dot
+    } else {
+      const sp = t - RELEASE, x = Math.min(sp / PUSH_T.back, 1);
+      d = (contact + D + OVER + STRAIN) * (1 - easeOutBack(x, 1.25));   // the band snaps and flings the dot back
+      for (let j = 0; j < 5; j++) {
+        const steps = Math.min((j - k + 5) % 5, (k - j + 5) % 5);      // 0 = pushed corner, 1 = its neighbours, 2 = far side
+        const from = j === k ? OVER + STRAIN + D : 0;                  // the pushed corner starts out stretched
+        rad[j] = PR0 + from + (CORNER_PUSH[j] - from) * snapStep(sp - steps * SNAP.lag);
       }
     }
-    const ghost = .9 * smooth(PUSH_T.rest + PUSH_T.reach, PUSH_T.rest + PUSH_T.reach + .5, t);
+    const ghost = .9 * smooth(t2, t2 + .5, t);
     return { rad, dx: d * Math.cos(PANG[k]), dy: d * Math.sin(PANG[k]), ghost };
   }
   function idle2(t, s) {
