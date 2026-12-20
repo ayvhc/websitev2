@@ -48,11 +48,33 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding-block: 4.7rem 5.45rem;
+  padding-block: 4.7rem 6.25rem; /* clears the dock with a visible gap */
 }
+.opera-stage-heading { display: flex; align-items: center; min-height: 2rem; }
 .opera-stage-heading .robot-chapter-index { margin: 0; font-weight: 400; }
+
+/* The engineer gradient scrolls on its own composited layer, so moving it
+   never repaints the canvas or the blurred tray on top of it. */
+.opera-page { background-image: none; isolation: isolate; }
+.opera-page::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 200svh;
+  background-image: var(--engineer-background);
+  background-size: 100% 100%;
+  transform: translate3d(0, var(--robot-background-y, 0px), 0);
+  will-change: transform;
+  pointer-events: none;
+}
+
 .opera-viewer {
-  position: relative;
+  --opera-ink: #e8f1f8;
+  --opera-muted: #a9bccd;
+  --opera-line: rgb(207 218 229 / 0.14);
+  --opera-accent: #66bbdf; /* the viewer's own selected-part colour */
+  position: static; /* the hint line positions against the chapter, beside the heading */
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -69,122 +91,216 @@
   min-height: 0;
   touch-action: pan-y;
   cursor: grab;
+  opacity: 0;
+  transform: scale(0.985);
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+.opera-viewer[data-state="ready"] canvas { opacity: 1; transform: none; }
 .opera-viewer canvas:active { cursor: grabbing; }
-.opera-viewer-message {
-  align-self: flex-start;
-  color: #d5e5f1;
-  font: .74rem var(--font-geist-mono), monospace;
-  margin: 0 0 .5rem;
-}
-.opera-viewer-message:empty { display: none; }
-/* One softly lit floating surface, with rounded ends and no hard divider. */
-.opera-glass-tray {
-  --glass-radius: 999px;
-  --glass-inset: .38rem;
-  position: relative;
-  isolation: isolate;
+
+/* Hint, loading state and selected part share one quiet line, right-aligned
+   on the heading row. */
+.opera-viewer-hud {
+  position: absolute;
+  top: 4.7rem; /* the chapter's top padding, so it sits on the heading row */
+  right: clamp(1.5rem, 6vw, 6rem);
+  z-index: 1;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: .42rem;
-  width: min(100%, 43rem);
-  padding: var(--glass-inset);
-  border-radius: var(--glass-radius);
-  background: radial-gradient(125% 190% at 9% -68%, #e0f3ff52, transparent 60%),
-    linear-gradient(145deg, #bbdfff23, #b7d9ff07 70%), #14273b41;
-  backdrop-filter: blur(22px) saturate(1.48);
-  -webkit-backdrop-filter: blur(22px) saturate(1.48);
-  box-shadow: inset 0 0 13px #b4dafe13, 0 10px 30px #06122045, 0 2px 6px #101c2d24;
-  color: #f4f9fd;
+  justify-content: flex-end;
+  min-height: 2rem;
+  pointer-events: none;
 }
-.opera-glass-tray::before {
+.opera-viewer-status,
+.opera-viewer-message {
+  margin: 0;
+  color: var(--opera-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.opera-viewer-status::before {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: 0.55rem;
+  border-radius: 50%;
+  background: var(--opera-accent);
+  vertical-align: 0.1em;
+  animation: opera-pulse 1.2s ease-in-out infinite;
+}
+.opera-viewer[data-state="failed"] .opera-viewer-status::before { display: none; }
+.opera-viewer[data-state="failed"] .opera-viewer-status { color: #f2c9b0; }
+.opera-viewer:not([data-state="ready"]) .opera-viewer-message { display: none; }
+.opera-viewer-message:empty { display: none; }
+.opera-viewer-message[data-selected="true"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.25rem 0.8rem 0.25rem 0.65rem;
+  border: 1px solid rgb(102 187 223 / 0.4);
+  border-radius: 999px;
+  background: rgb(10 22 36 / 0.55);
+  color: var(--opera-ink);
+  font-weight: 500;
+}
+.opera-viewer-message[data-selected="true"]::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--opera-accent);
+  box-shadow: 0 0 0 3px rgb(102 187 223 / 0.22);
+}
+@keyframes opera-pulse { 50% { opacity: 0.3; } }
+
+/* Instrument panel: actions, the separation ruler, then camera controls. */
+.opera-glass-tray {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  width: min(100%, 46rem);
+  min-height: 3.5rem;
+  padding: 0.375rem;
+  border: 1px solid var(--opera-line);
+  border-radius: 999px;
+  background: rgb(10 18 30 / 0.58);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 12px 32px rgb(3 10 20 / 0.32);
+  color: var(--opera-ink);
+}
+.opera-tray-group { display: flex; align-items: center; gap: 0.25rem; }
+.opera-glass-tray > * + * { position: relative; margin-left: 0.5rem; padding-left: 0.5rem; }
+.opera-glass-tray > * + *::before {
   content: "";
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(116deg, #f3faff76, #d5edff25 31%, #bedfff10 76%, #d8edff60 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 1.5rem;
+  transform: translateY(-50%);
+  background: var(--opera-line);
 }
 .opera-glass-tray button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
   border: 1px solid transparent;
   border-radius: 999px;
-  padding: .42rem .72rem;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: .81rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  min-height: 2.3rem;
-  transition: background 150ms ease, border-color 150ms ease;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
-.opera-glass-tray button.opera-explode {
-  background: linear-gradient(145deg, #d6edff35, #a0d4ff20);
-  border-color: transparent;
-  box-shadow: inset 0 1px 0 #f1faff22;
+.opera-glass-tray button svg { width: 1.05rem; height: 1.05rem; flex: none; }
+.opera-action { padding: 0 0.95rem 0 0.8rem; }
+.opera-icon { width: 2.5rem; padding: 0; color: var(--opera-muted) !important; }
+.opera-glass-tray button:not(:disabled):hover { background: rgb(207 228 245 / 0.1); color: var(--opera-ink) !important; }
+.opera-glass-tray button:not(:disabled):active { background: rgb(207 228 245 / 0.16); }
+.opera-glass-tray button[aria-pressed="true"] {
+  border-color: rgb(102 187 223 / 0.45);
+  background: rgb(102 187 223 / 0.16);
+  color: #e3f5fc;
 }
-.opera-glass-tray button:not(:disabled):hover { background: #d4eaff2d; border-color: transparent; }
-.opera-glass-tray button:disabled { opacity: .48; cursor: default; }
-.opera-glass-tray :is(button,input):focus-visible { outline: 2px solid #e2f4ff; outline-offset: 2px; }
-.opera-separation { display: flex; flex: 1 1 8rem; align-items: center; gap: .52rem; min-width: 0; margin-inline: .1rem; }
+.opera-glass-tray button:disabled { opacity: 0.4; cursor: default; }
+.opera-glass-tray :is(button, input):focus-visible { outline: 2px solid var(--opera-accent); outline-offset: 2px; }
+
+.opera-separation {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding-right: 0.5rem;
+}
+.opera-separation-label { color: var(--opera-muted); font-size: 0.8125rem; white-space: nowrap; }
+/* Ruler ticks at every quarter sit under the track. */
+.opera-separation-track {
+  position: relative;
+  flex: 1;
+  min-width: 4rem;
+  display: flex;
+  align-items: center;
+}
+.opera-separation-track::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  top: calc(50% + 6px);
+  height: 4px;
+  background: linear-gradient(90deg, var(--opera-line) 1px, transparent 1px) 0 0 / 25% 100% repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 1px), var(--opera-line) calc(100% - 1px));
+  pointer-events: none;
+}
 .opera-separation input {
   --opera-progress: 0%;
   appearance: none;
   -webkit-appearance: none;
-  min-width: 3rem;
   width: 100%;
-  height: 2rem;
+  height: 2.5rem;
+  margin: 0;
   background: transparent;
   cursor: ew-resize;
 }
 .opera-separation input::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 99px;
-  background: linear-gradient(90deg, #d4edff var(--opera-progress), #e3f4ff43 var(--opera-progress));
-  box-shadow: inset 0 1px 2px #081a2a4d;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--opera-accent) var(--opera-progress), rgb(207 218 229 / 0.24) var(--opera-progress));
 }
 .opera-separation input::-moz-range-track {
-  height: 4px;
-  border-radius: 99px;
-  background: linear-gradient(90deg, #d4edff var(--opera-progress), #e3f4ff43 var(--opera-progress));
-  box-shadow: inset 0 1px 2px #081a2a4d;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--opera-accent) var(--opera-progress), rgb(207 218 229 / 0.24) var(--opera-progress));
 }
 .opera-separation input::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
-  width: 17px;
-  height: 17px;
-  margin-top: -6.5px;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border: 2px solid var(--opera-accent);
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 24%, #fff 5%, #e0f3ff 46%, #9bc7e6 100%);
-  border: 1px solid #fff9;
-  box-shadow: 0 1px 5px #10273887;
+  background: #0d1826;
+  transition: transform 140ms ease;
 }
 .opera-separation input::-moz-range-thumb {
-  width: 15px;
-  height: 15px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--opera-accent);
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 24%, #fff 5%, #e0f3ff 46%, #9bc7e6 100%);
-  border: 1px solid #fff9;
-  box-shadow: 0 1px 5px #10273887;
+  background: #0d1826;
 }
-.opera-separation output { min-width: 2.35rem; text-align: center; font: .74rem var(--font-geist-mono), monospace; }
-.opera-camera-buttons { display: flex; gap: .12rem; padding-inline-start: .2rem; }
-.opera-camera-buttons button { min-width: 2.2rem; }
+.opera-separation input:not(:disabled):hover::-webkit-slider-thumb { transform: scale(1.15); }
+.opera-separation output {
+  min-width: 2.6rem;
+  color: var(--opera-ink);
+  font: 0.75rem var(--font-geist-mono), monospace;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 @media (prefers-reduced-transparency: reduce) {
-  .opera-glass-tray { background: #2a4058; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .opera-glass-tray { background: #132235; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .opera-viewer canvas { transform: none; transition: opacity 200ms linear; }
+  .opera-viewer-status::before { animation: none; }
   .opera-glass-tray button { transition: none; }
 }
 @media (max-width: 760px) {
-  .opera-assembly { padding-block: 4.5rem 5.05rem; padding-inline: .85rem; }
+  .opera-assembly { padding-block: 4.5rem calc(var(--phone-dock-clearance, 5.25rem) + 0.75rem); padding-inline: .85rem; }
   .opera-stage-heading { padding-inline: .6rem; }
+  .opera-viewer { position: relative; }
+  .opera-viewer-hud { top: 0.9rem; left: 0.6rem; right: 0.6rem; justify-content: flex-start; min-height: 0; }
   .opera-contribution { flex-direction: column; justify-content: center; align-items: start; gap: 1.5rem; padding-block: 5rem 6rem; }
   .opera-materials { flex: none; width: 100%; }
   .opera-materials :is(th, td) { padding-block: .35rem; font-size: .82rem; }
@@ -197,9 +313,18 @@
     padding-block: 5.5rem 5.6rem;
   }
   .opera-opening-sketch { width: min(100%, 30rem); justify-self: center; }
-  .opera-glass-tray { --glass-radius: 1.95rem; justify-content: center; }
-  .opera-separation { flex: 1 0 100%; order: 1; padding-inline: .5rem; }
+  /* Two rows: the ruler on top, actions and camera below. */
+  .opera-glass-tray { flex-wrap: wrap; justify-content: space-between; row-gap: 0.25rem; border-radius: 1.6rem; padding: 0.5rem; }
+  .opera-separation { order: -1; flex: 1 0 100%; margin: 0 !important; padding: 0 0.5rem !important; }
+  .opera-separation::before { display: none; }
+  .opera-tray-group:first-child { margin-left: 0; padding-left: 0; }
+  .opera-glass-tray button { min-height: 2.75rem; }
+  .opera-icon { width: 2.75rem; }
 }
 @media (max-height: 530px) and (orientation: landscape) {
   .opera-assembly { padding-block: 3.3rem 4.5rem; }
+}
+@media (max-width: 400px) {
+  .opera-action svg { display: none; }
+  .opera-action { padding: 0 0.8rem; }
 }
