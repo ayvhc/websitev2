@@ -30,9 +30,20 @@ export default function ProjectThreePage() {
     const driver = root.querySelector<HTMLElement>(".scroll-driver")!;
     const videos = Array.from(root.querySelectorAll("video"));
     const [exterior, mixer, sensor, cycle, nozzle, wide] = videos;
-    const panel = root.querySelector<HTMLElement>(".ams-frames")!;
+    const rail = root.querySelector<HTMLElement>(".robot-story-progress > span")!;
+    let from = 0;
+    let shown = 0;
     function fill(value: number) {
-      panel.style.setProperty("--completion", String(unit(value)));
+      const desired = (from + (target - from) * unit(value)) / (chapters.length - 1);
+      // Match Soft Robotics' easing on either side of the page midpoint.
+      const smoothing = Math.max(desired, shown) > 0.5 ? 0.08 : 0.14;
+      // Close the easing gap as the sequence finishes, before input unlocks.
+      const finish = unit((value - 0.8) / 0.2);
+      const gain = smoothing + (1 - smoothing) * finish * finish;
+      shown = reduced.matches ? desired : shown + (desired - shown) * gain;
+      if (Math.abs(desired - shown) < 0.0001) shown = desired;
+      rail.style.transform = `scaleY(${shown})`;
+      if (shown !== desired) schedule();
     }
     let rewindStart: number | null = null;
     let rewindSeconds = 0;
@@ -78,13 +89,14 @@ export default function ProjectThreePage() {
       const next = Math.max(0, Math.min(4, target + direction));
       if (next === target) return;
       if (active) release(active);
-      cameraSeconds = next === 0 ? 0.45 : target === 0 ? 0.95 : 1.2;
+      cameraSeconds = next === 0 ? 0.45 : target === 0 ? 1.15 : 1.4;
       // The nozzle contains 73 frames and the mixer contains two such shots.
-      arrivalSeconds = next === 1 ? 73 / 24 : next === 2 ? 146 / 24 : 0;
+      const frames = next === 1 ? 73 : next === 2 ? 146 : 0;
+      arrivalSeconds = frames ? frames / 24 + 0.2 : 0;
       rewindSeconds = next === 0 && nozzle.ended && !nozzle.error && !reduced.matches
         ? 0.75 : 0;
       rewindStart = rewindSeconds ? performance.now() : null;
-      fill(0);
+      from = target;
       target = next;
       played = -1;
       previous = performance.now();
@@ -190,6 +202,7 @@ export default function ProjectThreePage() {
         played = stop;
         active = video;
         video.currentTime = 0;
+        video.playbackRate = (arrivalSeconds - 0.2) / arrivalSeconds;
         monitor(video);
         void video.play().catch(() => release(video));
       }
@@ -291,6 +304,11 @@ export default function ProjectThreePage() {
   return (
     <main ref={stage} className="ams-preview project-detail-shell">
       <ProjectBackLink />
+      <div className="soft-robot-story ams-rail" aria-hidden="true">
+        <div className="robot-visual-stage">
+          <div className="robot-story-progress"><span /></div>
+        </div>
+      </div>
       <span className="ams-status" role="status">Ready</span>
       <section className="robot-chapter" aria-live="polite" aria-atomic="true">
         <p className="robot-chapter-index"><span>0{chapter + 1}</span> / AMS PRINTHEAD</p>
