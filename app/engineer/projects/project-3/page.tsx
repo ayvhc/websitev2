@@ -47,6 +47,8 @@ export default function ProjectThreePage() {
       rail.style.transform = `scaleY(${shown})`;
       if (shown !== desired) schedule();
     }
+    let reverseArrival = false;
+    let reverseStart: number | null = null;
     let rewindStart: number | null = null;
     let rewindSeconds = 0;
     let cameraSeconds = 0;
@@ -61,7 +63,7 @@ export default function ProjectThreePage() {
       cue.textContent = phase;
     }
     const playing = () => !!(active && !active.ended && !active.error && active.readyState >= 3 && !active.paused);
-    const locked = () => progress !== target || (active === nozzle && playing());
+    const locked = () => reverseStart !== null || progress !== target || (active === nozzle && playing());
 
     function release(video: HTMLVideoElement, interrupted = false) {
       if (active !== video) return;
@@ -97,8 +99,9 @@ export default function ProjectThreePage() {
       if (active) release(active, true);
       cameraSeconds = next === 0 ? 0.45 : camera[Math.max(target, next)];
       arrivalSeconds = arrivalTime[next];
-      rewindSeconds = next === 0 && nozzle.ended && !nozzle.error && !reduced.matches
+      rewindSeconds = next === 0 && !reverseArrival && nozzle.ended && !nozzle.error && !reduced.matches
         ? 0.75 : 0;
+      reverseArrival = target === 2 && next === 1;
       rewindStart = rewindSeconds ? performance.now() : null;
       from = shown * (chapters.length - 1);
       target = next;
@@ -250,7 +253,32 @@ export default function ProjectThreePage() {
       const leavingMixer = target === 1 && progress > 1;
       const mixerEnd = leavingMixer ? 1.88 : 2;
       seek(mixer, (progress - 1.1) / (mixerEnd - 1.1));
-      arrival(nozzle, 1, Math.min(unit((progress - 0.93) / 0.07), unit((1.1 - progress) / 0.1)));
+      const nozzleOpacity = Math.min(unit((progress - 0.93) / 0.07), unit((1.1 - progress) / 0.1));
+      if (reverseArrival) {
+        // Clip 6 ends its reverse move on the LAST nozzle frame. Cue it
+        // under the camera layer, then scrub back to the opening pose.
+        if (progress > 1 && !reduced.matches) seek(nozzle, 1);
+        const cued = nozzle.readyState >= 2 && !nozzle.error && nozzle.currentTime >= 2.99;
+        if (progress === 1 && played !== 1) {
+          played = 1;
+          if (cued && !reduced.matches) {
+            reverseStart = now;
+            status("Rewinding");
+          }
+        }
+        if (reverseStart !== null) {
+          const elapsed = (now - reverseStart) / 1000;
+          if (!reduced.matches && !nozzle.error && elapsed < arrivalSeconds + 0.5) {
+            seek(nozzle, 1 - elapsed / arrivalSeconds);
+          }
+          if (reduced.matches || nozzle.error || elapsed >= arrivalSeconds + 0.5 ||
+              (!nozzle.seeking && nozzle.currentTime <= 0.001)) reverseStart = null;
+        }
+        if (played === 1 && reverseStart === null) seek(nozzle, 0);
+        nozzle.style.opacity = String(cued || played === 1 ? nozzleOpacity : 0);
+      } else {
+        arrival(nozzle, 1, nozzleOpacity);
+      }
 
       sensor.style.opacity = progress > 2 ? "1" : "0";
       seek(sensor, (progress - 2.12) / 0.88);
@@ -258,7 +286,10 @@ export default function ProjectThreePage() {
       arrival(cycle, 2, Math.min(unit(1 - (2 - progress) / mixerFade), unit((2.12 - progress) / 0.12)));
       wide.style.opacity = String(unit((progress - 3) / 0.06));
       seek(wide, (progress - 3.06) / 0.94);
-      if (target !== progress || active) {
+      if (reverseStart !== null) {
+        if (!nozzle.seeking) fill((cameraSeconds + arrivalSeconds * unit(1 - nozzle.currentTime / 3)) / total);
+        schedule();
+      } else if (target !== progress || active) {
         const travel = 1 - Math.abs(target - progress);
         const playback = active && Number.isFinite(active.duration) && active.duration > 0
           ? unit(active.currentTime / active.duration) : 0;
