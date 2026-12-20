@@ -76,7 +76,7 @@ function FounderVisual({ activeScene }: { activeScene: number }) {
 
   return (
     <aside className={`visual-stage visual-${phase}`} aria-hidden="true">
-      <InvestorViz scene={vizScene} />
+      <InvestorViz scene={vizScene} active={phase !== "quiet" && phase !== "empty"} />
     </aside>
   );
 }

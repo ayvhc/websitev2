@@ -13,8 +13,8 @@
  * actual on-screen snapshot, intermediate transitions are never skipped, and
  * reverse scrolling plays them backwards.
  *
- * API: createInvestorViz(svgElement, options) -> { goTo(n), jump(n), cut(n), replay(),
- *      setSpeed(x), state(), pause(), resume(), destroy(), config }
+ * API: createInvestorViz(svgElement, options) -> { goTo(n), jump(n), hold(), release(),
+ *      destroy(), config }
  */
 export function createInvestorViz(svg, options) {
   'use strict';
@@ -31,8 +31,7 @@ export function createInvestorViz(svg, options) {
     rotX: 55,          // seconds per revolution around X
     blendIn: 0.3,      // fraction of a transition used to absorb the snapshot
     settle: 0.45,      // seconds of blending into the next idle
-    catchUp: 1.7,      // speed-up when more transitions are queued
-    onChange: null
+    catchUp: 1.7       // speed-up when more transitions are queued
   }, options || {});
 
   /* ---------- math ---------- */
@@ -53,7 +52,6 @@ export function createInvestorViz(svg, options) {
   const C = 500;
   const MAIN_R = 7, SIDE_R = 5;
   const PR0 = 150;                      // starting (small) pentagon circumradius
-  const H0 = PR0 * Math.cos(Math.PI / 5); // its edge distance from the centre
   // scene 2: the dot pushes each corner out by a different amount, in this order
   const CORNER_ORDER = [0, 2, 4, 1, 3];
   const CORNER_PUSH = [78, 120, 10, 58, 36];  // top, upper right (most), lower right, lower left (medium), upper left (less)   // top, upper right, lower right, lower left, upper left
@@ -62,10 +60,10 @@ export function createInvestorViz(svg, options) {
   const SIDE_D = 170;                   // scene 3 spacing
 
   /* ---------- state vector layout ---------- */
-  const N = 80, NR = 10, SPI = 8;   // ring slots; slots 8-9 are spiral transfer trails (r=start, k=end radius)
+  const N = 80, NR = 7;       // ring slots: 3 concentric rings, slot 6 = second half of the shared ring in 3->4
   const M = 0, TP = 10;       // main: x y r o trailOp, then TP trail points (x y), dot end first
-  const PE = M + 5 + TP * 2;  // pentagon: 10 coords, o, draw, 5 edge bulges, ghost o
-  const IC = PE + 18;         // icons: 3 x (scale o dy)
+  const PE = M + 5 + TP * 2;  // pentagon: 10 coords, o, draw, ghost o
+  const IC = PE + 13;         // icons: 3 x (scale o dy)
   const RG = IC + 9, RF = 5;      // rings: 8 x (r o f rot k)  (6 concentric + 2 orbit tails)
   const PT = RG + NR * RF, PF = 8; // particles: x y r gray o z trailLen trailOp
   const LEN = PT + N * PF;
@@ -128,7 +126,7 @@ export function createInvestorViz(svg, options) {
   function blank(s) {
     s.fill(0);
     setM(s, C, C, MAIN_R, 1, 0, 0);
-    writePent(s, C, C, null, 1, 0, 1, null, 0);
+    writePentR(s, C, C, REG_RAD, 1, 0, 1, 0);
     for (let i = 0; i < NR; i++) setR(s, i, 100, 0, 1, 0, 0);
     for (let i = 0; i < N; i++) setP(s, i, C, C, 0, .7, 0, 0, 0, 0);
   }
@@ -141,28 +139,13 @@ export function createInvestorViz(svg, options) {
       setP(s, i, x, c.y - camY, 4, .72, o, 0, 30, o);
     }
   }
-  // Pentagon defined by its five edge lines (normal angle, distance h from centre).
-  // Edge k runs from vertex k to vertex k+1; vertex k = intersection of edges k-1 and k.
-  const ENORM = PANG.map(a => a + Math.PI / 5);
-  function pentVerts(cx, cy, h) {
-    const V = [];
-    for (let k = 0; k < 5; k++) {
-      const j = (k + 4) % 5;
-      const a1 = ENORM[j], a2 = ENORM[k];
-      const c1 = Math.cos(a1), s1 = Math.sin(a1), c2 = Math.cos(a2), s2 = Math.sin(a2);
-      const det = c1 * s2 - s1 * c2;
-      V.push([cx + (h[j] * s2 - h[k] * s1) / det, cy + (c1 * h[k] - c2 * h[j]) / det]);
-    }
-    return V;
+  // pentagon corner k sits at distance rad[k] from the centre along PANG[k]; edges stay straight
+  const REG_RAD = [PR0, PR0, PR0, PR0, PR0];
+  const COS_P = PANG.map(Math.cos), SIN_P = PANG.map(Math.sin);
+  function writePentR(s, cx, cy, rad, sc, o, draw, ghostO) {
+    for (let k = 0; k < 5; k++) { s[PE + k * 2] = cx + rad[k] * sc * COS_P[k]; s[PE + k * 2 + 1] = cy + rad[k] * sc * SIN_P[k]; }
+    s[PE + 10] = o; s[PE + 11] = draw; s[PE + 12] = ghostO;
   }
-  const H_REG = [H0, H0, H0, H0, H0];
-  function writePent(s, cx, cy, h, sc, o, draw, bulge, ghostO) {
-    const hh = (h || H_REG).map(v => v * sc);
-    const V = pentVerts(cx, cy, hh);
-    for (let k = 0; k < 5; k++) { s[PE + k * 2] = V[k][0]; s[PE + k * 2 + 1] = V[k][1]; s[PE + 12 + k] = bulge ? bulge[k] : 0; }
-    s[PE + 10] = o; s[PE + 11] = draw; s[PE + 17] = ghostO;
-  }
-  // fades in near the centre, then lightens steadily outward to nothing at the edge
   const ringOp = u => smooth(0, .22, u) * Math.pow(clamp(1 - u), 1.1) * .95;
 
   /* =================== IDLE ANIMATIONS (t = seconds in scene) =================== */
@@ -203,14 +186,6 @@ export function createInvestorViz(svg, options) {
   PUSH_T.push = PUSH_T.stretch + PUSH_T.hold;
   const PUSH_L = PUSH_T.rest + PUSH_T.reach + PUSH_T.push + PUSH_T.back;   // seconds per edge
   const SEQ2_END = 5 * PUSH_L + .4;
-  // corner k sits at distance rad[k] from the centre along PANG[k]; edges stay straight
-  function writePentR(s, cx, cy, rad, sc, o, draw, ghostO) {
-    for (let k = 0; k < 5; k++) {
-      s[PE + k * 2] = cx + rad[k] * sc * Math.cos(PANG[k]); s[PE + k * 2 + 1] = cy + rad[k] * sc * Math.sin(PANG[k]);
-      s[PE + 12 + k] = 0;
-    }
-    s[PE + 10] = o; s[PE + 11] = draw; s[PE + 17] = ghostO;
-  }
   const CORNER_GAP = MAIN_R / Math.sin(.3 * Math.PI);   // dot centre to corner when touching both edges (108° corner)
   function scene2State(t) {
     const rad = [PR0, PR0, PR0, PR0, PR0];
@@ -314,7 +289,7 @@ export function createInvestorViz(svg, options) {
     const v = Math.abs(wy(p + .01) - wy(p - .01)) / .02 / CFG.t12;
     const fadeT = 1 - smooth(.8, .97, p);
     setM(s, C, C + A12(p), MAIN_R, 1, clamp(36 + v * .07, 20, 150) * fadeT + 0.01, .5 * fadeT);
-    writePent(s, C, C + CAM12 - cam, null, 1, 1, easeInOutCubic(clamp((p - .3) / .45)), null, 0);
+    writePentR(s, C, C + CAM12 - cam, REG_RAD, 1, 1, easeInOutCubic(clamp((p - .3) / .45)), 0);
   }
 
   function T23(p, ctx, s) {
@@ -331,8 +306,8 @@ export function createInvestorViz(svg, options) {
   const MOVE = .55, SPLIT = .5, LAST = SPLIT + MOVE + 1;   // revolutions: shared half-turn, curved transfer, own ring
   const REV = LAST / Math.pow(.86, 1.35);               // rings complete at p = 0.86, then the dots fade into them
   const ORBITERS = [
-    { pi: 1, off: 0,       to: R0 + 2.5 * SP, half: 1, ring: 2, spiral: 8 },   // right dot: outer ring
-    { pi: 0, off: Math.PI, to: R0 + .5 * SP,  half: 6, ring: 0, spiral: 9 }    // left dot: inner ring
+    { pi: 1, off: 0,       to: R0 + 2.5 * SP, half: 1, ring: 2 },   // right dot: outer ring
+    { pi: 0, off: Math.PI, to: R0 + .5 * SP,  half: 6, ring: 0 }    // left dot: inner ring
   ];
   const orbitR = (a, to) => lerp(SIDE_D, to, easeInOutSine(clamp((a - SPLIT) / MOVE)));
   // In the last part of the transition the rings start drifting outward, reaching exactly the
@@ -395,9 +370,9 @@ export function createInvestorViz(svg, options) {
   svg.textContent = '';
   const gRings = el('g', { fill: 'none', 'stroke-width': 1.8 }, svg);
   const rings = [];
-  for (let i = 0; i < NR; i++) rings.push(i < SPI ? el('circle', { cx: C, cy: C, r: 100, stroke: '#2b2b2b', opacity: 0 }, gRings)
-                                       : el('path', { stroke: '#2b2b2b', 'stroke-linecap': 'round', opacity: 0 }, gRings));
-  const ghostPent = el('path', { fill: 'none', stroke: '#c9c9c9', 'stroke-width': 1.6, 'stroke-linejoin': 'round', opacity: 0 }, svg);
+  for (let i = 0; i < NR; i++) rings.push(el('circle', { cx: C, cy: C, r: 100, stroke: '#2b2b2b', opacity: 0 }, gRings));
+  const ghostPent = el('path', { fill: 'none', stroke: '#c9c9c9', 'stroke-width': 1.6, 'stroke-linejoin': 'round', opacity: 0,
+    d: PANG.map((a, k) => (k ? 'L' : 'M') + f2(C + PR0 * Math.cos(a)) + ' ' + f2(C + PR0 * Math.sin(a))).join('') + 'Z' }, svg);
   const pent = el('path', { fill: 'none', stroke: '#333', 'stroke-width': 1.8, 'stroke-linejoin': 'round', opacity: 0 }, svg);
   const gTrails = el('g', { stroke: '#cdcdcd', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, svg);
   const trails = []; for (let i = 0; i < N; i++) trails.push(el('line', { opacity: 0 }, gTrails));
@@ -438,34 +413,19 @@ export function createInvestorViz(svg, options) {
       A(mainTrail, 'd', d); A(mainTrail, 'opacity', f2(s[M + 4]));
     } else A(mainTrail, 'opacity', 0);
 
-    // ghost of the original pentagon
-    if (s[PE + 17] > .004) {
-      const G = pentVerts(C, C, H_REG);
-      A(ghostPent, 'd', G.map((v, k) => (k ? 'L' : 'M') + f2(v[0]) + ' ' + f2(v[1])).join('') + 'Z');
-      A(ghostPent, 'opacity', f2(s[PE + 17]));
-    } else A(ghostPent, 'opacity', 0);
+    // ghost of the original pentagon (fixed shape)
+    A(ghostPent, 'opacity', s[PE + 12] > .004 ? f2(s[PE + 12]) : 0);
 
-    // pentagon; a pressed edge bows outward around its middle
+    // pentagon
     const po = s[PE + 10];
     if (po > .004) {
-      let d = '', per = 0, px = s[PE], py = s[PE + 1];
-      d = 'M' + f2(px) + ' ' + f2(py);
+      let d = '', per = 0;
       for (let k = 0; k < 5; k++) {
-        const n = (k + 1) % 5, x0 = s[PE + k * 2], y0 = s[PE + k * 2 + 1], x1 = s[PE + n * 2], y1 = s[PE + n * 2 + 1];
-        const bl = s[PE + 12 + k];
-        const tx = k < 4 ? x1 : s[PE], ty = k < 4 ? y1 : s[PE + 1];
-        if (bl > .3) {
-          // the edge bows outward around its middle, like a stretched band
-          const qx = (x0 + x1) / 2 + Math.cos(ENORM[k]) * 2 * bl, qy = (y0 + y1) / 2 + Math.sin(ENORM[k]) * 2 * bl;
-          d += 'Q' + f2(qx) + ' ' + f2(qy) + ' ' + f2(tx) + ' ' + f2(ty);
-          per += Math.hypot(qx - x0, qy - y0) + Math.hypot(x1 - qx, y1 - qy);
-          if (k === 4) d += 'Z';
-          continue;
-        }
-        per += Math.hypot(x1 - x0, y1 - y0);
-        d += (k < 4 ? 'L' + f2(x1) + ' ' + f2(y1) : 'Z');
+        const n = (k + 1) % 5, x0 = s[PE + k * 2], y0 = s[PE + k * 2 + 1];
+        d += (k ? 'L' : 'M') + f2(x0) + ' ' + f2(y0);
+        per += Math.hypot(s[PE + n * 2] - x0, s[PE + n * 2 + 1] - y0);
       }
-      A(pent, 'd', d); A(pent, 'opacity', f2(po));
+      A(pent, 'd', d + 'Z'); A(pent, 'opacity', f2(po));
       const dr = s[PE + 11];
       A(pent, 'stroke-dasharray', dr >= .999 ? 'none' : f2(per * dr) + ' ' + f2(per + 1));
     } else A(pent, 'opacity', 0);
@@ -479,20 +439,8 @@ export function createInvestorViz(svg, options) {
       } else A(icons[k], 'opacity', 0);
     }
 
-    // spiral transfer trails: from radius r to radius k over MOVE turns, starting at angle rot
-    for (let i = SPI; i < NR; i++) {
-      const b = RG + i * RF, o = s[b + 1], f = s[b + 2], e = rings[i];
-      if (o < .004 || f < .002) { A(e, 'opacity', 0); continue; }
-      const r0 = s[b], r1 = s[b + 4], a0 = s[b + 3] * Math.PI / 180, steps = 48;
-      let d = '';
-      for (let j = 0; j <= steps; j++) {
-        const x = f * j / steps, a = a0 + TAU * MOVE * x, r = lerp(r0, r1, easeInOutSine(x));
-        d += (j ? 'L' : 'M') + f2(C + r * Math.cos(a)) + ' ' + f2(C + r * Math.sin(a));
-      }
-      A(e, 'd', d); A(e, 'opacity', f2(o));
-    }
     // rings and orbit trails
-    for (let i = 0; i < SPI; i++) {
+    for (let i = 0; i < NR; i++) {
       const b = RG + i * RF, o = s[b + 1], e = rings[i];
       if (o < .004) { A(e, 'opacity', 0); continue; }
       const r = Math.max(s[b], .1), circ = TAU * r, f = s[b + 2], k = s[b + 4];
@@ -531,8 +479,8 @@ export function createInvestorViz(svg, options) {
 
   /* =================== CONTROLLER =================== */
   const out = new Float64Array(LEN), T = new Float64Array(LEN);
-  let clock = 0, speed = 1;
-  let cur = 0, target = 0, mode = 'idle', idleStart = -CUT_T[0], tr = null, post = null, lastTrans = null, cutting = false;
+  let clock = 0;
+  let cur = 0, target = 0, mode = 'idle', idleStart = -CUT_T[0], tr = null, post = null;
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // elements hidden in the snapshot don't blend: the target state controls their entrance
@@ -550,10 +498,9 @@ export function createInvestorViz(svg, options) {
   }
   function clampState(s) {
     s[M + 3] = clamp(s[M + 3]); s[M + 2] = Math.max(0, s[M + 2]); s[M + 4] = clamp(s[M + 4]);
-    s[PE + 10] = clamp(s[PE + 10]); s[PE + 11] = clamp(s[PE + 11]); s[PE + 17] = clamp(s[PE + 17]);
-    for (let k = 0; k < 5; k++) s[PE + 12 + k] = Math.max(0, s[PE + 12 + k]);
+    s[PE + 10] = clamp(s[PE + 10]); s[PE + 11] = clamp(s[PE + 11]); s[PE + 12] = clamp(s[PE + 12]);
     for (let k = 0; k < 3; k++) { s[IC + k * 3] = Math.max(0, s[IC + k * 3]); s[IC + k * 3 + 1] = clamp(s[IC + k * 3 + 1]); }
-    for (let i = 0; i < NR; i++) { const b = RG + i * RF; s[b + 1] = clamp(s[b + 1]); s[b + 2] = clamp(s[b + 2]); if (i < SPI) s[b + 4] = clamp(s[b + 4]); }
+    for (let i = 0; i < NR; i++) { const b = RG + i * RF; s[b + 1] = clamp(s[b + 1]); s[b + 2] = clamp(s[b + 2]); s[b + 4] = clamp(s[b + 4]); }
     for (let i = 0; i < N; i++) { const b = PT + i * PF; s[b + 2] = Math.max(0, s[b + 2]); s[b + 4] = clamp(s[b + 4]); s[b + 7] = clamp(s[b + 7]); }
   }
 
@@ -573,16 +520,14 @@ export function createInvestorViz(svg, options) {
     tr.mask = makeMask(tr.S0);
     evalTrans(tr, 0, tr.T0);
     mode = 'trans'; post = null;
-    notify();
   }
 
   function finishStep() {
-    cur = tr.to; lastTrans = { from: tr.from, to: tr.to };
+    cur = tr.to;
     idleStart = clock - (tr.dir > 0 ? (cur === 3 ? drift34(1) * CFG.pulse : 0) : SETTLED[cur]);
     mode = 'idle'; tr = null;
     const T0 = new Float64Array(LEN); evalIdle(T0);
     post = { S0: out.slice(), T0, start: clock, mask: makeMask(out) };
-    notify();
     startStep();
   }
 
@@ -608,17 +553,17 @@ export function createInvestorViz(svg, options) {
   }
 
   /* ---------- loop, visibility, reduced motion ---------- */
-  let raf = 0, lastTs = 0, visible = true;
+  let raf = 0, lastTs = 0, visible = true, held = false;
   function frame(ts) {
     raf = 0;
-    if (!visible || document.hidden || reduced) return;
+    if (!visible || held || document.hidden || reduced) return;
     const dt = lastTs ? Math.min((ts - lastTs) / 1000, 1 / 20) : 0;
     lastTs = ts;
-    clock += dt * speed;
+    clock += dt;
     step();
     raf = requestAnimationFrame(frame);
   }
-  function start() { if (!raf && !reduced) { lastTs = 0; raf = requestAnimationFrame(frame); } }
+  function start() { if (!raf && !reduced && !held && visible && !document.hidden) { lastTs = 0; raf = requestAnimationFrame(frame); } }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
   let io = null;
   if ('IntersectionObserver' in window) {
@@ -627,56 +572,33 @@ export function createInvestorViz(svg, options) {
   }
   const onVisibility = () => { if (document.hidden) stop(); else start(); };
   document.addEventListener('visibilitychange', onVisibility);
-  let cutTimer = 0;
-
-  function notify() { if (CFG.onChange) CFG.onChange(api.state()); }
 
   /* ---------- public interface ---------- */
   function cutNow(n) {
     cur = target = n; mode = 'idle'; tr = null; post = null;
     idleStart = clock - CUT_T[n];
-    step(); notify();
+    step();
   }
   const api = {
     /** Request a scene (0-4). Intermediate transitions always play, in order. */
     goTo(n) {
-      n = clamp(Math.round(n), 0, 4);
-      target = n;
-      if (cutting) return;
-      if (reduced) { cutWithFade(n); return; }
-      if (mode === 'idle') startStep(); else notify();
+      target = clamp(Math.round(n), 0, 4);
+      if (reduced || held) { if (target !== cur) cutNow(target); return; }
+      if (mode === 'idle') startStep();
     },
-    /** Jump straight to a scene's idle animation (no transition). */
-    cut(n) { cutWithFade(clamp(Math.round(n), 0, 4)); },
-    /** Replay the last transition, or the transition into the current scene. */
-    replay() {
-      const lt = lastTrans || (cur > 0 ? { from: cur - 1, to: cur } : { from: 1, to: 0 });
-      cutWithFade(lt.from, () => { if (!reduced) api.goTo(lt.to); else cutWithFade(lt.to); });
-    },
-    setSpeed(x) { speed = x; },
-    state() { return { scene: cur, target, mode, from: tr ? tr.from : null, to: tr ? tr.to : null }; },
-    pause: stop, resume: start,
-    /** Show a scene's settled idle state immediately, with no transition or fade. */
+    /** Show a scene's settled idle state immediately, with no transition. */
     jump(n) { cutNow(clamp(Math.round(n), 0, 4)); },
+    /** Stop all animation work while the visual is hidden; goTo() then jumps instead of animating. */
+    hold() { held = true; stop(); },
+    release() { held = false; start(); },
     destroy() {
-      stop(); clearTimeout(cutTimer);
+      stop();
       if (io) io.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
       svg.textContent = '';
     },
     config: CFG
   };
-  function cutWithFade(n, after) {
-    cutting = true;
-    svg.classList.add('is-cutting');
-    clearTimeout(cutTimer);
-    cutTimer = setTimeout(() => {
-      cutNow(n);
-      svg.classList.remove('is-cutting');
-      cutting = false;
-      if (after) after();
-    }, reduced ? 0 : 170);
-  }
 
   cutNow(0);
   start();
