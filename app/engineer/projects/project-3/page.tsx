@@ -78,11 +78,11 @@ export default function ProjectThreePage() {
       const next = Math.max(0, Math.min(4, target + direction));
       if (next === target) return;
       if (active) release(active);
-      cameraSeconds = Math.min(target, next) === 0 ? 0.95 : 1.2;
+      cameraSeconds = next === 0 ? 0.45 : target === 0 ? 0.95 : 1.2;
       // The nozzle contains 73 frames and the mixer contains two such shots.
       arrivalSeconds = next === 1 ? 73 / 24 : next === 2 ? 146 / 24 : 0;
       rewindSeconds = next === 0 && nozzle.ended && !nozzle.error && !reduced.matches
-        ? Math.min(3, nozzle.currentTime) : 0;
+        ? 0.75 : 0;
       rewindStart = rewindSeconds ? performance.now() : null;
       fill(0);
       target = next;
@@ -203,8 +203,8 @@ export default function ProjectThreePage() {
         // Keep slide 2 visible and locked until its first frame has decoded.
         // Bound the wait if the browser cannot seek or loses the buffered clip.
         if (!reduced.matches && !nozzle.error && elapsed < rewindSeconds + 0.5) {
-          if (!nozzle.seeking) fill((rewindSeconds - nozzle.currentTime) / total);
-          seek(nozzle, (rewindSeconds - elapsed) / 3);
+          if (!nozzle.seeking) fill(rewindSeconds * unit(1 - nozzle.currentTime / 3) / total);
+          seek(nozzle, 1 - elapsed / rewindSeconds);
           if (nozzle.seeking || nozzle.currentTime > 0.001) {
             schedule();
             return;
