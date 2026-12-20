@@ -3,13 +3,28 @@ import path from "node:path";
 
 export const dynamic = "force-static";
 
-// Reuse the checked-in CAD data and kinematics rather than carrying a second
-// copy. The project mount scopes the standalone viewer to the React stage.
+// Reuse the checked-in kinematics and part placements rather than carrying a
+// second copy. The project mount scopes the standalone viewer to the React
+// stage. Geometry is not inlined here: the stage loads it from the compressed
+// opera-hand.glb and passes it in, together with the site's own three.js.
 export function GET() {
   const standalone = readFileSync(path.join(process.cwd(), "public/projects/opera/viewer.html"), "utf8");
   const scripts = [...standalone.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   if (scripts.length !== 2) throw new Error("Unexpected OPERA viewer source");
-  const engine = scripts[1][1];
+  const full = scripts[1][1];
+  const dataStart = full.indexOf("const [assets,instances]=");
+  if (dataStart < 0) throw new Error("OPERA viewer data block changed");
+  const literalStart = full.indexOf("=[", dataStart) + 1;
+  let depth = 0, literalEnd = literalStart;
+  for (; literalEnd < full.length; literalEnd++) {
+    if (full[literalEnd] === "[") depth++;
+    else if (full[literalEnd] === "]" && --depth === 0) break;
+  }
+  const [, instances] = JSON.parse(full.slice(literalStart, literalEnd + 1)) as [unknown, unknown[]];
+  const geometryBlock = /function bytes\(s\)\{[\s\S]*?geometries\[id\]=g\}/;
+  const rest = full.slice(literalEnd + 1).replace(/^;/, "");
+  if (!geometryBlock.test(rest)) throw new Error("OPERA geometry block changed");
+  const engine = `const instances=${JSON.stringify(instances)};` + rest.replace(geometryBlock, "");
   const wheel = engine.indexOf("canvas.addEventListener('wheel'");
   const afterWheel = engine.indexOf("updateShell();new ResizeObserver", wheel);
   if (wheel < 0 || afterWheel < 0) throw new Error("OPERA wheel integration point changed");
@@ -36,10 +51,7 @@ export function GET() {
 
   const body = `
   (() => {
-    const exports={},module={exports};
-    ${scripts[0][1].replace(/^console\.warn\([^\n]+\),\n/, "void ")}
-    const THREE=module.exports;
-    window.mountOperaStage=(root)=>{
+    window.mountOperaStage=(root,THREE,geometries)=>{
       const by=name=>root.querySelector('[data-opera="'+name+'"]');
       const canvas=by('canvas'),grip=by('grip'),play=by('play'),amount=by('amount'),info=by('info'),mode=by('mode'),output=by('output'),reset=by('reset'),zoomIn=by('zoomIn'),zoomOut=by('zoomOut');
       ${source}
