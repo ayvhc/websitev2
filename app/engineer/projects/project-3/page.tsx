@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ProjectBackLink } from "../../../components/ProjectBackLink";
 import "../project-1/project-detail.css";
 import "./preview.css";
+
+const chapters = [
+  ["Printing in Mid-Air", "The printhead draws a strand through open space without support underneath."],
+  ["Curing at the Nozzle", "As the nozzle moves, the ink hardens just behind the tip."],
+  ["Inside the Mixer", "The two inks flow in separate streaks until the screw starts turning and blends them together."],
+  ["Measuring the Mixture", "A detector measures how much light passes through the ink to estimate its concentration."],
+  ["Closing the Loop", "I built a controller that uses the detector reading to adjust the ratio of the two ink feeds."],
+];
 
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -15,6 +23,7 @@ function seek(video: HTMLVideoElement, fraction: number) {
 }
 
 export default function ProjectThreePage() {
+  const [chapter, setChapter] = useState(0);
   const stage = useRef<HTMLElement>(null);
   useEffect(() => {
     const root = stage.current!;
@@ -44,6 +53,7 @@ export default function ProjectThreePage() {
     let frame = 0;
     let previous = 0;
     let progress = 0;
+    let displayed = 0;
     let target = 0;
 
     const stages = [[exterior], [nozzle, mixer], [cycle, sensor], [wide], []];
@@ -152,6 +162,14 @@ export default function ProjectThreePage() {
       previous = now;
       progress = reduced.matches ? target : progress + Math.max(-step, Math.min(step, target - progress));
 
+      const index = Math.round(progress);
+      if (displayed !== index) {
+        displayed = index;
+        setChapter(index);
+      }
+      const band = (unit(progress) + unit(progress - 3)) / 2;
+      root.style.setProperty("--robot-background-y", `${-100 * band}svh`);
+
       seek(exterior, progress);
       mixer.style.opacity = progress > 1 ? "1" : "0";
       seek(mixer, (progress - 1.1) / 0.9);
@@ -204,8 +222,13 @@ export default function ProjectThreePage() {
   }, []);
 
   return (
-    <main ref={stage} className="ams-preview">
+    <main ref={stage} className="ams-preview project-detail-shell">
       <ProjectBackLink />
+      <section className="robot-chapter" aria-live="polite" aria-atomic="true">
+        <p className="robot-chapter-index"><span>0{chapter + 1}</span> / AMS PRINTHEAD</p>
+        <h1>{chapters[chapter][0]}</h1>
+        <p className="robot-chapter-body">{chapters[chapter][1]}</p>
+      </section>
       <div className="ams-frames" role="img" aria-label="Printhead, nozzle, mixer and optical sensor">
         <video muted playsInline preload="auto" src="/ams03/7.mp4" poster="/ams03/poster.jpg" />
         {["6", "3", "cycle", "nozzle", "5"].map(name => (
