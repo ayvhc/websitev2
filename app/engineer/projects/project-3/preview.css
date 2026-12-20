@@ -60,3 +60,14 @@
   .ams-preview .robot-chapter-index { margin-bottom: .6rem; }
   .ams-preview .robot-chapter-body { font-size: .9rem; line-height: 1.4; }
 }
+.ams-preview .ams-status {
+  position: fixed;
+  top: 2.5rem;
+  right: 6vw;
+  font: .75rem/1.5 var(--font-geist-mono), monospace;
+  color: #cfdae5;
+  pointer-events: none;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .ams-preview .ams-status { top: 1rem; }
+}

@@ -33,18 +33,25 @@ export default function ProjectThreePage() {
     let played = -1;
     let active: HTMLVideoElement | null = null;
     let watchdog = 0;
-    let requested = 0;
-    const locked = () => progress !== target || !!(active && !active.ended && !active.error);
+    const cue = root.querySelector<HTMLElement>(".ams-status")!;
+    function status(phase: string) {
+      if (root.dataset.phase === phase) return;
+      root.dataset.phase = phase;
+      cue.textContent = phase;
+    }
+    const locked = () => progress !== target || !!(active && !active.ended && !active.error && active.readyState >= 3 && !active.paused);
 
     function release(video: HTMLVideoElement) {
       if (active !== video) return;
       clearTimeout(watchdog);
       active = null;
       video.pause();
+      status("Ready");
     }
 
     function monitor(video: HTMLVideoElement) {
       if (active !== video) return;
+      status(locked() ? "Playing" : "Loading");
       clearTimeout(watchdog);
       // A stalled stream must not trap navigation.
       watchdog = window.setTimeout(() => release(video), 3000);
@@ -64,7 +71,8 @@ export default function ProjectThreePage() {
       if (active) release(active);
       target = next;
       played = -1;
-      requested = previous = performance.now();
+      previous = performance.now();
+      status("Moving");
       for (const video of stages[target]) {
         if (!video.hasAttribute("src")) {
           video.src = video.dataset.src!;
@@ -75,35 +83,58 @@ export default function ProjectThreePage() {
       schedule();
     }
 
-    // Wheel events have no portable gesture ID. Keep the burst latched
-    // through its decay, allowing a fresh impulse or a strong reversal.
+    // Trackpads send one stream for fingers and momentum. A reversal,
+    // a pause or renewed acceleration after decay can begin a new swipe.
     let last = -Infinity;
     let magnitude = 0;
     let direction = 0;
     let distance = 0;
-    let latched = false;
+    let consumed = false;
+    let rises = 0;
+    let trough = Infinity;
+    let decayed = false;
     function wheel(event: WheelEvent) {
-      if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > 2 * Math.abs(event.deltaY)) return;
       event.preventDefault();
-      const delta = Math.abs(event.deltaY) * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? driver.clientHeight : 1);
+      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? driver.clientHeight : 1;
+      const delta = Math.abs(event.deltaY) * scale;
       const gap = event.timeStamp - last;
       const sign = Math.sign(event.deltaY);
+      const fresh = gap >= 125 || sign !== direction;
+      const impulse = gap >= 42 && delta >= 4 && delta >= magnitude * 1.6;
       last = event.timeStamp;
-      const renewed = gap > 65 && delta >= 24 && delta > magnitude * 2.5;
-      if (gap > 180 || renewed || (sign !== direction && delta >= 12)) {
-        latched = false;
-        direction = sign;
-        distance = 0;
-      }
-      magnitude = delta;
+      direction = sign;
       if (locked()) {
-        latched = true;
+        // Track the tail but never queue distance during motion.
+        consumed = true;
+        distance = rises = 0;
+        decayed = delta <= magnitude;
+        trough = magnitude = delta;
         return;
       }
-      if (latched || sign !== direction) return;
+      if (fresh || impulse) {
+        consumed = false;
+        distance = 0;
+      } else if (consumed) {
+        if (delta < magnitude) {
+          decayed = true;
+          rises = 0;
+          trough = delta;
+        } else if (decayed && delta > magnitude) {
+          rises++;
+          if (rises >= 2 && delta >= Math.max(3, trough * 2)) {
+            consumed = false;
+            distance = 0;
+          }
+        }
+      }
+      magnitude = delta;
+      if (consumed) return;
       distance += delta;
-      if (distance >= 12) {
-        latched = true;
+      if (distance >= 6) {
+        consumed = true;
+        decayed = false;
+        rises = 0;
         move(sign);
       }
     }
@@ -118,7 +149,7 @@ export default function ProjectThreePage() {
       const dy = start.clientY - end.clientY;
       const dx = start.clientX - end.clientX;
       start = null;
-      if (Math.abs(dy) >= 32 && Math.abs(dy) > Math.abs(dx)) move(Math.sign(dy));
+      if (Math.abs(dy) >= 22 && Math.abs(dy) * 2 > Math.abs(dx)) move(Math.sign(dy));
     }
     function key(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
@@ -131,7 +162,7 @@ export default function ProjectThreePage() {
     }
 
     function arrival(video: HTMLVideoElement, stop: number, opacity: number) {
-      video.style.opacity = String(opacity);
+      video.style.opacity = String(video.readyState >= 2 || video.seeking ? opacity : 0);
       if (opacity === 0 && video.currentTime > 0) video.currentTime = 0;
       if (progress !== stop || target !== stop) return;
       if (reduced.matches) {
@@ -151,13 +182,6 @@ export default function ProjectThreePage() {
     function draw(now: number) {
       frame = 0;
       const span = Math.floor(Math.min(progress, target));
-      const pending = [nozzle, cycle, sensor, wide][span];
-      if (target > progress && Number.isInteger(progress) && !reduced.matches &&
-          pending && pending.readyState < 2 && !pending.error && now - requested < 2000) {
-        previous = now;
-        schedule();
-        return;
-      }
       const step = Math.max(0, Math.min(50, now - previous)) / (span === 0 ? 950 : 1200);
       previous = now;
       progress = reduced.matches ? target : progress + Math.max(-step, Math.min(step, target - progress));
@@ -181,6 +205,7 @@ export default function ProjectThreePage() {
       wide.style.opacity = String(unit((progress - 3) / 0.06));
       seek(wide, (progress - 3.06) / 0.94);
       if (target !== progress) schedule();
+      else if (!active) status("Ready");
     }
 
     function schedule() {
@@ -194,6 +219,8 @@ export default function ProjectThreePage() {
     window.addEventListener("keydown", key, { signal });
     reduced.addEventListener("change", schedule, { signal });
     for (const video of [nozzle, cycle]) {
+      video.addEventListener("playing", () => monitor(video), { signal });
+      video.addEventListener("waiting", () => monitor(video), { signal });
       video.addEventListener("ended", () => release(video), { signal });
       video.addEventListener("error", () => release(video), { signal });
       video.addEventListener("timeupdate", () => monitor(video), { signal });
@@ -224,6 +251,7 @@ export default function ProjectThreePage() {
   return (
     <main ref={stage} className="ams-preview project-detail-shell">
       <ProjectBackLink />
+      <span className="ams-status" role="status">Ready</span>
       <section className="robot-chapter" aria-live="polite" aria-atomic="true">
         <p className="robot-chapter-index"><span>0{chapter + 1}</span> / AMS PRINTHEAD</p>
         <h1>{chapters[chapter][0]}</h1>
