@@ -11,7 +11,7 @@ const WORLD = { width: 1800, height: 1500 };
 const projects = [
   { id: 1, x: 660, y: 610, title: "Soft Robotics" },
   { id: 2, x: 1140, y: 620, title: "Robotic Hand" },
-  { id: 3, x: 670, y: 890, title: "Project 03" },
+  { id: 3, x: 670, y: 890, title: "AMS Lab" },
   { id: 4, x: 1130, y: 900, title: "Coming soon..." },
   { id: 5, x: 280, y: 760, title: "Coming soon..." },
   { id: 7, x: 900, y: 300, title: "Coming soon..." },
@@ -203,6 +203,7 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             </svg>
             {project.id === 1 && <ProjectFolderPreview playing={active && hovered === index} />}
             {project.id === 2 && <img className="blueprint-folder-preview opera-folder-preview" style={{ filter: "url(#opera-folder-blueprint)" }} src="/projects/opera/folder.webp" width={300} height={154} alt="" />}
+            {project.id === 3 && <img className="blueprint-folder-preview opera-folder-preview" src="/projects/ams-folder.svg" width={300} height={154} alt="" />}
             <span className={`blueprint-folder-title ${project.title === "Coming soon..." ? "blueprint-folder-title--soon" : ""}`}>{project.title}</span>
           </>;
           return <button key={project.id} {...folder}
