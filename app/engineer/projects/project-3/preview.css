@@ -107,15 +107,21 @@
   fill: #213548;
 }
 .ams-chart { background: white; opacity: var(--chart-opacity, 0); }
-.ams-notes { visibility: hidden; font: 600 27px var(--font-geist-mono), monospace; text-anchor: end; }
+.ams-notes {
+  visibility: hidden;
+  font: 400 13.5px var(--font-geist-sans), sans-serif;
+  letter-spacing: 0.16em;
+  dominant-baseline: central;
+}
+.ams-notes text { fill: #3c4853; }
+.ams-notes .ams-step { fill: #8a949e; }
 .ams-frames[data-diagram="machine"] .ams-notes { visibility: visible; }
 .ams-notes path {
   fill: none;
-  stroke: #778491;
-  stroke-width: 2.5;
-  filter: drop-shadow(0 0 1px white);
+  stroke: #56626e;
+  stroke-width: 1.1;
 }
-.ams-notes circle { stroke: white; stroke-width: 2.5; }
+.ams-notes circle { fill: #2b3742; stroke: white; stroke-width: 1.6; }
 @keyframes ams-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes ams-pop { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -123,11 +129,10 @@
     stroke-dasharray: 1;
     animation: ams-draw .56s linear var(--start, .18s) both;
   }
-  .ams-trunk { --start: 1.1s; }
-  .ams-branches { --start: 1.66s; }
   .ams-measured { --start: .74s; }
   .ams-adjust { --start: .9s; }
-  .ams-tips { --start: 2.22s; }
+  .ams-trunk { --start: 1.1s; }
+  .ams-tips { --start: 1.66s; }
   .ams-frames[data-diagram="machine"] .ams-notes :is(text, .ams-measured, .ams-tips) {
     animation: ams-pop .12s ease-out var(--start, 0s) both;
   }
