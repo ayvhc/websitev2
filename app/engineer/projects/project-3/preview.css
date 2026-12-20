@@ -106,12 +106,26 @@
   border-radius: inherit;
   fill: #213548;
 }
+/* Slide 5 → 6: the chart wipes in from the right edge, following the scroll,
+   led by a soft light edge. --chart-opacity runs 0 → 1 across the move. */
 .ams-chart {
   background: white;
-  opacity: var(--chart-opacity, 0);
+  clip-path: inset(0 0 0 calc((1 - var(--chart-opacity, 0)) * 100%));
   font-family: var(--font-geist-sans), sans-serif;
   font-variant-numeric: tabular-nums;
   --chart-accent: #0b7f8f;
+}
+.ams-wipe-edge {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: calc((1 - var(--chart-opacity, 0)) * 100%);
+  width: 1px;
+  background: linear-gradient(transparent, #8fd0ec 18%, #8fd0ec 82%, transparent);
+  box-shadow: 0 0 14px 2px rgb(143 208 236 / 0.55);
+  opacity: clamp(0, calc(min(var(--chart-opacity, 0), 1 - var(--chart-opacity, 0)) * 12), 1);
+  pointer-events: none;
 }
 .ams-chart text { fill: #2b3742; }
 .ams-chart .ams-chart-unit { fill: #8a949e; font-size: 16px; font-weight: 400; letter-spacing: 0.02em; }

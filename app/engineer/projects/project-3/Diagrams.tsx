@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 export function Diagrams() {
   return <>
+    <span className="ams-wipe-edge" aria-hidden="true" />
     <svg className="ams-notes" viewBox="0 0 800 450" aria-hidden="true">
       {/* Hairline leaders drawn from each label toward the part they name.
           Labels share one left edge and sit centred on their line. Only the
@@ -30,8 +31,9 @@ export function Diagrams() {
 
 /* ---------------------------------------------------------------------------
    Slide 6: an illustrative, looping auto-tuning sequence. For each target the
-   PI gains count to new values while the tuned response draws in and settles
-   inside a ±10 ppm band. Gains and curves are made up to read well.
+   response draws in as an overshooting, untuned curve; as Kp and Ki count to
+   their new values it damps into the tuned response and settles inside a
+   ±10 ppm band. Gains and curves are made up to read well.
 --------------------------------------------------------------------------- */
 
 const RUNS = [
@@ -43,12 +45,12 @@ const RUNS = [
 
 // One run, in seconds: the target rolls, the gains tune while the response
 // draws, then the settled state holds.
-const T_INTRO = 0.6, T_TUNE = 2.2, T_DRAW = 3.0, T_HOLD = 1.6;
+const T_INTRO = 0.5, T_TUNE = 1.6, T_DRAW = 2.2, T_HOLD = 1.3;
 const RUN_LENGTH = T_INTRO + T_DRAW + T_HOLD;
 
 // Layout in the 800 × 450 viewBox: one 56-unit margin on every side.
 const LEFT = 56, RIGHT = 744;
-const X0 = 96, X1 = RIGHT, Y_TOP = 168, Y_BOTTOM = 394, PPM_MAX = 450;
+const X0 = 96, X1 = RIGHT, Y_TOP = 168, Y_BOTTOM = 394, PPM_MAX = 500;
 const STEP_AT = 0.06, DELAY = 0.08, SAMPLES = 160;
 const yOf = (ppm: number) => Y_BOTTOM - (ppm / PPM_MAX) * (Y_BOTTOM - Y_TOP);
 const xOf = (u: number) => X0 + u * (X1 - X0);
@@ -56,22 +58,30 @@ const xOf = (u: number) => X0 + u * (X1 - X0);
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => { const t = clamp01(v); return t * t * (3 - 2 * t); };
 
-function response(from: number, to: number, u: number) {
+// tuned = 0 is the untuned, ringing response; tuned = 1 is critically damped.
+function response(from: number, to: number, u: number, tuned: number) {
   const t = u - STEP_AT - DELAY;
   if (t <= 0) return from;
-  const tau = 0.07; // critically damped: no overshoot
-  return from + (to - from) * (1 - (1 + t / tau) * Math.exp(-t / tau));
+  const tau = 0.07;
+  const settled = 1 - (1 + t / tau) * Math.exp(-t / tau);
+  const zeta = 0.3, wn = 26, wd = wn * Math.sqrt(1 - zeta * zeta);
+  const ringing = 1 - Math.exp(-zeta * wn * t) * (Math.cos(wd * t) + (zeta / Math.sqrt(1 - zeta * zeta)) * Math.sin(wd * t));
+  return from + (to - from) * (ringing + (settled - ringing) * tuned);
 }
 
-function curve(from: number, to: number, upTo: number) {
+function curve(from: number, to: number, upTo: number, tuned: number) {
   const n = Math.max(1, Math.round(SAMPLES * clamp01(upTo)));
   let d = "";
   for (let i = 0; i <= n; i++) {
     const u = i / SAMPLES;
-    d += `${i ? "L" : "M"}${xOf(u).toFixed(1)} ${yOf(response(from, to, u)).toFixed(1)}`;
+    d += `${i ? "L" : "M"}${xOf(u).toFixed(1)} ${yOf(response(from, to, u, tuned)).toFixed(1)}`;
   }
   return d;
 }
+
+// Grey dashed while untuned, solid teal once tuned.
+const UNTUNED = [154, 166, 177], TUNED = [11, 127, 143];
+const mix = (k: number) => `rgb(${UNTUNED.map((c, i) => Math.round(c + (TUNED[i] - c) * k)).join(",")})`;
 
 function AutoTuneChart() {
   const svg = useRef<SVGSVGElement>(null);
@@ -110,11 +120,16 @@ function AutoTuneChart() {
       el.band.setAttribute("height", String(yOf(run.target - 10) - yOf(run.target + 10)));
       el.band.style.opacity = String(hold);
 
-      el.tuned.setAttribute("d", curve(prev.target, run.target, draw));
+      const colour = mix(tune);
+      el.tuned.setAttribute("d", curve(prev.target, run.target, draw, tune));
       el.tuned.style.opacity = String(draw > 0 ? 1 : 0);
+      el.tuned.style.stroke = colour;
+      el.tuned.style.strokeWidth = String(1.4 + 0.8 * tune);
+      el.tuned.style.strokeDasharray = `4 ${(4 * (1 - tune)).toFixed(2)}`;
       el.dot.setAttribute("cx", xOf(draw).toFixed(1));
-      el.dot.setAttribute("cy", yOf(response(prev.target, run.target, draw)).toFixed(1));
+      el.dot.setAttribute("cy", yOf(response(prev.target, run.target, draw, tune)).toFixed(1));
       el.dot.style.opacity = String(draw > 0 ? 1 : 0);
+      el.dot.style.fill = colour;
       el.settled.setAttribute("y", String(yOf(run.target) + (run.target > prev.target ? -16 : 26)));
       el.settled.style.opacity = String(hold);
     }
