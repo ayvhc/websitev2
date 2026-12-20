@@ -106,7 +106,27 @@
   border-radius: inherit;
   fill: #213548;
 }
-.ams-chart { background: white; opacity: var(--chart-opacity, 0); }
+/* Slide 5 → 6: a clean wipe in from the right edge, following the scroll.
+   --chart-opacity runs 0 → 1 across the move; the wipe finishes at 80%. */
+.ams-chart {
+  background: white;
+  clip-path: inset(0 0 0 calc((1 - min(1, var(--chart-opacity, 0) * 1.25)) * 100%));
+  font-family: var(--font-geist-sans), sans-serif;
+  font-variant-numeric: tabular-nums;
+  --chart-accent: #0b7f8f;
+}
+.ams-chart text { fill: #2b3742; }
+.ams-chart .ams-chart-unit { fill: #8a949e; font-size: 16px; font-weight: 400; letter-spacing: 0.02em; }
+.ams-chart-eyebrow { font-size: 12px; letter-spacing: 0.16em; fill: #8a949e !important; }
+.ams-chart-figure { font-size: 34px; font-weight: 500; letter-spacing: -0.015em; }
+.ams-chart-grid path { stroke: #e9eef2; stroke-width: 1; }
+.ams-chart-ticks text { font-size: 11px; fill: #9aa4ad !important; dominant-baseline: central; }
+.ams-chart-axis { stroke: #c3ccd4; stroke-width: 1; }
+.ams-chart-band { fill: var(--chart-accent); fill-opacity: 0.1; }
+.ams-chart-target-line { fill: none; stroke: var(--chart-accent); stroke-width: 1; stroke-dasharray: 5 5; stroke-opacity: 0.55; }
+.ams-chart-tuned { fill: none; stroke: var(--chart-accent); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.ams-chart-dot { fill: var(--chart-accent); }
+.ams-chart-settled { font-size: 12px; letter-spacing: 0.06em; fill: var(--chart-accent) !important; }
 .ams-notes {
   visibility: hidden;
   font: 400 13px var(--font-geist-sans), sans-serif;
@@ -137,7 +157,5 @@
   .ams-frames[data-diagram="machine"] .ams-notes :is(text, .ams-measured, .ams-tips) {
     animation: ams-pop .12s ease-out var(--start, 0s) both;
   }
-  .ams-response { stroke-dasharray: 1; stroke-dashoffset: 1; }
-  .ams-frames[data-diagram="chart"] .ams-response { animation: ams-draw 1.6s linear both; }
-  .ams-frames[data-moving] :is(.ams-notes *, .ams-response) { animation-play-state: paused !important; }
+  .ams-frames[data-moving] .ams-notes * { animation-play-state: paused !important; }
 }

@@ -349,7 +349,7 @@ export default function ProjectThreePage() {
         <p className="robot-chapter-body">{chapters[chapter][2]}</p>
       </section>
       <div className="ams-frames" role="img" aria-label={chapter === 5
-        ? "Illustrative response, not lab data. Outlet concentration rises after a feed-ratio step and a short delay. Apply a test step → Estimate the response → Set the PI gains."
+        ? "Illustrative animation: for each target concentration, the PI gains update and the tuned response settles within ±10 ppm."
         : chapter === 4 ? "01 Measure at the optical sensor. 02 Adjust both syringe feeds." : "Printhead, nozzle, mixer and optical sensor"}>
         <video muted playsInline preload="auto" src="/ams03/7.mp4" poster="/ams03/poster.jpg" />
         {["6", "3", "cycle", "nozzle", "5"].map(name => (
