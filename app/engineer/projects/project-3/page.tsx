@@ -13,6 +13,15 @@ const chapters = [
   ["Closing the Loop", "I built a controller that uses the detector reading to adjust the ratio of the two ink feeds."],
 ];
 
+// Forward time at each settled stop. Use encoded frame counts so the
+// rail has its final scale before any lazy media is requested.
+const camera = [0, 1.15, 1.4, 1.4, 1.4];
+const arrivalTime = [0, 73 / 24, 146 / 24, 0, 0];
+const stops = camera.map((_, stop) =>
+  camera.slice(0, stop + 1).reduce((sum, seconds, i) => sum + seconds + arrivalTime[i], 0)
+);
+const totalSeconds = stops[stops.length - 1];
+
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 
 function seek(video: HTMLVideoElement, fraction: number) {
@@ -32,18 +41,10 @@ export default function ProjectThreePage() {
     const [exterior, mixer, sensor, cycle, nozzle, wide] = videos;
     const rail = root.querySelector<HTMLElement>(".robot-story-progress > span")!;
     let from = 0;
-    let shown = 0;
     function fill(value: number) {
-      const desired = (from + (target - from) * unit(value)) / (chapters.length - 1);
-      // Match Soft Robotics' easing on either side of the page midpoint.
-      const smoothing = Math.max(desired, shown) > 0.5 ? 0.08 : 0.14;
-      // Close the easing gap as the sequence finishes, before input unlocks.
-      const finish = unit((value - 0.8) / 0.2);
-      const gain = smoothing + (1 - smoothing) * finish * finish;
-      shown = reduced.matches ? desired : shown + (desired - shown) * gain;
-      if (Math.abs(desired - shown) < 0.0001) shown = desired;
-      rail.style.transform = `scaleY(${shown})`;
-      if (shown !== desired) schedule();
+      // Reverse sequences have different durations but share the same anchors.
+      const elapsed = stops[from] + (stops[target] - stops[from]) * unit(value);
+      rail.style.transform = `scaleY(${elapsed / totalSeconds})`;
     }
     let rewindStart: number | null = null;
     let rewindSeconds = 0;
@@ -89,10 +90,8 @@ export default function ProjectThreePage() {
       const next = Math.max(0, Math.min(4, target + direction));
       if (next === target) return;
       if (active) release(active);
-      cameraSeconds = next === 0 ? 0.45 : target === 0 ? 1.15 : 1.4;
-      // The nozzle contains 73 frames and the mixer contains two such shots.
-      const frames = next === 1 ? 73 : next === 2 ? 146 : 0;
-      arrivalSeconds = frames ? frames / 24 + 0.2 : 0;
+      cameraSeconds = next === 0 ? 0.45 : camera[Math.max(target, next)];
+      arrivalSeconds = arrivalTime[next];
       rewindSeconds = next === 0 && nozzle.ended && !nozzle.error && !reduced.matches
         ? 0.75 : 0;
       rewindStart = rewindSeconds ? performance.now() : null;
@@ -202,7 +201,7 @@ export default function ProjectThreePage() {
         played = stop;
         active = video;
         video.currentTime = 0;
-        video.playbackRate = (arrivalSeconds - 0.2) / arrivalSeconds;
+        video.playbackRate = 1;
         monitor(video);
         void video.play().catch(() => release(video));
       }
