@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { UserRound } from "lucide-react";
 import { BlurIn } from "./BlurIn";
 import { DockNav } from "./DockNav";
+import { InvestorViz } from "./investor-viz/InvestorViz";
 import { ProjectGallery } from "./ProjectGallery";
 
 type Scene = {
@@ -60,79 +60,23 @@ const engineerScenes: Scene[] = [
   { gallery: true },
 ];
 
+// Homepage sections 2-6 ("Without Being Asked" ... "The Rest of the Puzzle") drive animation scenes 0-4.
+// Before and after them the animation fades out, holding its nearest scene.
+const VIZ_FIRST_SECTION = 2;
+const VIZ_SCENES = 5;
+
 function FounderVisual({ activeScene }: { activeScene: number }) {
+  const vizScene = Math.min(Math.max(activeScene - VIZ_FIRST_SECTION, 0), VIZ_SCENES - 1);
   const phase =
-    activeScene < 2
+    activeScene < VIZ_FIRST_SECTION
       ? "quiet"
-      : activeScene === 2
-        ? "individual"
-        : activeScene === 3
-          ? "founder"
-          : activeScene === 4
-            ? "team"
-            : activeScene === 5
-              ? "pain"
-              : activeScene === 6
-                ? "puzzle"
-                : "empty";
+      : activeScene >= VIZ_FIRST_SECTION + VIZ_SCENES
+        ? "empty"
+        : ["individual", "founder", "team", "pain", "puzzle"][vizScene];
 
   return (
     <aside className={`visual-stage visual-${phase}`} aria-hidden="true">
-      <div className="visual-canvas">
-        <div className="team-formation">
-          {Array.from({ length: 2 }, (_, index) => (
-            <div className={`team-member team-member-${index + 1}`} key={index}>
-              <UserRound strokeWidth={1.35} />
-            </div>
-          ))}
-        </div>
-
-        <div className="wheel-scene">
-          <span className="floor-line" />
-          <div className="circle-wheel">
-            <span className="morph-segment morph-segment-1" />
-            <span className="morph-segment morph-segment-2" />
-            <span className="morph-segment morph-segment-3" />
-          </div>
-          <div className="square-wheel" />
-        </div>
-
-        <div className="puzzle-loop">
-          <svg className="puzzle-loop-svg" viewBox="150 160 180 180" role="presentation">
-            <g className="puzzle-loop-shape">
-              <path className="puzzle-loop-piece puzzle-loop-piece-1" d="M240 180h-52q-18 0-18 18v52h35c0-12 18-12 18 0h17v-28c12 0 12-18 0-18Z" />
-              <path className="puzzle-loop-piece puzzle-loop-piece-2" d="M240 180h52q18 0 18 18v52h-35c0 12-18 12-18 0h-17v-28c12 0 12-18 0-18Z" />
-              <path className="puzzle-loop-piece puzzle-loop-piece-3" d="M170 250v52q0 18 18 18h52v-42c-12 0-12-18 0-18v-10h-17c0-12-18-12-18 0Z" />
-              <path className="puzzle-loop-piece puzzle-loop-piece-4" d="M240 250h17c0 12 18 12 18 0h35v52q0 18-18 18h-52v-42c-12 0-12-18 0-18Z" />
-            </g>
-            <g className="puzzle-click-lines">
-              <line x1="168" y1="178" x2="156" y2="166" />
-              <line x1="240" y1="168" x2="240" y2="154" />
-              <line x1="312" y1="178" x2="324" y2="166" />
-              <line x1="322" y1="250" x2="336" y2="250" />
-              <line x1="312" y1="322" x2="324" y2="334" />
-              <line x1="240" y1="332" x2="240" y2="346" />
-              <line x1="168" y1="322" x2="156" y2="334" />
-              <line x1="158" y1="250" x2="144" y2="250" />
-            </g>
-          </svg>
-        </div>
-
-        <div className="main-human">
-          <UserRound strokeWidth={1.25} />
-          <div className="radar-chart">
-            <span className="radar-ring radar-ring-outer" />
-            <span className="radar-ring radar-ring-inner" />
-            <span className="radar-axis radar-axis-1" />
-            <span className="radar-axis radar-axis-2" />
-            <span className="radar-axis radar-axis-3" />
-            <span className="radar-axis radar-axis-4" />
-            <span className="radar-axis radar-axis-5" />
-            <span className="radar-axis radar-axis-6" />
-            <span className="radar-value" />
-          </div>
-        </div>
-      </div>
+      <InvestorViz scene={vizScene} />
     </aside>
   );
 }
