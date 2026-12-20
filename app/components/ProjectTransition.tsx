@@ -13,7 +13,7 @@ type Navigation = {
 };
 const ProjectNavigation = createContext<Navigation | null>(null);
 const projectFolderSelector = (path: string) => {
-  const id = path.match(/^\/engineer\/projects\/project-([12])$/)?.[1];
+  const id = path.match(/^\/engineer\/projects\/project-([123])$/)?.[1];
   return id ? `.blueprint-folder-${id}` : null;
 };
 const duration = 1600;

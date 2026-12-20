@@ -12,6 +12,8 @@ const projects = [
   { id: 1, x: 660, y: 610, title: "Soft Robotics" },
   { id: 2, x: 1140, y: 620, title: "Robotic Hand" },
   { id: 3, x: 670, y: 890, title: "Project 03" },
+  { id: 4, x: 1130, y: 900, title: "AMS Research" },
+  { id: 5, x: 280, y: 760, title: "AMS Walkthrough" },
   { id: 7, x: 900, y: 300, title: "Coming soon..." },
   { id: 8, x: 900, y: 1210, title: "Coming soon..." },
   { id: 10, x: 1490, y: 1200, title: "Coming soon..." },
@@ -177,28 +179,12 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
           </svg>
         </div>
 
-        {placedProjects.map((project, index) => (
-          <button
-            className={`blueprint-folder blueprint-folder-${project.id}`}
-            key={project.id}
-            type="button"
-            aria-label={`${project.title} folder`}
-            onClick={project.id <= 3 ? (event) => {
-              mapPosition.current = { x: smoothX.get(), y: smoothY.get() };
-              openProject(`/engineer/projects/project-${project.id}`, event.currentTarget.getBoundingClientRect());
-            } : undefined}
-            style={{ "--folder-x": `${project.x * scale}px`, "--folder-y": `${project.y * scale}px`, "--folder-delay": `${Math.min(index, 3) * 90}ms` } as CSSProperties}
-            onMouseEnter={() => setHovered(index)}
-            onMouseLeave={() => setHovered(null)}
-            onFocus={(event) => {
-              setHovered(index);
-              if (event.currentTarget.matches(":focus-visible")) {
-                x.set(clamp((WORLD.width / 2 - project.x) * scale, limitX));
-                y.set(clamp((WORLD.height / 2 - project.y) * scale, limitY));
-              }
-            }}
-            onBlur={() => setHovered(null)}
-          >
+        {placedProjects.map((project, index) => {
+          const folder = {
+            className: `blueprint-folder blueprint-folder-${project.id}`,
+            style: { "--folder-x": `${project.x * scale}px`, "--folder-y": `${project.y * scale}px`, "--folder-delay": `${Math.min(index, 3) * 90}ms` } as CSSProperties,
+          };
+          const artwork = <>
             <svg className="blueprint-folder-drawing" viewBox="0 0 300 256" aria-hidden="true">
               {project.id === 2 && (
                 <filter id="opera-folder-blueprint" colorInterpolationFilters="sRGB">
@@ -218,8 +204,31 @@ export function ProjectGallery({ active, enabled }: { active: boolean; enabled: 
             {project.id === 1 && <ProjectFolderPreview playing={active && hovered === index} />}
             {project.id === 2 && <img className="blueprint-folder-preview opera-folder-preview" style={{ filter: "url(#opera-folder-blueprint)" }} src="/projects/opera/folder.webp" width={300} height={154} alt="" />}
             <span className={`blueprint-folder-title ${project.title === "Coming soon..." ? "blueprint-folder-title--soon" : ""}`}>{project.title}</span>
-          </button>
-        ))}
+          </>;
+          if (project.id === 4 || project.id === 5) {
+            return <span key={project.id} {...folder} style={{ ...folder.style, pointerEvents: "none", cursor: "default" }}>{artwork}</span>;
+          }
+          return <button key={project.id} {...folder}
+            type="button"
+            aria-label={`${project.title} folder`}
+            onClick={project.id <= 3 ? (event) => {
+              mapPosition.current = { x: smoothX.get(), y: smoothY.get() };
+              openProject(`/engineer/projects/project-${project.id}`, event.currentTarget.getBoundingClientRect());
+            } : undefined}
+            onMouseEnter={() => setHovered(index)}
+            onMouseLeave={() => setHovered(null)}
+            onFocus={(event) => {
+              setHovered(index);
+              if (event.currentTarget.matches(":focus-visible")) {
+                x.set(clamp((WORLD.width / 2 - project.x) * scale, limitX));
+                y.set(clamp((WORLD.height / 2 - project.y) * scale, limitY));
+              }
+            }}
+            onBlur={() => setHovered(null)}
+          >
+            {artwork}
+          </button>;
+        })}
       </motion.div>
       </div>
     </section>
