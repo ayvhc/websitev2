@@ -48,7 +48,7 @@ const T_INTRO = 0.4, T_PROBE = 1.2, T_TUNE = 0.8, T_SETTLE = 1.5, T_HOLD = 1.1;
 const RUN_LENGTH = T_INTRO + T_PROBE + T_TUNE + T_SETTLE + T_HOLD;
 
 // Plot geometry in the 800 × 450 viewBox.
-const X0 = 64, X1 = 756, Y_TOP = 124, Y_BOTTOM = 352, PPM_MAX = 450;
+const X0 = 64, X1 = 756, Y_TOP = 124, Y_BOTTOM = 352, PPM_MAX = 500;
 const STEP_AT = 0.1, DELAY = 0.09, SAMPLES = 140;
 const yOf = (ppm: number) => Y_BOTTOM - (ppm / PPM_MAX) * (Y_BOTTOM - Y_TOP);
 const xOf = (u: number) => X0 + u * (X1 - X0);
@@ -63,7 +63,7 @@ function response(from: number, to: number, u: number, tuned: boolean) {
     const tau = 0.055; // critically damped, settles well inside the window
     return from + (to - from) * (1 - (1 + t / tau) * Math.exp(-t / tau));
   }
-  const zeta = 0.22, wn = 26; // untuned: overshoot and ringing
+  const zeta = 0.3, wn = 26; // untuned: overshoot and ringing
   const wd = wn * Math.sqrt(1 - zeta * zeta);
   const decay = Math.exp(-zeta * wn * t);
   return from + (to - from) * (1 - decay * (Math.cos(wd * t) + (zeta / Math.sqrt(1 - zeta * zeta)) * Math.sin(wd * t)));
@@ -144,7 +144,8 @@ function AutoTuneChart() {
       });
     }
 
-    let raf = 0, last = 0, clock = 0;
+    // Run 01 opens already on its own target; later runs roll to theirs.
+    let raf = 0, last = 0, clock = T_INTRO;
     const tick = (now: number) => {
       if (last) clock += Math.min(0.1, (now - last) / 1000);
       last = now;
@@ -156,9 +157,9 @@ function AutoTuneChart() {
       if (playing && !raf) { last = 0; raf = requestAnimationFrame(tick); }
       if (!playing && raf) { cancelAnimationFrame(raf); raf = 0; }
       // Off the slide, rewind so the visitor always starts at run 01.
-      if (!playing && frame.dataset.diagram !== "chart") { clock = 0; render(reduced.matches ? RUN_LENGTH * 2 - 0.01 : 0); }
+      if (!playing && frame.dataset.diagram !== "chart") { clock = T_INTRO; render(reduced.matches ? RUN_LENGTH * 2 - 0.01 : T_INTRO); }
     };
-    render(reduced.matches ? RUN_LENGTH * 2 - 0.01 : 0);
+    render(reduced.matches ? RUN_LENGTH * 2 - 0.01 : T_INTRO);
     const observer = new MutationObserver(sync);
     observer.observe(frame, { attributes: true, attributeFilter: ["data-diagram", "data-moving"] });
     reduced.addEventListener("change", sync);
