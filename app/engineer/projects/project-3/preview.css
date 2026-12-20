@@ -109,8 +109,8 @@
 .ams-chart { background: white; opacity: var(--chart-opacity, 0); }
 .ams-notes {
   visibility: hidden;
-  font: 400 13.5px var(--font-geist-sans), sans-serif;
-  letter-spacing: 0.16em;
+  font: 400 15.5px var(--font-geist-sans), sans-serif;
+  letter-spacing: 0.15em;
   dominant-baseline: central;
 }
 .ams-notes text { fill: #3c4853; }

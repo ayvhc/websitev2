@@ -4,12 +4,12 @@ export function Diagrams() {
       {/* Hairline leaders drawn from each label toward the part they name.
           Labels share one left edge and sit centred on their line. */}
       <path pathLength="1" d="M588 384H434" className="ams-sense" />
-      <circle cx="434" cy="384" r="3.2" className="ams-measured" />
+      <circle cx="434" cy="384" r="3.5" className="ams-measured" />
       <text x="600" y="384" className="ams-mark"><tspan className="ams-step">01 /</tspan> MEASURE</text>
       <path pathLength="1" d="M588 226H386" className="ams-trunk" />
       <g className="ams-tips">
-        <circle cx="436" cy="226" r="3.2" />
-        <circle cx="386" cy="226" r="3.2" />
+        <circle cx="436" cy="226" r="3.5" />
+        <circle cx="386" cy="226" r="3.5" />
       </g>
       <text x="600" y="226" className="ams-adjust"><tspan className="ams-step">02 /</tspan> ADJUST</text>
     </svg>
