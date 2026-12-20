@@ -18,7 +18,6 @@
   width: min(100%, 128svh);
   aspect-ratio: 16 / 9;
   border-radius: clamp(.75rem, 1.2vw, 1.25rem);
-  overflow: hidden;
   background: white;
   pointer-events: none;
 }
@@ -28,6 +27,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  border-radius: inherit;
 }
 .ams-preview video:not(:first-child) {
   opacity: 0;
@@ -70,4 +70,19 @@
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .ams-preview .ams-status { top: 1rem; }
+}
+
+.ams-preview .ams-frames::before,
+.ams-preview .ams-frames::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% + 12px) 0 auto;
+  height: 2px;
+  border-radius: 1px;
+  background: rgb(255 255 255 / 25%);
+}
+.ams-preview .ams-frames::after {
+  background: white;
+  transform-origin: left;
+  transform: scaleX(var(--completion, 1));
 }

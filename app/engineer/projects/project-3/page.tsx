@@ -16,7 +16,7 @@ const chapters = [
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 
 function seek(video: HTMLVideoElement, fraction: number) {
-  // All four silent encodes have 73 frames at 24 fps.
+  // The camera and nozzle clips have 73 frames at 24 fps.
   const time = Math.round(72 * unit(fraction)) / 24;
   if (video.readyState && !video.seeking && Math.abs(video.currentTime - time) > 0.001)
     video.currentTime = time;
@@ -30,6 +30,14 @@ export default function ProjectThreePage() {
     const driver = root.querySelector<HTMLElement>(".scroll-driver")!;
     const videos = Array.from(root.querySelectorAll("video"));
     const [exterior, mixer, sensor, cycle, nozzle, wide] = videos;
+    const panel = root.querySelector<HTMLElement>(".ams-frames")!;
+    function fill(value: number) {
+      panel.style.setProperty("--completion", String(unit(value)));
+    }
+    let rewindStart: number | null = null;
+    let rewindSeconds = 0;
+    let cameraSeconds = 0;
+    let arrivalSeconds = 0;
     let played = -1;
     let active: HTMLVideoElement | null = null;
     let watchdog = 0;
@@ -46,6 +54,7 @@ export default function ProjectThreePage() {
       clearTimeout(watchdog);
       active = null;
       video.pause();
+      fill(1);
       status("Ready");
     }
 
@@ -69,10 +78,17 @@ export default function ProjectThreePage() {
       const next = Math.max(0, Math.min(4, target + direction));
       if (next === target) return;
       if (active) release(active);
+      cameraSeconds = Math.min(target, next) === 0 ? 0.95 : 1.2;
+      // The nozzle contains 73 frames and the mixer contains two such shots.
+      arrivalSeconds = next === 1 ? 73 / 24 : next === 2 ? 146 / 24 : 0;
+      rewindSeconds = next === 0 && nozzle.ended && !nozzle.error && !reduced.matches
+        ? Math.min(3, nozzle.currentTime) : 0;
+      rewindStart = rewindSeconds ? performance.now() : null;
+      fill(0);
       target = next;
       played = -1;
       previous = performance.now();
-      status("Moving");
+      status(rewindStart !== null ? "Rewinding" : "Moving");
       for (const video of stages[target]) {
         if (!video.hasAttribute("src")) {
           video.src = video.dataset.src!;
@@ -181,8 +197,24 @@ export default function ProjectThreePage() {
 
     function draw(now: number) {
       frame = 0;
-      const span = Math.floor(Math.min(progress, target));
-      const step = Math.max(0, Math.min(50, now - previous)) / (span === 0 ? 950 : 1200);
+      const total = rewindSeconds + cameraSeconds + arrivalSeconds;
+      if (rewindStart !== null) {
+        const elapsed = (now - rewindStart) / 1000;
+        // Keep slide 2 visible and locked until its first frame has decoded.
+        // Bound the wait if the browser cannot seek or loses the buffered clip.
+        if (!reduced.matches && !nozzle.error && elapsed < rewindSeconds + 0.5) {
+          if (!nozzle.seeking) fill((rewindSeconds - nozzle.currentTime) / total);
+          seek(nozzle, (rewindSeconds - elapsed) / 3);
+          if (nozzle.seeking || nozzle.currentTime > 0.001) {
+            schedule();
+            return;
+          }
+        }
+        rewindStart = null;
+        previous = now;
+        status("Moving");
+      }
+      const step = Math.max(0, Math.min(50, now - previous)) / (cameraSeconds * 1000 || 1);
       previous = now;
       progress = reduced.matches ? target : progress + Math.max(-step, Math.min(step, target - progress));
 
@@ -204,8 +236,16 @@ export default function ProjectThreePage() {
       arrival(cycle, 2, Math.min(unit((progress - 1.94) / 0.06), unit((2.12 - progress) / 0.12)));
       wide.style.opacity = String(unit((progress - 3) / 0.06));
       seek(wide, (progress - 3.06) / 0.94);
-      if (target !== progress) schedule();
-      else if (!active) status("Ready");
+      if (target !== progress || active) {
+        const travel = 1 - Math.abs(target - progress);
+        const playback = active && Number.isFinite(active.duration) && active.duration > 0
+          ? unit(active.currentTime / active.duration) : 0;
+        fill((rewindSeconds + cameraSeconds * travel + arrivalSeconds * playback) / total);
+        schedule();
+      } else {
+        fill(1);
+        status("Ready");
+      }
     }
 
     function schedule() {
