@@ -186,11 +186,11 @@
   margin-inline: auto;
   display: grid;
   gap: clamp(0.75rem, 1.4vw, 1.25rem);
-  grid-template-columns: 1.05fr 1.5fr 0.75fr 0.75fr;
+  grid-template-columns: 1fr 1.25fr 1fr;
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas:
-    "rig parts syringes syringes"
-    "rig window tubes nozzle";
+    "rig parts nozzle"
+    "rig syringes nozzle";
   pointer-events: none;
 }
 .ams-fig {
@@ -229,7 +229,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  min-height: 2.8em; /* two lines, so photo bottoms line up across a row */
+  min-height: 1.4em; /* one line, so photo bottoms line up across a row */
   margin-top: 0.55rem;
   color: #d0dce6;
   font-size: 0.78rem;
@@ -250,12 +250,11 @@
     bottom: 3.75rem; /* clear the slide ticks */
     gap: 0.6rem;
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
     grid-template-areas:
-      "rig parts"
-      "rig window"
-      "syringes syringes"
-      "tubes nozzle";
+      "rig nozzle"
+      "rig nozzle"
+      "parts syringes";
   }
   .ams-fig figcaption {
     -webkit-line-clamp: 1;

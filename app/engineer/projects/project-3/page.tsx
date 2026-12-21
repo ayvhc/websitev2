@@ -17,12 +17,10 @@ const chapters = [
 
 // Final slide: a plate of lab photos with figure captions and no other text.
 const photos = [
-  { area: "rig", w: 1200, h: 1600, focus: "50% 38%", caption: "The printhead on its gantry, with both feeds plumbed in", short: "Printhead on its gantry" },
-  { area: "parts", w: 1200, h: 900, focus: "50% 50%", caption: "The printhead taken apart: mixing body, rotor, seals and nozzle", short: "Printhead, taken apart" },
-  { area: "syringes", w: 1200, h: 900, focus: "50% 55%", caption: "The two components, loaded into syringes before a print", short: "The two components" },
-  { area: "window", w: 1200, h: 900, focus: "50% 40%", caption: "Mixed resin filling the sensing window above the nozzle", short: "Sensing window" },
-  { area: "tubes", w: 900, h: 1200, focus: "45% 62%", caption: "DCPD resin batches prepared at the bench", short: "DCPD resin batches" },
-  { area: "nozzle", w: 900, h: 1200, focus: "50% 58%", caption: "A strand leaving the nozzle tip", short: "Strand at the nozzle" },
+  { area: "rig", w: 1200, h: 1600, focus: "50% 38%", caption: "Full printer assembly", short: "Printer assembly" },
+  { area: "parts", w: 1200, h: 900, focus: "50% 50%", caption: "Exploded view of the printhead", short: "Exploded printhead" },
+  { area: "syringes", w: 1200, h: 900, focus: "50% 55%", caption: "Two inks loaded in syringes", short: "Inks in syringes" },
+  { area: "nozzle", w: 900, h: 1200, focus: "50% 58%", caption: "Bad mixing causing a preferential path", short: "Preferential path" },
 ];
 const PLATE = chapters.length;
 const SLIDES = chapters.length + 1;
