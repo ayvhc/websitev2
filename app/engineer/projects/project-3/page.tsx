@@ -15,9 +15,21 @@ const chapters = [
   ["Automated Controller Tuning", "ONGOING RESEARCH", "We are developing an automated tuning framework to optimize controller parameters prior to printing, eliminating the need for manual calibration across varying material compositions."],
 ];
 
-const camera = [0, 1.15, 1.4, 1.4, 1.4, 1.4];
+// Final slide: a plate of lab photos with figure captions and no other text.
+const photos = [
+  { area: "rig", w: 1200, h: 1600, focus: "50% 38%", caption: "The printhead on its gantry, with both feeds plumbed in", short: "Printhead on its gantry" },
+  { area: "parts", w: 1200, h: 900, focus: "50% 50%", caption: "The printhead taken apart: mixing body, rotor, seals and nozzle", short: "Printhead, taken apart" },
+  { area: "syringes", w: 1200, h: 900, focus: "50% 55%", caption: "The two components, loaded into syringes before a print", short: "The two components" },
+  { area: "window", w: 1200, h: 900, focus: "50% 40%", caption: "Mixed resin filling the sensing window above the nozzle", short: "Sensing window" },
+  { area: "tubes", w: 900, h: 1200, focus: "45% 62%", caption: "DCPD resin batches prepared at the bench", short: "DCPD resin batches" },
+  { area: "nozzle", w: 900, h: 1200, focus: "50% 58%", caption: "A strand leaving the nozzle tip", short: "Strand at the nozzle" },
+];
+const PLATE = chapters.length;
+const SLIDES = chapters.length + 1;
+
+const camera = [0, 1.15, 1.4, 1.4, 1.4, 1.4, 0.7];
 const nozzleRate = 1.30;
-const arrivalTime = [0, 73 / 24 / nozzleRate, 146 / 24, 0, 0, 0];
+const arrivalTime = [0, 73 / 24 / nozzleRate, 146 / 24, 0, 0, 0, 0];
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 
 function seek(video: HTMLVideoElement, fraction: number) {
@@ -41,7 +53,7 @@ export default function ProjectThreePage() {
     let from = 0;
     let shown = 0;
     function fill(value: number) {
-      const desired = (from + (target - from) * unit(value)) / (chapters.length - 1);
+      const desired = (from + (target - from) * unit(value)) / (SLIDES - 1);
       // Match Soft Robotics' easing on either side of the page midpoint.
       const smoothing = Math.max(desired, shown) > 0.5 ? 0.08 : 0.14;
       // Close the easing gap as the sequence finishes, before input unlocks.
@@ -94,10 +106,10 @@ export default function ProjectThreePage() {
     let displayed = 0;
     let target = 0;
 
-    const stages = [[exterior], [nozzle, mixer], [cycle, sensor], [wide], [], []];
+    const stages = [[exterior], [nozzle, mixer], [cycle, sensor], [wide], [], [], []];
     function move(direction: number) {
       if (locked()) return;
-      const next = Math.max(0, Math.min(chapters.length - 1, target + direction));
+      const next = Math.max(0, Math.min(SLIDES - 1, target + direction));
       if (next === target) return;
       // Leave the paused frame visible until arrival() fades it out. Continue
       // from the displayed rail position, even halfway through a mixer shot.
@@ -108,7 +120,7 @@ export default function ProjectThreePage() {
         ? 0.75 : 0;
       reverseArrival = target === 2 && next === 1;
       rewindStart = rewindSeconds ? performance.now() : null;
-      from = shown * (chapters.length - 1);
+      from = shown * (SLIDES - 1);
       target = next;
       played = -1;
       previous = performance.now();
@@ -119,7 +131,7 @@ export default function ProjectThreePage() {
           video.load();
         }
       }
-      driver.setAttribute("aria-label", "AMS slide " + (target + 1) + " of 6");
+      driver.setAttribute("aria-label", "AMS slide " + (target + 1) + " of " + SLIDES);
       schedule();
     }
 
@@ -267,6 +279,8 @@ export default function ProjectThreePage() {
         setChapter(index);
       }
       panel.style.setProperty("--chart-opacity", String(unit(progress - 4)));
+      // Slide 6 -> 7: the text and the card step aside for the photo plate.
+      root.style.setProperty("--plate", String(unit(progress - 5)));
       // Freeze a partially drawn overlay during the dissolve, then reset it.
       if (progress === 4 && target === 4 && wide.readyState >= 2 && !wide.seeking && wide.currentTime >= 2.99)
         panel.dataset.diagram = "machine";
@@ -355,6 +369,10 @@ export default function ProjectThreePage() {
     };
   }, []);
 
+  // The photo plate has no text: keep the last chapter on screen while it fades out.
+  const text = Math.min(chapter, chapters.length - 1);
+  const steps = [...chapters.map(([title]) => title), "Lab photos"];
+
   return (
     <main ref={stage} className="ams-preview project-detail-shell">
       <ProjectBackLink />
@@ -364,13 +382,13 @@ export default function ProjectThreePage() {
         </div>
       </div>
       <span className="ams-status" role="status">Ready</span>
-      <section className="robot-chapter" aria-live="polite" aria-atomic="true">
-        <p className="robot-chapter-index"><span>0{chapter + 1}</span> / {chapters[chapter][1]}</p>
-        <h1>{chapters[chapter][0]}</h1>
-        <p className="robot-chapter-body">{chapters[chapter][2]}</p>
+      <section className="robot-chapter" aria-live="polite" aria-atomic="true" aria-hidden={chapter === PLATE}>
+        <p className="robot-chapter-index"><span>0{text + 1}</span> / {chapters[text][1]}</p>
+        <h1>{chapters[text][0]}</h1>
+        <p className="robot-chapter-body">{chapters[text][2]}</p>
       </section>
       <nav className="story-steps ams-steps" aria-label="Slides">
-        {chapters.map(([title], i) => (
+        {steps.map((title, i) => (
           <button key={title} type="button" className="story-step" aria-current={i === chapter ? "step" : undefined}
             aria-label={`Slide ${i + 1}: ${title}`} onClick={() => goTo.current(i)}>
             <span className="story-step-mark" aria-hidden="true" />
@@ -386,8 +404,27 @@ export default function ProjectThreePage() {
         ))}
         <Diagrams />
       </div>
+      <div className={`ams-plate${chapter === PLATE ? " ams-plate-on" : ""}`} aria-hidden={chapter !== PLATE}>
+        {photos.map((photo, i) => (
+          <figure className="ams-fig" style={{ gridArea: photo.area, "--i": i } as React.CSSProperties} key={photo.area}>
+            <div className="ams-fig-frame">
+              {/* Load once slide 6 is reached. */}
+              {chapter >= PLATE - 1 && (
+                // eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP, no optimizer needed
+                <img src={`/ams-lab/${photo.area}.webp`} width={photo.w} height={photo.h} alt={photo.caption}
+                  loading="lazy" decoding="async" style={{ objectPosition: photo.focus }} />
+              )}
+            </div>
+            <figcaption>
+              <span>Fig. {i + 1}</span>
+              <span className="ams-cap-long">{photo.caption}</span>
+              <span className="ams-cap-short" aria-hidden="true">{photo.short}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Native keyboard scrolling */}
-      <div className="scroll-driver" role="region" aria-label="AMS slide 1 of 6" tabIndex={0} />
+      <div className="scroll-driver" role="region" aria-label={`AMS slide 1 of ${SLIDES}`} tabIndex={0} />
     </main>
   );
 }

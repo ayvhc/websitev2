@@ -34,17 +34,6 @@ const chapters = [
   ],
 ];
 
-// Final slide: a plate of lab photos with figure captions and no other text.
-const photos = [
-  { area: "rig", w: 1200, h: 1600, focus: "50% 38%", caption: "The printhead on its gantry, with both feeds plumbed in", short: "Printhead on its gantry" },
-  { area: "parts", w: 1200, h: 900, focus: "50% 50%", caption: "The printhead taken apart: mixing body, rotor, seals and nozzle", short: "Printhead, taken apart" },
-  { area: "syringes", w: 1200, h: 900, focus: "50% 55%", caption: "The two components, loaded into syringes before a print", short: "The two components" },
-  { area: "window", w: 1200, h: 900, focus: "50% 40%", caption: "Mixed resin filling the sensing window above the nozzle", short: "Sensing window" },
-  { area: "tubes", w: 900, h: 1200, focus: "45% 62%", caption: "DCPD resin batches prepared at the bench", short: "DCPD resin batches" },
-  { area: "nozzle", w: 900, h: 1200, focus: "50% 58%", caption: "A strand leaving the nozzle tip", short: "Strand at the nozzle" },
-];
-const PLATE_SCENE = chapters.length;
-
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 function FeedbackOverlay() {
@@ -175,10 +164,7 @@ export default function Story() {
     };
   }, []);
   return (
-    <div
-      className={`ams${activeScene === PLATE_SCENE ? " ams-on-plate" : ""}`}
-      ref={stage}
-    >
+    <div className="ams" ref={stage}>
       <div className="soft-robot-story">
         <div className="robot-story-text" aria-live="polite">
           {chapters.map(([label, title, body], i) => (
@@ -231,41 +217,6 @@ export default function Story() {
         </div>
       </div>
       <div
-        className={`ams-plate${activeScene === PLATE_SCENE ? " ams-plate-on" : ""}`}
-        aria-hidden={activeScene !== PLATE_SCENE}
-      >
-        {photos.map((photo, i) => (
-          <figure
-            className="ams-fig"
-            style={{ gridArea: photo.area, "--i": i } as React.CSSProperties}
-            key={photo.area}
-          >
-            <div className="ams-fig-frame">
-              {/* Load once the slide before the plate is reached. */}
-              {activeScene >= PLATE_SCENE - 1 && (
-                // eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP, no optimizer needed
-                <img
-                  src={`/ams-lab/${photo.area}.webp`}
-                  width={photo.w}
-                  height={photo.h}
-                  alt={photo.caption}
-                  loading="lazy"
-                  decoding="async"
-                  style={{ objectPosition: photo.focus }}
-                />
-              )}
-            </div>
-            <figcaption>
-              <span>Fig. {i + 1}</span>
-              <span className="ams-cap-long">{photo.caption}</span>
-              <span className="ams-cap-short" aria-hidden="true">
-                {photo.short}
-              </span>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-      <div
         className="scroll-driver"
         ref={scrollRef}
         role="region"
@@ -276,7 +227,6 @@ export default function Story() {
         {chapters.map(([, title], i) => (
           <div className="scroll-sentinel" data-scene={i} key={title} />
         ))}
-        <div className="scroll-sentinel" data-scene={PLATE_SCENE} />
       </div>
     </div>
   );
