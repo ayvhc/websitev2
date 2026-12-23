@@ -3,10 +3,10 @@
 import { useEffect, useRef } from "react";
 
 // A path-traced film of the hand. Scrolling is the playhead: the section is
-// several screens tall and its stage stays pinned. The timeline has 132 steps;
-// every second one is rendered, plus the last, where the film comes to rest.
+// several screens tall and its stage stays pinned. The film has 132 frames
+// and comes to rest on the last.
 const FRAMES = 132;
-const rendered = (index: number) => index % 2 === 0 || index === FRAMES - 1;
+const rendered = (index: number) => index >= 0 && index < FRAMES;
 const WIDTH = 1600;
 const HEIGHT = 900;
 const frameUrl = (index: number) => `/projects/opera/film/${String(index).padStart(3, "0")}.webp`;
@@ -51,9 +51,11 @@ export function HandFilm() {
 
     // Coarse to fine: the whole film is scrubbable early, then fills in.
     const queue: number[] = [];
-    for (const step of [16, 8, 4, 2])
+    for (const step of [16, 8, 4, 2, 1])
       for (let index = 0; index < FRAMES; index += step)
         if (!queue.includes(index)) queue.push(index);
+    // The resting frame comes early; the last pass has already queued it.
+    queue.splice(queue.indexOf(FRAMES - 1), 1);
     queue.splice(1, 0, FRAMES - 1);
 
     async function pull() {
