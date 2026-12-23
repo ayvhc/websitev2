@@ -46,7 +46,7 @@
 
 /* Scroll-driven film. The chapter is several screens tall and its stage is
    pinned, so the scroll position is the playhead. */
-.opera-film { width: 100%; max-width: none; height: 760svh; padding: 0; }
+.opera-film { width: 100%; max-width: none; height: 600svh; padding: 0; }
 .opera-film-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; opacity: 0; }
 .opera-film-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .opera-film-index, .opera-film-beat {
@@ -298,7 +298,7 @@
   .opera-glass-tray button { transition: none; }
 }
 @media (max-width: 760px) {
-  .opera-film { height: 620svh; }
+  .opera-film { height: 520svh; }
   .opera-film-stage canvas { height: 72svh; mask-image: linear-gradient(#000 80%, transparent); }
   .opera-film-index { display: none; }
   .opera-film-beat, .opera-film-beat[data-side] {

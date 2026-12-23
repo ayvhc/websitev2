@@ -2,9 +2,11 @@
 
 import { useEffect, useRef } from "react";
 
-// A path-traced film of the hand, one still per step. Scrolling is the
-// playhead: the section is several screens tall and its stage stays pinned.
+// A path-traced film of the hand. Scrolling is the playhead: the section is
+// several screens tall and its stage stays pinned. The timeline has 132 steps;
+// every second one is rendered, plus the last, where the film comes to rest.
 const FRAMES = 132;
+const rendered = (index: number) => index % 2 === 0 || index === FRAMES - 1;
 const WIDTH = 1600;
 const HEIGHT = 900;
 const frameUrl = (index: number) => `/projects/opera/film/${String(index).padStart(3, "0")}.webp`;
@@ -36,9 +38,6 @@ export function HandFilm() {
     const context = view.getContext("2d", { alpha: false })!;
     const captions = Array.from(root.querySelectorAll<HTMLElement>(".opera-film-beat"));
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const narrow = window.matchMedia("(max-width: 760px)");
-    // Phones step through every second frame, which halves the download.
-    const stride = narrow.matches ? 2 : 1;
 
     const files: (Blob | undefined)[] = new Array(FRAMES);
     const bitmaps = new Map<number, ImageBitmap>();
@@ -52,10 +51,10 @@ export function HandFilm() {
 
     // Coarse to fine: the whole film is scrubbable early, then fills in.
     const queue: number[] = [];
-    for (const step of [16, 8, 4, 2, 1])
-      for (let index = 0; index < FRAMES; index += Math.max(step, stride))
+    for (const step of [16, 8, 4, 2])
+      for (let index = 0; index < FRAMES; index += step)
         if (!queue.includes(index)) queue.push(index);
-    if (!queue.includes(FRAMES - 1)) queue.splice(1, 0, FRAMES - 1);
+    queue.splice(1, 0, FRAMES - 1);
 
     async function pull() {
       while (queue.length && !abort.signal.aborted) {
@@ -134,8 +133,8 @@ export function HandFilm() {
       const loaded = nearest((index) => Boolean(files[index]), wanted);
       if (loaded >= 0) decode(loaded);
       const ahead = target >= playhead ? 1 : -1;
-      for (let step = 1; step <= 8; step++) decode(wanted + step * ahead);
-      for (let step = 1; step <= 3; step++) decode(wanted - step * ahead);
+      for (let step = 1; step <= 14; step++) if (rendered(wanted + step * ahead)) decode(wanted + step * ahead);
+      for (let step = 1; step <= 6; step++) if (rendered(wanted - step * ahead)) decode(wanted - step * ahead);
       const shown = nearest((index) => bitmaps.has(index), wanted);
       if (shown >= 0 && shown !== painted) paint(shown);
 
