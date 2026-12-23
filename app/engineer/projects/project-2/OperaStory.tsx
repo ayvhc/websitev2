@@ -19,8 +19,10 @@ export function OperaStory({ children }: { children: ReactNode }) {
     let frame = 0;
     function paint() {
       frame = 0;
-      if (!host || !shell || chapters.length !== 3) return;
-      const [first, middle, last] = chapters.map((chapter) => chapter.offsetTop);
+      if (!host || !shell || chapters.length !== 4) return;
+      const [, film, middle, last] = chapters.map((chapter) => chapter.offsetTop);
+      // The film paints its own backdrop, so the gradient waits for its last screen.
+      const first = Math.max(film, middle - host.clientHeight);
       const position = host.scrollTop;
       const stage = position < middle
         ? (position - first) / Math.max(1, middle - first)

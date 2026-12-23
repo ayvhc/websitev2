@@ -43,6 +43,23 @@
 .opera-text .robot-chapter-body { max-width: 32rem; }
 .opera-section-link { width: fit-content; text-decoration: none; }
 .opera-section-link:hover { color: #f0f7fb; }
+
+/* Scroll-driven film. The chapter is several screens tall and its stage is
+   pinned, so the scroll position is the playhead. */
+.opera-film { width: 100%; max-width: none; height: 760svh; padding: 0; }
+.opera-film-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; opacity: 0; }
+.opera-film-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.opera-film-index, .opera-film-beat {
+  position: absolute;
+  left: max(clamp(1.5rem, 6vw, 6rem), calc(50vw - 800px + 6rem));
+}
+.opera-film-index { top: 4.7rem; margin: 0; line-height: 2rem; }
+.opera-film-beat { bottom: 50%; margin-bottom: -7.5rem; width: min(26rem, 34vw); opacity: 0; will-change: opacity, transform; }
+.opera-film-beat[data-side="end"] { left: auto; right: max(clamp(1.5rem, 6vw, 6rem), calc(50vw - 800px + 6rem)); bottom: 17%; margin-bottom: 0; width: min(23rem, 30vw); }
+/* Clears the forearm cover, which comes to rest at the lower left. */
+.opera-film-beat[data-side="top"] { bottom: auto; top: 8.2rem; margin-bottom: 0; width: min(28rem, 38vw); }
+.opera-film-beat h2 { margin: 0 0 1.2rem; font-size: clamp(2.25rem, 3.8vw, 3.6rem); font-weight: 450; letter-spacing: -.055em; line-height: 1.08; text-wrap: balance; }
+.opera-film-beat .robot-chapter-body { text-wrap: pretty; }
 /* Only the floating controls have a surface; the CAD canvas sits on the page. */
 .opera-assembly {
   height: 100%;
@@ -281,6 +298,14 @@
   .opera-glass-tray button { transition: none; }
 }
 @media (max-width: 760px) {
+  .opera-film { height: 620svh; }
+  .opera-film-stage canvas { height: 72svh; mask-image: linear-gradient(#000 80%, transparent); }
+  .opera-film-index { display: none; }
+  .opera-film-beat, .opera-film-beat[data-side] {
+    left: 1.5rem; right: 1.5rem; top: 67svh; bottom: auto; width: auto; margin: 0;
+  }
+  .opera-film-beat h2 { margin-bottom: .6rem; font-size: clamp(1.8rem, 8vw, 2.3rem); }
+  .opera-film-beat .robot-chapter-body { line-height: 1.55; }
   .opera-assembly { padding-block: 4.5rem calc(var(--phone-dock-clearance, 5.25rem) + 0.75rem); padding-inline: .85rem; }
   .opera-stage-heading { padding-inline: .6rem; }
   .opera-viewer { position: relative; }
