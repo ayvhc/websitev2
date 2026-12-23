@@ -23,7 +23,7 @@ export default function OperaProjectPage() {
             <p className="robot-chapter-index"><span>01</span> / THE MECHANISM</p>
             <h1 id="opera-title">Tendon-Driven Robotic Hand</h1>
             <p className="robot-chapter-body">A 3D-printed robotic hand built to prototype sign-language handshapes. Servos pull fishing line to curl the fingers, and rubber bands straighten them when the line goes slack.</p>
-            <a className="robot-scroll-cue opera-section-link" href="#opera-redesign"><span aria-hidden="true">↓</span> Scroll to explore</a>
+            <a className="robot-scroll-cue opera-section-link" href="#opera-next-version"><span aria-hidden="true">↓</span> Scroll to explore</a>
           </div>
           <figure className="opera-opening-sketch">
             <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>

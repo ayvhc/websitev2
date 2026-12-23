@@ -162,34 +162,24 @@ export function HandFilm() {
       wake();
     }
 
-    // Mandatory snapping pulls small wheel steps back to the last stop, which
-    // would hold people out of the film. It takes over again past the end.
-    function release() {
-      const end = root.offsetTop + root.offsetHeight - host.clientHeight;
-      const type = host.scrollTop < end + host.clientHeight * 0.5 ? "none" : "";
-      if (host.style.scrollSnapType !== type) host.style.scrollSnapType = type;
-    }
-    function scrolled() { release(); wake(); }
-
     const sizes = new ResizeObserver(resize);
     sizes.observe(view);
     sizes.observe(root);
-    host.addEventListener("scroll", scrolled, { passive: true });
+    host.addEventListener("scroll", wake, { passive: true });
     reduced.addEventListener("change", wake);
     // Let the opening settle first, or start at once if the film is close.
     const timer = setTimeout(start, 900);
     const near = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) start(); }, { root: host, rootMargin: "25% 0px" });
     near.observe(root);
     resize();
-    scrolled();
+    wake();
     return () => {
       abort.abort();
       clearTimeout(timer);
       cancelAnimationFrame(raf);
       near.disconnect();
       sizes.disconnect();
-      host.removeEventListener("scroll", scrolled);
-      host.style.scrollSnapType = "";
+      host.removeEventListener("scroll", wake);
       reduced.removeEventListener("change", wake);
       for (const bitmap of bitmaps.values()) bitmap.close();
       bitmaps.clear();
@@ -198,6 +188,10 @@ export function HandFilm() {
 
   return (
     <section ref={section} id="opera-redesign" className="opera-chapter opera-film" aria-labelledby="opera-film-title">
+      {/* Where scrolling comes to rest: one stop per caption. */}
+      {beats.map((beat, index) => (
+        <div key={beat.title} id={index === 0 ? "opera-next-version" : undefined} className="opera-film-stop" aria-hidden="true" style={{ top: `calc((100% - 100svh) * ${(beat.rest / (FRAMES - 1) * PLAY).toFixed(5)})` }} />
+      ))}
       <div className="opera-film-stage">
         <canvas ref={canvas} role="img" aria-label="Rendered film of the redesigned robotic hand: it curls into a fist, signs I love you, rolls its wrist, opens its forearm and separates into its parts" />
         <p className="robot-chapter-index opera-film-index"><span>02</span> / THE REDESIGN</p>

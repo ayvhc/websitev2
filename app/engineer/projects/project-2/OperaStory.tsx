@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { attachSections } from "./sections";
 
 const ease = (position: number) => {
   const t = Math.max(0, Math.min(1, position));
@@ -44,7 +45,9 @@ export function OperaStory({ children }: { children: ReactNode }) {
     for (const chapter of chapters) resize.observe(chapter);
     reduceMotion.addEventListener("change", requestPaint);
     host.addEventListener("scroll", requestPaint, { passive: true });
+    const detachSections = attachSections(host);
     return () => {
+      detachSections();
       resize.disconnect();
       cancelAnimationFrame(frame);
       reduceMotion.removeEventListener("change", requestPaint);
