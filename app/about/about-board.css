@@ -6,11 +6,13 @@
   --board-blue: #0d4ecb;
   --board-tint: #cfe0fb;
   --board-card: #ffffff;
-  --board-on-sea: #ffffff;
-  --board-sea-1: #3f7df3;
-  --board-sea-2: #1257d6;
-  --board-sea-3: #0a3a9c;
-  --board-halo: rgba(18, 87, 214, 0.36);
+  --board-on-sea: #1f4688;
+  --board-land: #3f6fbd;
+  --board-sea-1: #f1f6fe;
+  --board-sea-2: #dce8fb;
+  --board-sea-3: #bfd3f3;
+  --board-pin: #0d4ecb;
+  --board-halo: rgba(63, 111, 189, 0.2);
   --board-edge: rgba(17, 24, 39, 0.1);
   --board-shadow: rgba(20, 32, 60, 0.18);
   --radius: min(31vw, 56svh);
@@ -31,10 +33,12 @@ html[data-theme="dark"] .board {
   --board-blue: #4a86f5;
   --board-tint: #cfe0fb;
   --board-card: #182437;
-  --board-sea-1: #2f66cf;
-  --board-sea-2: #143c8a;
-  --board-sea-3: #0b2559;
-  --board-halo: rgba(74, 134, 245, 0.4);
+  --board-on-sea: #ffffff;
+  --board-sea-1: #35506f;
+  --board-sea-2: #1f3450;
+  --board-sea-3: #111f33;
+  --board-pin: #4a86f5;
+  --board-halo: rgba(150, 180, 220, 0.24);
   --board-edge: rgba(255, 255, 255, 0.16);
   --board-shadow: rgba(0, 0, 0, 0.42);
   background: linear-gradient(180deg, var(--dark-bg) 0%, #16243a 45%, #45617f 100%);
@@ -69,11 +73,30 @@ html[data-theme="dark"][data-perspective="engineer"] .board {
   left: -13.78%;
   width: 127.56%;
   height: 127.56%;
-  mix-blend-mode: screen;
+  mix-blend-mode: multiply;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Turns the black land into blue without touching the pale sea. */
+.board-globe::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--board-land);
+  mix-blend-mode: lighten;
+  content: "";
+  pointer-events: none;
+}
+
+html[data-theme="dark"] .board-globe canvas {
+  mix-blend-mode: screen;
+}
+
+html[data-theme="dark"] .board-globe::after {
+  display: none;
 }
 
 .board-globe canvas:active {
@@ -82,6 +105,7 @@ html[data-theme="dark"][data-perspective="engineer"] .board {
 
 .board-place {
   position: absolute;
+  z-index: 1;
   top: 50%;
   left: 50%;
   pointer-events: none;
@@ -94,9 +118,9 @@ html[data-theme="dark"][data-perspective="engineer"] .board {
   left: -6px;
   width: 12px;
   height: 12px;
-  border: 3px solid var(--board-sea-3);
+  border: 3px solid var(--board-pin);
   border-radius: 50%;
-  background: var(--board-on-sea);
+  background: #ffffff;
   content: "";
 }
 

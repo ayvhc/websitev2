@@ -14,15 +14,19 @@ const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, v
 const smooth = (amount: number) => amount * amount * (3 - 2 * amount);
 const settle = (delta: number, rate: number) => 1 - Math.exp(-delta * rate);
 
-// Drawn as white light on black, then screened over the blue disc in the CSS.
-const LOOK = {
-  dark: 1,
-  diffuse: 1.2,
-  mapBrightness: 7,
-  mapBaseBrightness: 0,
-  baseColor: [1, 1, 1] as [number, number, number],
-  markerColor: [1, 1, 1] as [number, number, number],
-  glowColor: [0.1, 0.16, 0.3] as [number, number, number],
+// Light theme: dark land on white, multiplied onto the pale disc in the CSS.
+// Dark theme: white land on black, screened over the deep one.
+const look = () => {
+  const dark = document.documentElement.dataset.theme === "dark";
+  return {
+    dark: dark ? 1 : 0,
+    diffuse: dark ? 1.2 : 0.4,
+    mapBrightness: dark ? 5 : 9,
+    mapBaseBrightness: 0,
+    baseColor: [1, 1, 1] as [number, number, number],
+    markerColor: [1, 1, 1] as [number, number, number],
+    glowColor: (dark ? [0.1, 0.14, 0.22] : [1, 1, 1]) as [number, number, number],
+  };
 };
 
 /** He ambles past the cities and trots across the oceans. */
@@ -122,7 +126,7 @@ export function startBoard(stage: HTMLElement) {
     mapSamples: 26000,
     markerElevation: 0,
     markers: [],
-    ...LOOK,
+    ...look(),
   });
 
   const perchPoint = (index: number): Point => {
@@ -159,7 +163,7 @@ export function startBoard(stage: HTMLElement) {
     if (entered) arrive += (1 - arrive) * settle(delta, 2.1);
     if (!drag) spin += ((calm ? 0 : paceAt(phi) * direction) - spin) * settle(delta, 1.7);
     phi += spin * delta;
-    globe.update({ ...framing(), phi });
+    globe.update({ ...framing(), phi, ...look() });
     const cosine = Math.cos(phi);
     const sine = Math.sin(phi);
     labels.forEach((label, index) => {
