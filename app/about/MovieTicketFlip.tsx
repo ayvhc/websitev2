@@ -12,34 +12,34 @@ export function MovieTicketFlip() {
   return (
     <button
       type="button"
-      className={`about-ticket-button${isFlipped ? " is-flipped" : ""}`}
+      className={`ticket-flip${isFlipped ? " is-flipped" : ""}`}
       aria-pressed={isFlipped}
       aria-label={isFlipped ? "Show the movie ticket front" : "Reveal Uncle Ben's quote"}
       onClick={() => setIsFlipped((current) => !current)}
     >
-      <span className="about-ticket-inner">
-        <span className="about-ticket-face about-ticket-front">
+      <span className="ticket-flip-inner">
+        <span className="ticket-flip-face">
           <Image
             src="/images/tasm2-ticket.png"
-            sizes="(max-width: 760px) 66vw, 384px"
+            sizes="(max-width: 760px) 86vw, 40vw"
             alt="A movie ticket for The Amazing Spider-Man 2, Yihung's favorite film"
             width={1717}
             height={916}
           />
         </span>
 
-        <span className="about-ticket-face about-ticket-back">
+        <span className="ticket-flip-face ticket-flip-back">
           <Image
             src="/images/tasm2-ticket-back.png"
-            sizes="(max-width: 760px) 66vw, 384px"
+            sizes="(max-width: 760px) 86vw, 40vw"
             alt=""
             aria-hidden="true"
             width={1729}
             height={910}
           />
-          <span className="about-ticket-quote">
+          <span className="ticket-flip-quote">
             <q>{quote}</q>
-            <cite>— Uncle Ben</cite>
+            <cite>Uncle Ben</cite>
           </span>
         </span>
       </span>
