@@ -1,8 +1,5 @@
-import Image from "next/image";
 import { DockNav } from "../components/DockNav";
-import { IceWineReveal } from "./IceWineReveal";
-import { MovieTicketFlip } from "./MovieTicketFlip";
-import { TravelMap } from "./TravelMap";
+import { AboutBoard } from "./AboutBoard";
 
 export default function AboutPage() {
   return (
@@ -24,47 +21,7 @@ export default function AboutPage() {
 
       </section>
 
-      <section id="about-board" className="about-board-shell" aria-label="About mood board">
-        <div className="about-empty-board">
-          <div className="about-wide-frame">
-            <MovieTicketFlip />
-          </div>
-          <div className="about-dachshund">
-            <Image
-              className="about-dachshund-resting"
-              src="/images/dachshund-baguette.png"
-              sizes="(max-width: 760px) 43vw, 296px"
-              alt="A hand-drawn dachshund wearing a beret and holding a baguette"
-              width={1536}
-              height={1024}
-            />
-            <Image
-              className="about-dachshund-surprised"
-              src="/images/dachshund-surprised.png"
-              sizes="(max-width: 760px) 43vw, 296px"
-              alt="The surprised dachshund dropping its baguette"
-              width={1536}
-              height={1024}
-            />
-            <button
-              type="button"
-              className="about-dachshund-hitbox"
-              aria-label="Hover to surprise the dachshund"
-            />
-          </div>
-          <TravelMap />
-          <IceWineReveal />
-          <div className="about-portrait-frame">
-            <Image
-              src="/images/yihung-chen-portrait.jpg"
-              sizes="(max-width: 760px) 35vw, 208px"
-              alt="Yihung Chen portrait"
-              width={2287}
-              height={4360}
-            />
-          </div>
-        </div>
-      </section>
+      <AboutBoard />
       <DockNav current="About" />
     </main>
   );
